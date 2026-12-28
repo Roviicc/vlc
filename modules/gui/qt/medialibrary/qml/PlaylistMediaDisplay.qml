@@ -60,7 +60,8 @@ Widgets.PageExt {
             return "" // not known yet
 
         const tracks = qsTr("%1 Track", "%1 Tracks", count).arg(count)
-        return (_playlist && count > 0) ? (tracks + ", " + _playlist.duration.formatHMS()) : tracks
+        // the duration is the one of all the tracks, not when some are filtered or just removed
+        return (count > 0 && _playlist?.count === count) ? (tracks + ", " + _playlist.duration.formatHMS()) : tracks
     }
 
     onBreadcrumbSelected: (_, reason) => _showPlaylists(reason)

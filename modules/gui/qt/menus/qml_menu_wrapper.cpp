@@ -992,12 +992,14 @@ void PlaylistListContextMenu::popup(const QModelIndexList & selected, QPoint pos
     MediaLib * ml = m_model->ml();
 
     QAction * action = menu->addAction(qtr("Add and play"));
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/play.svg", menu));
 
     connect(action, &QAction::triggered, [ml, ids]() {
         ml->addAndPlay(ids);
     });
 
     action = menu->addAction(qtr("Enqueue"));
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/playlist_add.svg", menu));
 
     connect(action, &QAction::triggered, [ml, ids]() {
         ml->addToPlaylist(ids);
@@ -1006,6 +1008,7 @@ void PlaylistListContextMenu::popup(const QModelIndexList & selected, QPoint pos
     if (ids.count() == 1)
     {
         action = menu->addAction(qtr("Rename"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/edit.svg", menu));
 
         QModelIndex index = selected.first();
 
@@ -1015,6 +1018,7 @@ void PlaylistListContextMenu::popup(const QModelIndexList & selected, QPoint pos
     }
 
     action = menu->addAction(qtr("Delete"));
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/clear.svg", menu));
 
     connect(action, &QAction::triggered, this, &PlaylistListContextMenu::requestDeleteSelectedPlaylists);
 
@@ -1044,24 +1048,28 @@ void PlaylistMediaContextMenu::popup(const QModelIndexList & selected, QPoint po
     MediaLib * ml = m_model->ml();
 
     QAction * action = menu->addAction(qtr("Add and play"));
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/play.svg", menu));
 
     connect(action, &QAction::triggered, [ml, ids]() {
         ml->addAndPlay(ids);
     });
 
     action = menu->addAction(qtr("Enqueue"));
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/playlist_add.svg", menu));
 
     connect(action, &QAction::triggered, [ml, ids]() {
         ml->addToPlaylist(ids);
     });
 
     action = menu->addAction(qtr("Add to playlist"));
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/add.svg", menu));
 
     connect(action, &QAction::triggered, [ids]() {
         DialogsProvider::getInstance()->playlistsDialog(ids);
     });
 
     action = menu->addAction(qtr("Play as audio"));
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/headphones.svg", menu));
 
     connect(action, &QAction::triggered, [ml, ids]() {
         ml->addAndPlay(ids, {":no-video"});
@@ -1069,6 +1077,7 @@ void PlaylistMediaContextMenu::popup(const QModelIndexList & selected, QPoint po
 
     if (options.contains("information") && options["information"].typeId() == QMetaType::Int) {
         action = menu->addAction(qtr("Information"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/info.svg", menu));
 
         QSignalMapper * mapper = new QSignalMapper(menu);
 
@@ -1105,16 +1114,19 @@ void NetworkMediaContextMenu::popup(const QModelIndexList& selected, QPoint pos)
     QAction* action;
 
     action = menu->addAction( qtr("Add and play") );
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/play.svg", menu));
     connect(action, &QAction::triggered, [this, selected]( ) {
         m_model->addAndPlay(selected);
     });
 
     action = menu->addAction( qtr("Enqueue") );
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/playlist_add.svg", menu));
     connect(action, &QAction::triggered, [this, selected]( ) {
         m_model->addToPlaylist(selected);
     });
 
     action = menu->addAction( qtr("Information") );
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/info.svg", menu));
     connect(action, &QAction::triggered, [this, selected]( ) {
         if (selected.isEmpty()) return;
 
@@ -1152,6 +1164,8 @@ void NetworkMediaContextMenu::popup(const QModelIndexList& selected, QPoint pos)
         action = menu->addAction(removeFromML
             ? qtr("Remove from Media Library")
             : qtr("Add to Media Library"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(removeFromML ? ":/menu/remove.svg"
+                                                                              : ":/menu/folder_add.svg", menu));
 
         connect(action, &QAction::triggered, [this, selected, removeFromML]( ) {
             for (const QModelIndex& idx : selected) {
@@ -1174,16 +1188,19 @@ void NetworkDeviceContextMenu::popup(const QModelIndexList& selected, QPoint pos
     QAction* action;
 
     action = menu->addAction( qtr("Add and play") );
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/play.svg", menu));
     connect(action, &QAction::triggered, [this, selected]( ) {
         m_model->addAndPlay(selected);
     });
 
     action = menu->addAction( qtr("Enqueue") );
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/playlist_add.svg", menu));
     connect(action, &QAction::triggered, [this, selected]( ) {
         m_model->addToPlaylist(selected);
     });
 
     action = menu->addAction( qtr("Information") );
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/info.svg", menu));
     connect(action, &QAction::triggered, [this, selected]( ) {
         if (selected.isEmpty()) return;
 
@@ -1239,6 +1256,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
     if (selectedItem)
     {
         action = m_menu->addAction( qtr("Play") );
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/play.svg", m_menu.get()));
         connect(action, &QAction::triggered, [this, selectedIndex]( ) {
             m_controler->goTo(selectedIndex, true);
         });
@@ -1254,11 +1272,13 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
 
     if (!selectedUrlList.isEmpty()) {
         action = m_menu->addAction( qtr("Stream") );
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/stream.svg", m_menu.get()));
         connect(action, &QAction::triggered, [selectedUrlList]( ) {
             DialogsProvider::getInstance()->streamingDialog(selectedUrlList, false);
         });
 
         action = m_menu->addAction( qtr("Save") );
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/save.svg", m_menu.get()));
         connect(action, &QAction::triggered, [selectedUrlList]( ) {
             DialogsProvider::getInstance()->streamingDialog(selectedUrlList, true);
         });
@@ -1308,6 +1328,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
     if (!selectedUrlList.isEmpty())
     {
         action = m_menu->addAction( qtr("Save Play Queue to File...") );
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/save.svg", m_menu.get()));
         connect(action, &QAction::triggered, []( ) {
             DialogsProvider::getInstance()->savePlayingToPlaylist();
         });
