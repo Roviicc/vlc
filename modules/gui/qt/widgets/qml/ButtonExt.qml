@@ -76,6 +76,10 @@ T.RoundButton {
 
     Keys.onPressed: (event) => { root.onKeyPressedFunc(event) }
 
+    // the buttons only know the space bar
+    Keys.onReturnPressed: (event) => { if (!event.isAutoRepeat) root.click() }
+    Keys.onEnterPressed: (event) => { if (!event.isAutoRepeat) root.click() }
+
     // Accessible
 
     Accessible.onPressAction: root.clicked()

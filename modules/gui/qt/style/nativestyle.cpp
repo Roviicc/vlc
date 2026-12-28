@@ -192,6 +192,7 @@ QLineEdit:disabled, QTextEdit:disabled, QPlainTextEdit:disabled, QAbstractSpinBo
     background: @quiet@; color: @textDisabled@; border-color: @quiet@;
 }
 QTextBrowser, QTextEdit:read-only, QPlainTextEdit:read-only { border-color: @border@; }
+QTextBrowser:focus, QTextEdit:read-only:focus, QPlainTextEdit:read-only:focus { border-color: @focus@; }
 QLineEdit:read-only { background: @surface@; border-color: @border@; color: @textSecondary@; }
 QComboBox QLineEdit, QAbstractSpinBox QLineEdit, QComboBox QLineEdit:focus {
     background: transparent; border: none; border-radius: 0; padding: 0; min-height: 0;

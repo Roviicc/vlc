@@ -76,6 +76,10 @@ T.ToolButton {
 
     Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
 
+    // the buttons only know the space bar
+    Keys.onReturnPressed: (event) => { if (!event.isAutoRepeat) control.click() }
+    Keys.onEnterPressed: (event) => { if (!event.isAutoRepeat) control.click() }
+
     // Accessible
 
     Accessible.onPressAction: control.clicked()
