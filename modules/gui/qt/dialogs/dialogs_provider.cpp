@@ -160,6 +160,18 @@ QVariant DialogsProvider::getTextDialog(QWidget *parent,
     }
 }
 
+void DialogsProvider::askText(const QString& title, const QString& label,
+                              const QString& placeholder, const QJSValue& callback)
+{
+    askLater([title, label, placeholder, callback]()
+    {
+        bool ok = false;
+        const QString text = getTextDialog(nullptr, title, label, placeholder, &ok).toString();
+        if (ok)
+            callback.call({ text });
+    });
+}
+
 void DialogsProvider::askLater(std::function<void()> function)
 {
     QMetaObject::invokeMethod(this, [this, function = std::move(function)]()

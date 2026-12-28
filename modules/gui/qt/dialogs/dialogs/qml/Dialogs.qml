@@ -40,6 +40,9 @@ Item {
     // the room taken by the play queue
     property real contentRightMargin: 0
 
+    /// the user is asked something
+    readonly property bool asking: loginDialog.visible || questionDialog.visible || customDialog.visible
+
     //---------------------------------------------------------------------------------------------
     // Signal
     //---------------------------------------------------------------------------------------------
@@ -516,20 +519,5 @@ Item {
         id: customDialog
         rootWindow: root.bgContent
         onAboutToHide: restoreFocus()
-    }
-
-    Loader {
-        id: toolbarEditorDialogLoader
-        active: false
-        source: "qrc:///qt/qml/VLC/Dialogs/ToolbarEditorDialog.qml"
-
-        Connections {
-            target: DialogsProvider
-
-            function onShowToolbarEditorDialog() {
-                toolbarEditorDialogLoader.active = true
-                toolbarEditorDialogLoader.item.open()
-            }
-        }
     }
 }

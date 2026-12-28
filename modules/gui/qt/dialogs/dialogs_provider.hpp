@@ -44,6 +44,7 @@
 #include "medialibrary/mlplaylistlistmodel.hpp"
 
 #include <QObject>
+#include <QJSValue>
 #include <QStringList>
 #include <QMessageBox>
 
@@ -148,6 +149,12 @@ public:
                                               const QString& label,
                                               const QString& placeholder,
                                               bool* ok = nullptr);
+
+    /**
+     * Ask for a name from QML, `callback` receives the text when the user confirms it
+     */
+    Q_INVOKABLE void askText(const QString& title, const QString& label,
+                             const QString& placeholder, const QJSValue& callback);
 
     /**
      * Open a window that waits for an answer (`exec()`) as soon as the current click is handled

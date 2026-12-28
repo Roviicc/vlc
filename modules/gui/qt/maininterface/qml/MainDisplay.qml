@@ -916,6 +916,8 @@ FocusScope {
     }
 
     Dialogs {
+        id: dialogs
+
         z: 10
         bgContent: g_mainDisplay
         contentLeftMargin: g_mainDisplay.sidebarWidth
@@ -1000,37 +1002,35 @@ FocusScope {
         }
     }
 
-    // The video that starts takes the place of this page
+    // The video that starts takes the place of this page, but not under the hand of the user:
+    // the page is needed for the drop, and an open question would be cancelled
+    readonly property bool _pageNeeded: MainCtx.dragging || dialogs.asking
+    property bool _videoWaits: false
+
     function _showVideo() {
-        // not under the hand of the user, the page is still needed for the drop
-        if (!MainCtx.dragging && Player.hasVideoOutput && MainCtx.hasEmbededVideo)
+        if (!Player.hasVideoOutput || !MainCtx.hasEmbededVideo) {
+            _videoWaits = false
+            return
+        }
+
+        _videoWaits = _pageNeeded
+        if (!_videoWaits)
             MainCtx.playerView = true
     }
 
-    Connections {
-        target: MainCtx
-        enabled: g_mainDisplay._videoWaitsForDrop
-        function onDraggingChanged() {
-            if (MainCtx.dragging)
-                return
-            g_mainDisplay._videoWaitsForDrop = false
-            // the end of the drag is still being handled
-            Qt.callLater(g_mainDisplay._showVideo)
-        }
+    on_PageNeededChanged: {
+        // not at once, the drop or the answer is still being handled
+        if (_videoWaits && !_pageNeeded)
+            Qt.callLater(_showVideo)
     }
-
-    property bool _videoWaitsForDrop: false
 
     Connections {
         target: Player
         function onHasVideoOutputChanged() {
-            if (Player.hasVideoOutput && MainCtx.hasEmbededVideo) {
-                g_mainDisplay._videoWaitsForDrop = MainCtx.dragging
-                g_mainDisplay._showVideo()
-            } else {
-                g_mainDisplay._videoWaitsForDrop = false
-                _showMiniPlayer = false;
-            }
+            g_mainDisplay._showVideo()
+
+            if (!Player.hasVideoOutput || !MainCtx.hasEmbededVideo)
+                _showMiniPlayer = false
         }
     }
 
