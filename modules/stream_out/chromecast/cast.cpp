@@ -41,6 +41,7 @@
 #include <vlc_httpd.h>
 
 #include <cassert>
+#include <system_error>
 
 #define TRANSCODING_NONE 0x0
 #define TRANSCODING_VIDEO 0x1
@@ -1326,10 +1327,17 @@ static int Open(vlc_object_t *p_this)
     i_local_server_port = var_InheritInteger(p_stream, SOUT_CFG_PREFIX "http-port");
 
     var_Create(p_stream, "http-port", VLC_VAR_INTEGER);
-    var_SetInteger(p_stream, "http-port", i_local_server_port);
     var_Create(p_stream, "http-host", VLC_VAR_STRING);
     var_SetString(p_stream, "http-host", "");
-    httpd_host = vlc_http_HostNew(VLC_OBJECT(p_stream));
+    /* Another program, or another VLC, can use the port: take one of the next.
+     * The device gets the whole address. */
+    for( int i = 0; httpd_host == NULL && i < 10; i++ )
+    {
+        if( i > 0 )
+            msg_Warn( p_this, "port %d is not available", i_local_server_port++ );
+        var_SetInteger(p_stream, "http-port", i_local_server_port);
+        httpd_host = vlc_http_HostNew(VLC_OBJECT(p_stream));
+    }
     if (httpd_host == NULL)
         goto error;
 
@@ -1337,6 +1345,18 @@ static int Open(vlc_object_t *p_this)
     {
         p_intf = new intf_sys_t( p_this, i_local_server_port, psz_ip, i_device_port,
                                  httpd_host );
+    }
+    catch (const std::system_error& err )
+    {
+        msg_Err( p_this, "cannot load the Chromecast controller (%s)", err.what() );
+
+        char *name = var_GetNonEmptyString( p_stream, SOUT_CFG_PREFIX "device-name" );
+        const int code = err.code().value();
+        vlc_dialog_display_error( p_stream, _("Connection failed"), "%s: %s",
+                                  name ? name : psz_ip,
+                                  vlc_strerror( code ? code : ETIMEDOUT ) );
+        free( name );
+        goto error;
     }
     catch (const std::runtime_error& err )
     {

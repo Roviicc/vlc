@@ -20,14 +20,9 @@
 #include "mlhelper.hpp"
 #include "playlist/playlist_controller.hpp"
 #include "util/shared_input_item.hpp"
-#include "util/toaster.hpp"
-#include "dialogs/dialogs_provider.hpp"
 
 #include <utility>
 
-#include <QDir>
-#include <QFile>
-#include <QFileInfo>
 #include <QQmlEngine>
 
 MediaLib::MediaLib(qt_intf_t *_intf, vlc::playlist::PlaylistController* playlistController, QObject *_parent)
@@ -249,41 +244,6 @@ void MediaLib::reload()
     //ML thread
     [](vlc_medialibrary_t* ml){
         vlc_ml_reload_folder(ml, nullptr);
-    });
-}
-
-void MediaLib::askToDeleteFile(const QUrl & file)
-{
-    if (!file.isLocalFile())
-        return;
-
-    // NOTE: The file is kept and not its place in a list, the list may change before the answer.
-    DialogsProvider::getInstance()->askLater([this, path = file.toLocalFile(),
-                                              folder = file.adjusted(QUrl::RemoveFilename).toEncoded()]()
-    {
-        const QString details = QDir::toNativeSeparators(path) + QLatin1Char('\n')
-                                + qtr("This can't be undone.");
-
-        if (!DialogsProvider::getInstance()->confirmDestruction(qtr("Are you sure you want to delete this file?"),
-                                                                details, qtr("Delete")))
-            return;
-
-        struct Ctx { QString error; };
-        runOnMLThread<Ctx>(this,
-        //ML thread
-        [path, folder](vlc_medialibrary_t* ml, Ctx& ctx) {
-            QFile target(path);
-            if (target.remove())
-                vlc_ml_reload_folder(ml, folder.constData());
-            else
-                ctx.error = target.errorString();
-        },
-        //UI thread
-        [path](quint64, Ctx& ctx) {
-            if (!ctx.error.isEmpty())
-                Toaster::getInstance()->showError(qtr("VLC can't delete %1").arg(QFileInfo(path).fileName()),
-                                                  ctx.error);
-        });
     });
 }
 

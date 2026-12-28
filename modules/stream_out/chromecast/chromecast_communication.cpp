@@ -32,7 +32,9 @@
 # include <poll.h>
 #endif
 
+#include <cerrno>
 #include <iomanip>
+#include <system_error>
 
 #include <vlc_input_item.h>
 #include <vlc_url.h>
@@ -58,8 +60,10 @@ ChromecastCommunication::ChromecastCommunication( vlc_object_t* p_module,
                                    NULL, NULL );
     if (m_tls == NULL)
     {
+        const int err = errno;
         vlc_tls_ClientDelete(m_creds);
-        throw std::runtime_error( "Failed to create client session" );
+        throw std::system_error( err, std::generic_category(),
+                                 "Failed to create client session" );
     }
 
     char psz_localIP[NI_MAXNUMERICHOST];

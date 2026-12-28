@@ -66,9 +66,6 @@ public:
 
     Q_INVOKABLE void reload();
 
-    /// ask before a file is deleted from the disk
-    Q_INVOKABLE void askToDeleteFile(const QUrl & file);
-
     /// look again at the folder of a file that was changed, without effect if it is not in the library
     void reloadFolderOf(const QUrl & file);
 

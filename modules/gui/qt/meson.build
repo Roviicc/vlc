@@ -1354,6 +1354,8 @@ if qt6_dep.found()
                 'tests/test_ml_model.cpp',
                 'tests/vlc_stub_modules.cpp',
                 'util/base_model.cpp',
+                'util/toaster.cpp',
+                'dialogs/dialogs/dialogmodel.cpp',
                 'util/vlctick.cpp',
                 'medialibrary/mlbasemodel.cpp',
                 'medialibrary/medialib.cpp',
@@ -1367,6 +1369,8 @@ if qt6_dep.found()
             'moc_headers': files(
                 'tests/vlc_stub_modules.cpp',
                 'util/base_model.hpp',
+                'util/toaster.hpp',
+                'dialogs/dialogs/dialogmodel.hpp',
                 'util/listcache.hpp',
                 'util/locallistcacheloader.hpp',
                 'util/vlctick.hpp',

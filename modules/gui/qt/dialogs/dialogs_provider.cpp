@@ -64,6 +64,8 @@
 #include <vlc_url.h>
 
 #include <QScopedValueRollback>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QEvent>
 #include <QApplication>
@@ -947,6 +949,45 @@ void DialogsProvider::addScannedFolder()
             if (!ctx.success)
                 Toaster::getInstance()->showError(qtr("VLC can't add this folder"),
                                                   folder.toDisplayString(QUrl::PreferLocalFile));
+        });
+    });
+}
+
+void DialogsProvider::askToDeleteFile(const QUrl& file)
+{
+    if (!file.isLocalFile())
+        return;
+
+    MediaLib* const mediaLib = p_intf->p_mi ? p_intf->p_mi->getMediaLibrary() : nullptr;
+    if (!mediaLib)
+        return;
+
+    // NOTE: The file is kept and not its place in a list, the list may change before the answer.
+    askLater([this, mediaLib, path = file.toLocalFile(),
+              folder = file.adjusted(QUrl::RemoveFilename).toEncoded()]()
+    {
+        const QString details = QDir::toNativeSeparators(path) + QLatin1Char('\n')
+                                + qtr("This can't be undone.");
+
+        if (!confirmDestruction(qtr("Are you sure you want to delete this file?"),
+                                details, qtr("Delete")))
+            return;
+
+        struct Ctx { QString error; };
+        mediaLib->runOnMLThread<Ctx>(this,
+        //ML thread
+        [path, folder](vlc_medialibrary_t* ml, Ctx& ctx) {
+            QFile target(path);
+            if (target.remove())
+                vlc_ml_reload_folder(ml, folder.constData());
+            else
+                ctx.error = target.errorString();
+        },
+        //UI thread
+        [path](quint64, Ctx& ctx) {
+            if (!ctx.error.isEmpty())
+                Toaster::getInstance()->showError(qtr("VLC can't delete %1").arg(QFileInfo(path).fileName()),
+                                                  ctx.error);
         });
     });
 }

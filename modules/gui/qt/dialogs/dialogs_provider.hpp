@@ -280,6 +280,10 @@ public slots:
 
     /// choose a folder that the media library scans
     void addScannedFolder();
+
+    /// ask before a file is deleted from the disk
+    void askToDeleteFile(const QUrl& file);
+
     void PLAppendDir();
 
     void streamingDialog( QWindow *parent, const QStringList& mrls, bool b_stream = true,

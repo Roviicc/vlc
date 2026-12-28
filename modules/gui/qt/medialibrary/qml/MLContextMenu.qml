@@ -228,7 +228,7 @@ NativeMenu {
 
     function deleteFileFromSource(dataList, options, indexes) {
         // the file of the item that was clicked, the list may have changed since
-        MediaLib.askToDeleteFile(dataList[0].mrl)
+        DialogsProvider.askToDeleteFile(dataList[0].mrl)
     }
 
     function showInformationAvailable(dataList, options, indexes) {
