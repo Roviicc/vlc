@@ -25,12 +25,14 @@
 #include "medialibrary/mlmediastore.hpp"
 
 #include "util/locallistbasemodel.hpp"
+#include "util/toaster.hpp"
 
 #include "playlist/media.hpp"
 #include "playlist/playlist_controller.hpp"
 
 #include <unordered_set>
 
+#include <QPointer>
 #include <QSemaphore>
 #include <QDateTime>
 #include <QTimeZone>
@@ -708,6 +710,37 @@ void NetworkMediaModel::setIndexed(bool indexed)
         {
             d_func()->m_indexed = indexed;
             emit isIndexedChanged();
+
+            const QUrl folder = d_func()->m_url;
+            if (!indexed)
+            {
+                Toaster::getInstance()->show(Toaster::Success,
+                                             qtr("Folder removed from the Media Library"),
+                                             folder.toDisplayString(QUrl::PreferLocalFile),
+                                             [self = QPointer(this), mediaLib = QPointer(d_func()->m_mediaLib), folder]()
+                {
+                    if (self && self->d_func()->m_url == folder)
+                    {
+                        self->setIndexed(true);
+                    }
+                    else if (mediaLib)
+                    {
+                        mediaLib->runOnMLThread(mediaLib,
+                        //ML thread
+                        [folder](vlc_medialibrary_t* ml) {
+                            vlc_ml_add_folder(ml, qtu(folder.toString(QUrl::FullyEncoded)));
+                        },
+                        ML_FOLDER_ADD_QUEUE);
+                    }
+                });
+            }
+        }
+        else
+        {
+            const QString folder = d_func()->m_url.toDisplayString(QUrl::PreferLocalFile);
+            Toaster::getInstance()->showError(indexed ? qtr("VLC can't add this folder")
+                                                      : qtr("VLC can't remove this folder"),
+                                              folder);
         }
     },
     ML_FOLDER_ADD_QUEUE);
@@ -1041,7 +1074,16 @@ void NetworkMediaModelPrivate::ListenerCb::onItemPreparseEnded(MediaTreePtr, inp
         if (p_node != model->d_func()->m_treeItem.media)
             return;
 
-        model->d_func()->m_loading = false;
+        NetworkMediaModelPrivate* const d = model->d_func();
+
+        // an empty folder, or one that can't be opened, is loaded too
+        if (d->m_revision == 0)
+        {
+            ++d->m_revision;
+            d->invalidateCache();
+        }
+
+        d->m_loading = false;
         emit model->loadingChanged();
     });
 }

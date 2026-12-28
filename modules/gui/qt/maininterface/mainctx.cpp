@@ -81,6 +81,8 @@
 #include <QFileInfo>
 #endif
 
+#include <vlc_actions.h>
+#include <vlc_cxx_helpers.hpp>
 #include <vlc_interface.h>
 #include <vlc_preparser.h>
 
@@ -549,12 +551,21 @@ void MainCtx::onVOutChanged( bool video )
 void MainCtx::sendHotkey(Qt::Key key , Qt::KeyboardModifiers modifiers)
 {
     QKeyEvent event(QEvent::KeyPress, key, modifiers );
-    int vlckey = qtEventToVLCKey(&event);
-    var_SetInteger(vlc_object_instance(p_intf), "key-pressed", vlckey);
+    sendVLCHotkey(qtEventToVLCKey(&event));
 }
 
 void MainCtx::sendVLCHotkey(int vlcHotkey)
 {
+    // the core would clear the play queue silently, do it here to be able to undo it
+    uint_fast32_t *keycodes = nullptr;
+    const size_t count = vlc_actions_get_keycodes(p_intf, "clear-playlist", false, &keycodes);
+    const auto keycodesPtr = vlc::wrap_cptr(keycodes);
+    if (std::find(keycodes, keycodes + count, static_cast<uint_fast32_t>(vlcHotkey)) != keycodes + count)
+    {
+        THEMPL->clear();
+        return;
+    }
+
     var_SetInteger(vlc_object_instance(p_intf), "key-pressed", vlcHotkey);
 }
 

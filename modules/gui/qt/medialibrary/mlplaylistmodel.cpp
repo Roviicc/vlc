@@ -24,6 +24,7 @@
 
 // Util includes
 #include "util/shared_input_item.hpp"
+#include "util/toaster.hpp"
 #include "util/vlctick.hpp"
 
 // MediaLibrary includes
@@ -257,6 +258,62 @@ void MLPlaylistModel::removeImpl(int64_t playlistId, const std::vector<std::pair
     //get range in decreasing order to avoid having to update the index
     auto rangeList = getSortedRowsRanges(indexes, false);
     assert(rangeList.size() > 0);
+
+    // from the first to the last, so that each media is restored at its own place
+    std::vector<std::pair<int, int64_t>> removed;
+    QString title;
+    bool complete = true;
+    for (auto it = rangeList.crbegin(); it != rangeList.crend(); ++it)
+    {
+        for (int row = it->first; row <= it->second; ++row)
+        {
+            const auto media = static_cast<const MLPlaylistMedia*>(item(row));
+            if (!media)
+            {
+                complete = false;
+                continue;
+            }
+            if (removed.empty())
+                title = media->title();
+            removed.emplace_back(row, media->getId().id);
+        }
+    }
+
+    // some of the media may not be loaded, it can't be restored then
+    if (complete)
+    {
+        const QString text = removed.size() == 1 ? title
+                                                 : qfu(vlc_ngettext("%1 Track", "%1 Tracks", removed.size())).arg(removed.size());
+
+        const auto undo = [mediaLib = QPointer(m_mediaLib), id, removed]()
+        {
+            if (!mediaLib)
+                return;
+
+            // the models are updated by the event of the media library
+            mediaLib->runOnMLThread(mediaLib,
+            //ML thread
+            [id, removed](vlc_medialibrary_t* ml) {
+                for (const auto& [position, mediaId] : removed)
+                    vlc_ml_playlist_insert(ml, id, &mediaId, 1, position);
+            });
+        };
+
+        struct Ctx { QString name; };
+        m_mediaLib->runOnMLThread<Ctx>(this,
+        //ML thread
+        [id](vlc_medialibrary_t* ml, Ctx& ctx) {
+            ml_unique_ptr<vlc_ml_playlist_t> playlist { vlc_ml_get_playlist(ml, id) };
+            if (playlist)
+                ctx.name = qfu(playlist->psz_name);
+        },
+        //UI thread
+        [text, undo](quint64, Ctx& ctx) {
+            Toaster::getInstance()->show(Toaster::Success,
+                                         qtr("Removed from %1").arg(ctx.name),
+                                         text, undo);
+        });
+    }
 
     setTransactionPending(true);
     removeImpl(id, std::move(rangeList), 0);

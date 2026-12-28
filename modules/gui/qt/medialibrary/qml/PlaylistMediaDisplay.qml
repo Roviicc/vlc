@@ -153,11 +153,6 @@ Widgets.PageExt {
     }
 
     function _deletePlaylist() {
-        if (!DialogsProvider.questionDialog(qsTr("Do you really want to delete the selected playlist?",
-                                                 "Do you really want to delete the selected playlists?", 1),
-                                            qsTr("Delete playlist", "Delete playlists", 1)))
-            return
-
         playlistListModel.deletePlaylists([root.parentId])
         _showPlaylists(Qt.OtherFocusReason)
     }

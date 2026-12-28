@@ -103,6 +103,15 @@ private:
         MLBOOKMARKMODEL_CLEAR,
     };
     void refresh( RefreshOperation forceClear );
+
+    struct RemovedBookmark
+    {
+        int64_t time;
+        QByteArray name;
+        QByteArray description;
+    };
+    /// tell what was removed, and allow to restore it
+    void showRemoved( std::vector<RemovedBookmark> removed );
 private:
     using BookmarkListPtr = ml_unique_ptr<vlc_ml_bookmark_list_t>;
     using InputItemPtr = std::unique_ptr<input_item_t, decltype(&input_item_Release)>;

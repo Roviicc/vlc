@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <cassert>
 #include "util/shared_input_item.hpp"
+#include "util/toaster.hpp"
 #include "playlist_controller.hpp"
 
 namespace vlc {
@@ -329,6 +330,16 @@ void PlaylistListModel::removeItems(const QVector<int>& indexes)
         return;
     if (indexes.size() == 0)
         return;
+
+    // in the order of the playlist, so that each item is restored at its own place
+    QVector<int> sortedIndexes = indexes;
+    std::sort(sortedIndexes.begin(), sortedIndexes.end());
+    QVector<std::pair<int, Media>> removed;
+    removed.reserve(sortedIndexes.size());
+    for (const int index : std::as_const(sortedIndexes))
+        removed.push_back({ index, Media(d->m_items[index].inputItem()) });
+    const QString title = d->m_items[sortedIndexes.constFirst()].getTitle();
+
     QVector<vlc_playlist_item_t *> itemsToRemove;
     std::transform(indexes.begin(), indexes.end(),std::back_inserter(itemsToRemove), [&] (int index) {
         return d->m_items[index].raw();
@@ -341,6 +352,25 @@ void PlaylistListModel::removeItems(const QVector<int>& indexes)
         if (ret != VLC_SUCCESS)
             throw std::bad_alloc();
     }
+
+    Toaster::getInstance()->show(Toaster::Success,
+                                 qtr("Removed from %1").arg(qtr("Play Queue")),
+                                 removed.size() == 1 ? title
+                                                     : qfu(vlc_ngettext("%1 element", "%1 elements", removed.size())).arg(removed.size()),
+                                 [self = QPointer(this), removed]()
+    {
+        if (!self || !self->d_func()->m_playlist)
+            return;
+
+        vlc_playlist_t* const playlist = self->d_func()->m_playlist;
+        vlc_playlist_locker locker(playlist);
+
+        for (const auto& [index, media] : removed)
+        {
+            input_item_t* const item = media.raw();
+            vlc_playlist_RequestInsert(playlist, index, &item, 1);
+        }
+    });
 }
 
 /**

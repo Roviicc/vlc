@@ -25,6 +25,7 @@
 #include <vlc_player.h>
 #include <vlc_url.h>
 #include "util/shared_input_item.hpp"
+#include "util/toaster.hpp"
 #include <algorithm>
 #include <QVariant>
 #include <QDesktopServices>
@@ -727,8 +728,42 @@ void PlaylistController::toggleRepeatMode()
 void PlaylistController::clear()
 {
     Q_D(PlaylistController);
-    vlc_playlist_locker lock{ d->m_playlist };
-    vlc_playlist_Clear( d->m_playlist );
+
+    QVector<Media> medias;
+    ssize_t current;
+
+    {
+        vlc_playlist_locker lock{ d->m_playlist };
+
+        const size_t count = vlc_playlist_Count( d->m_playlist );
+        if (count == 0)
+            return;
+
+        medias.reserve(count);
+        for (size_t i = 0; i < count; ++i)
+            medias.push_back(Media(vlc_playlist_item_GetMedia(vlc_playlist_Get(d->m_playlist, i))));
+
+        current = vlc_playlist_GetCurrentIndex( d->m_playlist );
+
+        vlc_playlist_Clear( d->m_playlist );
+    }
+
+    Toaster::getInstance()->show(Toaster::Success,
+                                 qtr("Play Queue cleared"),
+                                 qfu(vlc_ngettext("%1 element", "%1 elements", medias.size())).arg(medias.size()),
+                                 [self = QPointer(this), medias, current]()
+    {
+        if (!self)
+            return;
+
+        // what was added in the meantime stays, after what is restored
+        const bool wasEmpty = self->isEmpty();
+
+        self->insert(0, medias, false);
+
+        if (wasEmpty && current >= 0)
+            self->goTo(current, false);
+    });
 }
 
 void PlaylistController::goTo(uint index, bool startPlaying)

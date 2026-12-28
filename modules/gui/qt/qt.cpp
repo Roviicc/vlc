@@ -97,6 +97,7 @@ extern "C" char **environ;
 #include "maininterface/mainui.hpp"
 #include "util/vlctick.hpp"
 #include "util/shared_input_item.hpp"
+#include "util/toaster.hpp"
 #include "util/vlcqtmessagehandler.hpp"
 #include "network/networkmediamodel.hpp"
 #include "network/devicesourceprovider.hpp"
@@ -1315,6 +1316,7 @@ static void *Thread( void *obj )
     app.setDesktopFileName( PACKAGE );
 
     DialogErrorModel::createInstance( p_intf );
+    Toaster::createInstance();
     VLCDialogModel::createInstance( p_intf );
     MediaSourceCache::createInstance();
 
@@ -1533,6 +1535,7 @@ static void *ThreadCleanup( qt_intf_t *p_intf, CleanupReason cleanupReason )
      */
     DialogsProvider::killInstance();
     VLCDialogModel::killInstance();
+    Toaster::killInstance();
     DialogErrorModel::killInstance();
     MediaSourceCache::killInstance();
 

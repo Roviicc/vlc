@@ -25,6 +25,7 @@
 // VLC includes
 #include <vlc_media_library.h>
 #include "qt.hpp"
+#include "util/toaster.hpp"
 #include "util/vlctick.hpp"
 #include "dialogs/dialogs_provider.hpp"
 #include "playlist/playlist_controller.hpp"
@@ -194,16 +195,97 @@ void appendMediaIntoPlaylist(vlc_medialibrary_t* ml, int64_t playlistId, const s
         itemList.push_back(itemId);
     }
 
-    m_mediaLib->runOnMLThread(this,
-    //ML thread
-    [itemList](vlc_medialibrary_t* ml)
+    struct DeletedPlaylist
     {
-        for (auto itemId : itemList)
-            vlc_ml_playlist_delete(ml, itemId.id);
+        QByteArray name;
+        bool favorite;
+        std::vector<int64_t> medias;
+    };
+
+    struct Ctx
+    {
+        std::vector<DeletedPlaylist> deleted;
+    };
+
+    m_mediaLib->runOnMLThread<Ctx>(this,
+    //ML thread
+    [itemList](vlc_medialibrary_t* ml, Ctx& ctx)
+    {
+        for (const auto& itemId : itemList)
+        {
+            DeletedPlaylist playlist;
+
+            {
+                ml_unique_ptr<vlc_ml_playlist_t> ml_playlist { vlc_ml_get_playlist(ml, itemId.id) };
+                if (!ml_playlist)
+                    continue;
+
+                playlist.name = ml_playlist->psz_name;
+                playlist.favorite = ml_playlist->b_is_favorite;
+
+                const vlc_ml_query_params_t params = vlc_ml_query_params_create();
+                ml_unique_ptr<vlc_ml_media_list_t> medias { vlc_ml_list_playlist_media(ml, &params, itemId.id) };
+                if (medias)
+                {
+                    for (const vlc_ml_media_t& media : ml_range_iterate<vlc_ml_media_t>(medias))
+                        playlist.medias.push_back(media.i_id);
+                }
+            }
+
+            if (vlc_ml_playlist_delete(ml, itemId.id) == VLC_SUCCESS)
+                ctx.deleted.push_back(std::move(playlist));
+        }
     },
     //UI thread
-    [this](){
+    [this](quint64, Ctx& ctx){
         endTransaction();
+
+        if (ctx.deleted.empty())
+            return;
+
+        QString title;
+        QString text;
+        if (ctx.deleted.size() == 1)
+        {
+            const DeletedPlaylist& playlist = ctx.deleted.front();
+            title = qtr("Playlist deleted");
+            text = QStringLiteral("%1, %2").arg(QString::fromUtf8(playlist.name),
+                                                 qfu(vlc_ngettext("%1 Track", "%1 Tracks", playlist.medias.size())).arg(playlist.medias.size()));
+        }
+        else
+        {
+            title = qtr("Playlists deleted");
+            QStringList names;
+            for (const DeletedPlaylist& playlist : ctx.deleted)
+                names.push_back(QString::fromUtf8(playlist.name));
+            text = names.join(QStringLiteral(", "));
+        }
+
+        Toaster::getInstance()->show(Toaster::Success, title, text,
+                                     [mediaLib = QPointer(m_mediaLib), deleted = ctx.deleted]()
+        {
+            if (!mediaLib)
+                return;
+
+            // the models are updated by the event of the media library
+            mediaLib->runOnMLThread(mediaLib,
+            //ML thread
+            [deleted](vlc_medialibrary_t* ml)
+            {
+                for (const DeletedPlaylist& playlist : deleted)
+                {
+                    ml_unique_ptr<vlc_ml_playlist_t> created { vlc_ml_playlist_create(ml, playlist.name.constData()) };
+                    if (!created)
+                        continue;
+
+                    if (!playlist.medias.empty())
+                        vlc_ml_playlist_append(ml, created->i_id, playlist.medias.data(), playlist.medias.size());
+
+                    if (playlist.favorite)
+                        vlc_ml_playlist_set_favorite(ml, created->i_id, true);
+                }
+            });
+        });
     });
 
     return true;

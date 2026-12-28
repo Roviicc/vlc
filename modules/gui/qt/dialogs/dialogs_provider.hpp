@@ -206,6 +206,8 @@ public slots:
     void mediaInfoDialog( const MLItemId& itemId );
     void mediaCodecDialog();
     bool questionDialog(const QString& text, const QString& title = {}) const;
+    /// ask before something that can't be undone, the default is to cancel
+    bool confirmDestruction(const QString& text, const QString& details, const QString& action) const;
     QMessageBox::StandardButton messageDialog(const QString& text,
                                               const QString& title = {},
                                               const QMessageBox::StandardButtons buttons = QMessageBox::NoButton,

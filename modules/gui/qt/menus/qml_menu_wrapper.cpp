@@ -1314,7 +1314,14 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
         action = m_menu->addAction( qtr("Remove Selected") );
         action->setIcon(QIcon(":/menu/remove.svg"));
         connect(action, &QAction::triggered, [this]( ) {
-            m_model->removeItems(m_selectionModel->selectedIndexesFlat());
+            // the view may be filtered
+            const bool viaProxy = m_proxyModel && m_selectionModel->model() == m_proxyModel;
+
+            QVector<int> items;
+            for (const int row : m_selectionModel->selectedIndexesFlat())
+                items.push_back(viaProxy ? m_proxyModel->mapToSource(m_proxyModel->index(row, 0)).row() : row);
+
+            m_model->removeItems(items);
         });
     }
 
@@ -1351,7 +1358,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
         {
             const QVariantMap varmap = it.toMap();
 
-            auto key = static_cast<PlaylistController::SortKey>(varmap.value("key").toInt());
+            auto key = static_cast<PlaylistController::SortKey>(varmap.value("criteria").toInt());
             QString label = varmap.value("text").toString();
 
             addSortAction(qtr("%1 Ascending").arg(label), key, PlaylistController::SORT_ORDER_ASC);
@@ -1374,17 +1381,9 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
 
                 action = m_menu->addAction( qtr("Discard the filtered out items"));
                 connect(action, &QAction::triggered, [this]( ) {
-                    bool proceed = true;
-
-                    if (const auto dp = DialogsProvider::getInstance())
-                    {
-                        proceed = dp->questionDialog(QStringLiteral("Discard the filtered out items"),
-                                                     QStringLiteral("Do you really want to discard the items that are not displayed at the moment?"));
-                    }
-
                     const auto count = m_model->rowCount() - m_proxyModel->rowCount();
 
-                    if (proceed && (count > 0))
+                    if (count > 0)
                     {
                         QList<int> items;
                         items.reserve(count);

@@ -911,6 +911,8 @@ FocusScope {
     Dialogs {
         z: 10
         bgContent: g_mainDisplay
+        contentLeftMargin: g_mainDisplay.sidebarWidth
+        contentRightMargin: (playlistLoader.shown && !VLCStyle.isScreenSmall) ? playlistLoader.width : 0
 
         anchors {
             bottom: miniPlayer.visible ? miniPlayer.top : parent.bottom

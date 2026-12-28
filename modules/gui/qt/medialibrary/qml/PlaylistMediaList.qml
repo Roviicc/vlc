@@ -196,11 +196,8 @@ MainViewLoader {
                 items.push(root.model.data(i, MLPlaylistListModel.PLAYLIST_ID))
             }
             console.assert(items.length > 0)
-            if (DialogsProvider.questionDialog(qsTr("Do you really want to delete the selected playlist?",
-                                                    "Do you really want to delete the selected playlists?",
-                                                    items.length),
-                                               qsTr("Delete playlist", "Delete playlists", items.length)))
-                root.model.deletePlaylists(items)
+            // this can be undone
+            root.model.deletePlaylists(items)
         } else {
             console.warn(root, ": Nothing to delete")
         }

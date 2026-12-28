@@ -311,6 +311,7 @@ libqt_plugin_la_SOURCES = \
 	util/workerthreadset.hpp util/workerthreadset.cpp \
 	util/base_model.hpp util/base_model_p.hpp util/base_model.cpp \
 	util/color_scheme_model.cpp util/color_scheme_model.hpp \
+	util/toaster.cpp util/toaster.hpp \
 	util/ui_notifier.cpp util/ui_notifier.hpp \
 	util/color_svg_image_provider.cpp util/color_svg_image_provider.hpp \
 	util/vlcaccess_image_provider.cpp util/vlcaccess_image_provider.hpp \
@@ -513,6 +514,7 @@ nodist_libqt_plugin_la_SOURCES = \
 	util/workerthreadset.moc.cpp \
 	util/base_model.moc.cpp \
 	util/color_scheme_model.moc.cpp \
+	util/toaster.moc.cpp \
 	util/ui_notifier.moc.cpp \
 	util/color_svg_image_provider.moc.cpp \
 	util/vlcaccess_image_provider.moc.cpp \
@@ -919,6 +921,9 @@ libqt_plugin_la_RES = \
 	pixmaps/icons/ic_fluent_arrow_left_24_regular.svg \
 	pixmaps/icons/ic_fluent_chevron_right_24_regular.svg \
 	pixmaps/icons/ic_fluent_folder_24_filled.svg \
+	pixmaps/icons/ic_fluent_error_circle_24_regular.svg \
+	pixmaps/icons/ic_fluent_checkmark_circle_24_regular.svg \
+	pixmaps/icons/ic_fluent_warning_24_regular.svg \
 	pixmaps/icons/ic_fluent_folder_24_regular.svg \
 	pixmaps/icons/ic_fluent_spinner_ios_20_regular.svg \
 	pixmaps/icons/ic_fluent_folder_dismiss_24_regular.svg \
@@ -1095,7 +1100,9 @@ libqml_module_dialogs_a_CPPFLAGS = $(libqt_plugin_la_CPPFLAGS)
 libqml_module_dialogs_a_QML = \
 	dialogs/dialogs/qml/CustomDialog.qml \
 	dialogs/dialogs/qml/Dialogs.qml \
+	dialogs/dialogs/qml/DialogButtons.qml \
 	dialogs/dialogs/qml/ModalDialog.qml \
+	dialogs/dialogs/qml/Toast.qml \
 	dialogs/dialogs/qml/WindowDialog.qml \
 	dialogs/toolbar/qml/EditorDNDDelegate.qml \
 	dialogs/toolbar/qml/EditorDNDView.qml\

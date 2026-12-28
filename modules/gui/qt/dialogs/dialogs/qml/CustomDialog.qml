@@ -37,7 +37,7 @@ ModalDialog {
     function ask(text, acceptCb, rejectCb, buttons) {
         //TODO: use a Promise here when dropping support of Qt 5.11
         let okTxt = qsTr("OK")
-        let cancelTxt = qsTr("cancel")
+        let cancelTxt = qsTr("Cancel")
         if (buttons) {
             if (buttons.cancel) {
                 cancelTxt = buttons.cancel
@@ -64,52 +64,51 @@ ModalDialog {
             _rejectCb()
     }
 
-    contentItem: Text {
-        focus: false
-        font.pixelSize: VLCStyle.fontSize_normal
-        color: root.Theme.fg.primary
-        wrapMode: Text.WordWrap
+    contentItem: Widgets.MenuLabel {
         text: root.text
+        textFormat: Text.PlainText
+
+        font.weight: Font.Normal
+
+        wrapMode: Text.Wrap
+
+        color: root.Theme.fg.secondary
     }
 
-    footer: FocusScope {
-        focus: true
-        id: questionButtons
-        implicitHeight: VLCStyle.icon_normal
+    footer: Item {
+        implicitHeight: buttons.implicitHeight + VLCStyle.margin_large
 
-        Rectangle {
-            color: root.Theme.bg.primary
-            anchors.fill: parent
-            anchors.leftMargin: VLCStyle.margin_xxsmall
-            anchors.rightMargin: VLCStyle.margin_xxsmall
+        DialogButtons {
+            id: buttons
 
-            RowLayout {
-                anchors.fill: parent
+            anchors {
+                left: parent.left
+                right: parent.right
+                leftMargin: VLCStyle.margin_large
+                rightMargin: VLCStyle.margin_large
+            }
 
-                Widgets.ButtonExt {
-                    id: cancelBtn
-                    Layout.fillWidth: true
-                    focus: true
-                    visible: cancelBtn.text !== ""
+            focus: true
 
-                    onClicked: root.reject()
+            Widgets.ButtonExt {
+                id: cancelBtn
 
-                    Navigation.rightItem: okBtn
-                    Keys.priority: Keys.AfterItem
-                    Keys.onPressed: (event) => okBtn.Navigation.defaultKeyAction(event)
-                }
+                focus: true
+                visible: cancelBtn.text !== ""
 
-                Widgets.ButtonExt {
-                    id: okBtn
-                    Layout.fillWidth: true
-                    visible: okBtn.text !== ""
+                onClicked: root.reject()
 
-                    onClicked: root.accept()
+                Navigation.rightItem: okBtn
+            }
 
-                    Navigation.leftItem: cancelBtn
-                    Keys.priority: Keys.AfterItem
-                    Keys.onPressed: (event) => cancelBtn.Navigation.defaultKeyAction(event)
-                }
+            Widgets.ActionButtonPrimary {
+                id: okBtn
+
+                visible: okBtn.text !== ""
+
+                onClicked: root.accept()
+
+                Navigation.leftItem: cancelBtn
             }
         }
     }

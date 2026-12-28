@@ -52,6 +52,7 @@
 #include "util/vlctick.hpp"
 #include "util/list_selection_model.hpp"
 #include "util/ui_notifier.hpp"
+#include "util/toaster.hpp"
 #include "util/textureproviderobserver.hpp"
 #include "util/textureproviderindirection.hpp"
 #include "util/sgmanipulator.hpp"
@@ -235,6 +236,8 @@ void MainUI::registerQMLTypes()
         qmlRegisterTypesAndRevisions<SortCtx>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<SidePanelCtx>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<UINotifier>(uri, versionMajor);
+        assert(Toaster::getInstance());
+        qmlRegisterTypesAndRevisions<Toaster>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<NavigationHistory>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<VideoSurface>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<BaseModel>( uri, versionMajor );

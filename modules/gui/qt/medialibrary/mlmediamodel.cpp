@@ -17,11 +17,13 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  ******************************************************************************/
+#include "util/toaster.hpp"
 #include "util/vlctick.hpp"
 
 #include "mlmediamodel.hpp"
 #include "mlhelper.hpp"
 #include <QFile>
+#include <QFileInfo>
 
 MLMediaModel::MLMediaModel(QObject *par)
     : MLBaseModel(par)
@@ -94,7 +96,11 @@ void MLMediaModel::deleteFileFromSource(const QModelIndex &index)
     QFile file(localPath);
     bool removed = file.remove();
     if (!removed)
+    {
+        Toaster::getInstance()->showError(qtr("VLC can't delete %1").arg(QFileInfo(localPath).fileName()),
+                                          file.errorString());
         return;
+    }
 
     QUrl parentUrl = getParentURL(index);
     QString parentUrlString = parentUrl.toString();

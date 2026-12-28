@@ -484,6 +484,26 @@ bool DialogsProvider::questionDialog(const QString& text, const QString &title) 
     return result == QMessageBox::Yes;
 }
 
+bool DialogsProvider::confirmDestruction(const QString& text, const QString& details, const QString& action) const
+{
+    QMessageBox messageBox;
+    messageBox.setText(text);
+    messageBox.setInformativeText(details);
+    messageBox.setWindowTitle(action);
+    messageBox.setIcon(QMessageBox::Warning);
+
+    const auto cancel = messageBox.addButton(QMessageBox::Cancel);
+    const auto confirm = messageBox.addButton(action, QMessageBox::DestructiveRole);
+    confirm->setProperty("danger", true);
+    messageBox.setDefaultButton(cancel);
+    messageBox.setEscapeButton(cancel);
+
+    QVLCDialog::setWindowTransientParent(&messageBox, nullptr, p_intf);
+
+    messageBox.exec();
+    return messageBox.clickedButton() == confirm;
+}
+
 void DialogsProvider::mediaCodecDialog()
 {
     ensureDialog(m_mediaInfoDialog);
@@ -915,9 +935,6 @@ void DialogsProvider::streamingDialog( QWindow *parent,
         s->setAttribute( Qt::WA_QuitOnClose, false ); // See #4883
         if( s->exec() == QDialog::Accepted )
         {
-            /* Clear the playlist.  This is because we're going to be populating
-               it */
-            THEMPL->clear();
             outputMRLs = s->getMrls();
             delete s;
         }
