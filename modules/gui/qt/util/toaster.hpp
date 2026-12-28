@@ -75,6 +75,9 @@ public:
     bool hasDetails() const { return m_hasDetails; }
 
     Q_INVOKABLE void showError(const QString &title, const QString &text = {});
+
+    /// close the error about this file or folder, if it is displayed: the page tells it already
+    void dismissError(const QString& about);
     Q_INVOKABLE void undo();
     Q_INVOKABLE void dismiss();
 

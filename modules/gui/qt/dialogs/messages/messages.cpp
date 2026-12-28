@@ -24,6 +24,9 @@
 #endif
 
 #include <QPlainTextEdit>
+#include <QPushButton>
+#include "style/designtokens.hpp"
+#include "style/nativestyle.hpp"
 #include "util/colorizedsvgicon.hpp"
 #include <QTextCursor>
 #include <QTextBlock>
@@ -106,9 +109,7 @@ MessagesDialog::MessagesDialog( qt_intf_t *_p_intf)
 
     ui.filterEdit->setText( getSettings()->value( "Messages/messages-filter" ).toString() );
 
-    updateButton = new QToolButton;
-    updateButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/update.svg", updateButton ) );
-    updateButton->setAutoRaise( true );
+    updateButton = new QPushButton;
     ui.mainTab->setCornerWidget( updateButton );
 
 #ifndef NDEBUG
@@ -210,12 +211,20 @@ void MessagesDialog::addError(int row){
 
     QTextCharFormat format;
 
-    format.setProperty( QTextFormat::FontItalic, true );
-    format.setForeground( Qt::darkRed );
-    errorsList->textCursor().insertText( errors->data(errors->index(row, 0), DialogErrorModel::DIALOG_TITLE).toString()+": ", format );
+    const DesignTokens::Tokens tokens = NativeStyle::tokens();
 
-    format.setProperty( QTextFormat::FontItalic, false );
-    format.setForeground( errorsList->palette().windowText() );
+    QTextBlockFormat blockFormat;
+    blockFormat.setTopMargin( 4 );
+    blockFormat.setBottomMargin( 8 );
+    errorsList->textCursor().setBlockFormat( blockFormat );
+
+    format.setFontWeight( QFont::DemiBold );
+    format.setForeground( tokens.textDanger );
+    errorsList->textCursor().insertText( errors->data(errors->index(row, 0), DialogErrorModel::DIALOG_TITLE).toString()
+                                         + QChar( QChar::LineSeparator ), format );
+
+    format.setFontWeight( QFont::Normal );
+    format.setForeground( tokens.text );
     errorsList->textCursor().insertText( errors->data(errors->index(row, 0), DialogErrorModel::DIALOG_TEXT).toString(), format );
 
     if ( b_autoscroll ) errorsList->ensureCursorVisible();
@@ -282,36 +291,37 @@ void MessagesDialog::sinkMessage( const MsgEvent *msg )
         messages->textCursor().insertBlock();
 
     /* Insert the prefix */
+    const DesignTokens::Tokens tokens = NativeStyle::tokens();
     QTextCharFormat format;
-    format.setProperty( QTextFormat::FontItalic, true );
-    format.setForeground( Qt::darkBlue );
+    format.setFontWeight( QFont::DemiBold );
+    format.setForeground( tokens.text );
 
     messages->textCursor().insertText( msg->module, format );
 
     switch ( msg->priority )
     {
         case VLC_MSG_INFO:
-            format.setForeground( Qt::darkBlue );
+            format.setForeground( tokens.textSuccess );
             messages->textCursor().insertText( " info: ", format );
             break;
         case VLC_MSG_ERR:
-            format.setForeground( Qt::darkRed );
+            format.setForeground( tokens.textDanger );
             messages->textCursor().insertText( " error: ", format );
             break;
         case VLC_MSG_WARN:
-            format.setForeground( Qt::darkGreen );
+            format.setForeground( tokens.textWarning );
             messages->textCursor().insertText( " warning: ", format );
             break;
         case VLC_MSG_DBG:
         default:
-            format.setForeground( Qt::darkGray );
+            format.setForeground( tokens.textSecondary );
             messages->textCursor().insertText( " debug: ", format );
             break;
     }
 
     /* Insert the message */
-    format.setProperty( QTextFormat::FontItalic, false );
-    format.setForeground( messages->palette().windowText() );
+    format.setFontWeight( QFont::Normal );
+    format.setForeground( tokens.text );
     messages->textCursor().insertText( msg->text, format );
 
     /* Pass the new message thru the filter */
@@ -429,7 +439,7 @@ void MessagesDialog::updateOrClear()
 void MessagesDialog::tabChanged( int i )
 {
     updateButton->setIcon( i > 1 ? ColorizedSvgIcon::colorizedIconForWidget( ":/menu/update.svg", updateButton ) : ColorizedSvgIcon::colorizedIconForWidget( ":/menu/clear.svg", updateButton ) );
-    updateButton->setToolTip( i > 1 ? qtr("Update the tree")
+    updateButton->setText( i > 1 ? qtr("Update the tree")
                                      : i == 0 ? qtr("Clear the messages")
                                               : qtr("Clear the errors"));
 }

@@ -123,6 +123,7 @@ PluginTab::PluginTab( qt_intf_t *p_intf_ )
     treePlugins->header()->setSortIndicatorShown( true );
     //    treePlugins->header()->setResizeMode( QHeaderView::ResizeToContents );
     treePlugins->setAlternatingRowColors( true );
+    treePlugins->setRootIsDecorated( false );
     treePlugins->setColumnWidth( 0, 200 );
 
     QStringList headerNames;

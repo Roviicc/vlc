@@ -248,6 +248,9 @@ public slots:
     void openCaptureDialog();
 
     void PLOpenDir();
+
+    /// choose a folder that the media library scans
+    void addScannedFolder();
     void PLAppendDir();
 
     void streamingDialog( QWindow *parent, const QStringList& mrls, bool b_stream = true,

@@ -250,10 +250,12 @@ MainViewLoader {
     Component {
         id: emptyLabelComponent
 
-        Widgets.EmptyLabelButton {
-            text: qsTr("No artists found\nPlease try adding sources")
+        Widgets.EmptyPage {
+            listModel: artistModel
+            emptyIcon: VLCIcons.ic_fluent_mic_24_regular
+
+            emptyText: qsTr("No artists found\nPlease try adding sources")
             Navigation.parentItem: root
-            cover: VLCStyle.noArtArtistCover
         }
     }
 }

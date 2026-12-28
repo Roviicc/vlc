@@ -141,6 +141,9 @@
         {"key":"ic_fluent_spinner_ios_20_regular", "path": "./icons/ic_fluent_spinner_ios_20_regular.svg"},
         {"key":"ic_fluent_error_circle_24_regular", "path": "./icons/ic_fluent_error_circle_24_regular.svg"},
         {"key":"ic_fluent_checkmark_circle_24_regular", "path": "./icons/ic_fluent_checkmark_circle_24_regular.svg"},
-        {"key":"ic_fluent_warning_24_regular", "path": "./icons/ic_fluent_warning_24_regular.svg"}
+        {"key":"ic_fluent_warning_24_regular", "path": "./icons/ic_fluent_warning_24_regular.svg"},
+        {"key":"ic_fluent_lock_closed_24_regular", "path": "./icons/ic_fluent_lock_closed_24_regular.svg"},
+        {"key":"ic_fluent_plug_disconnected_24_regular", "path": "./icons/ic_fluent_plug_disconnected_24_regular.svg"},
+        {"key":"ic_fluent_hourglass_24_regular", "path": "./icons/ic_fluent_hourglass_24_regular.svg"}
     ]
 }

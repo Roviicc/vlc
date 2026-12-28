@@ -69,7 +69,7 @@ private slots:
 private:
     void buildTree( QTreeWidgetItem *, vlc_object_t * );
 
-    QToolButton *updateButton;
+    QPushButton *updateButton;
     QMutex messageLocker;
 #ifndef NDEBUG
     QTreeWidget *pldebugTree;

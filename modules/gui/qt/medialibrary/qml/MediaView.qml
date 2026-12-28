@@ -307,12 +307,13 @@ MainViewLoader {
     Component {
         id: emptyLabelComponent
 
-        Widgets.EmptyLabelButton {
+        Widgets.EmptyPage {
+            listModel: root.model
+            emptyIcon: VLCIcons.ic_fluent_library_24_regular
+
             focus: true
 
-            cover: VLCStyle.noArtAlbumCover // TODO: better fallback image
-
-            text: qsTr("No media found\nPlease try adding sources")
+            emptyText: qsTr("No media found\nPlease try adding sources")
 
             Navigation.parentItem: root
         }

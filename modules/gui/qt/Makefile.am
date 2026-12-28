@@ -928,6 +928,9 @@ libqt_plugin_la_RES = \
 	pixmaps/icons/ic_fluent_error_circle_24_regular.svg \
 	pixmaps/icons/ic_fluent_checkmark_circle_24_regular.svg \
 	pixmaps/icons/ic_fluent_warning_24_regular.svg \
+	pixmaps/icons/ic_fluent_hourglass_24_regular.svg \
+	pixmaps/icons/ic_fluent_plug_disconnected_24_regular.svg \
+	pixmaps/icons/ic_fluent_lock_closed_24_regular.svg \
 	pixmaps/icons/ic_fluent_folder_24_regular.svg \
 	pixmaps/icons/ic_fluent_spinner_ios_20_regular.svg \
 	pixmaps/icons/ic_fluent_folder_dismiss_24_regular.svg \
@@ -1417,9 +1420,7 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/DrawerExt.qml \
 	widgets/qml/ExpandGridView.qml \
 	widgets/qml/ExpandGridItemView.qml \
-	widgets/qml/EmptyLabel.qml \
-	widgets/qml/EmptyLabelButton.qml \
-	widgets/qml/EmptyLabelHint.qml \
+	widgets/qml/EmptyPage.qml \
 	widgets/qml/EmptyState.qml \
 	widgets/qml/GridItem.qml \
 	widgets/qml/GridListSwitch.qml \

@@ -32,6 +32,7 @@ class SearchCtx: public QObject
 
 signals:
     void askShow();
+    void askClear();
 
 public:
     using  QObject::QObject;

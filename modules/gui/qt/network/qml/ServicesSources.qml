@@ -121,6 +121,25 @@ Widgets.PageExt {
             History.previous(Qt.BacktabFocusReason)
         }
 
+        Widgets.EmptyPage {
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width - 2 * VLCStyle.margin_normal)
+
+            visible: !sourcesModel.loading && sourcesModel.count === 0
+            focus: visible
+
+            listModel: sourcesModel
+
+            // the button of the page adds a service
+            canAddFolder: false
+
+            emptyIcon: VLCIcons.ic_fluent_live_24_regular
+            emptyText: qsTr("No services yet")
+
+            Navigation.parentItem: root
+            Navigation.upItem: root.header
+        }
+
         NetworkSourcesModel {
             id: sourcesModel
 

@@ -246,15 +246,13 @@ MainViewLoader {
     Component {
         id: emptylabel
 
-        Widgets.EmptyLabelButton {
-            coverWidth : VLCStyle.dp(182, VLCStyle.scale)
-            coverHeight: VLCStyle.dp(114, VLCStyle.scale)
+        Widgets.EmptyPage {
+            listModel: root.model
+            emptyIcon: VLCIcons.ic_fluent_video_24_regular
 
             focus: true
 
-            text: qsTr("No video found\nPlease try adding sources")
-
-            cover: VLCStyle.noArtVideoCover
+            emptyText: qsTr("No video found\nPlease try adding sources")
 
             Navigation.parentItem: root
         }

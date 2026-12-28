@@ -297,7 +297,8 @@ T.Page {
                 Loader {
                     id: actionLoader
 
-                    visible: status === Loader.Ready
+                    // an action that is not available doesn't take any room
+                    visible: status === Loader.Ready && (item.available ?? true)
 
                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
 

@@ -32,6 +32,7 @@
 
 #include <unordered_set>
 
+#include <QFileInfo>
 #include <QPointer>
 #include <QSemaphore>
 #include <QDateTime>
@@ -123,6 +124,40 @@ public:
 
         ++m_revision;
         invalidateCache();
+    }
+
+    void setError(NetworkMediaModel::Error error)
+    {
+        Q_Q(NetworkMediaModel);
+        if (m_error == error)
+            return;
+        m_error = error;
+        emit q->errorChanged();
+
+        // the page tells why the folder is empty
+        if (error != NetworkMediaModel::ERROR_NONE && m_treeItem.media)
+            Toaster::getInstance()->dismissError(m_treeItem.media->psz_uri);
+    }
+
+    // the parser only tells that the folder can't be listed
+    NetworkMediaModel::Error findError(int status) const
+    {
+        // the files of the user are reached without any network
+        const QUrl url = QUrl::fromEncoded(m_treeItem.media->psz_uri);
+        if (url.isLocalFile())
+        {
+            const QFileInfo folder(url.toLocalFile());
+            if (!folder.exists())
+                return NetworkMediaModel::ERROR_NOT_FOUND;
+            if (!folder.isReadable() || (folder.isDir() && !folder.isExecutable()))
+                return NetworkMediaModel::ERROR_PERMISSION;
+            return NetworkMediaModel::ERROR_NONE;
+        }
+
+        // -EINTR: another folder is being displayed
+        if (status == VLC_SUCCESS || status == -EINTR)
+            return NetworkMediaModel::ERROR_NONE;
+        return NetworkMediaModel::ERROR_UNREACHABLE;
     }
 
     void setIntexedState(const QString &uri, bool indexed)
@@ -373,6 +408,8 @@ public:
         if ( l->listener == nullptr )
             return false;
 
+        setError(NetworkMediaModel::ERROR_NONE);
+
         if (m_treeItem.media)
         {
             m_name = m_treeItem.media->psz_name;
@@ -494,6 +531,7 @@ public:
     struct ListenerCb;
 private:
     vlc_preparser_req *m_parserReq;
+    NetworkMediaModel::Error m_error = NetworkMediaModel::ERROR_NONE;
 };
 
 // NetworkMediaModel::ListenerCb implementation
@@ -673,7 +711,12 @@ bool NetworkMediaModel::setData( const QModelIndex& idx, const QVariant& value, 
     [this, uri, enabled](qint64, Ctx& ctx){
         Q_D(NetworkMediaModel);
         if (!ctx.succeed)
+        {
+            Toaster::getInstance()->showError(enabled ? qtr("VLC can't add this folder")
+                                                      : qtr("VLC can't remove this folder"),
+                                              QUrl(uri).toDisplayString(QUrl::PreferLocalFile));
             return;
+        }
 
         d->setIntexedState(uri, enabled);
     },
@@ -782,6 +825,28 @@ void NetworkMediaModel::setTree(QVariant parentTree)
 
     d->initializeModel();
     emit treeChanged();
+}
+
+NetworkMediaModel::Error NetworkMediaModel::getError() const
+{
+    Q_D(const NetworkMediaModel);
+    return d->m_error;
+}
+
+void NetworkMediaModel::retry()
+{
+    Q_D(NetworkMediaModel);
+    if (d->loading())
+        return;
+
+    d->m_loading = true;
+    emit loadingChanged();
+
+    if (!d->initializeModel())
+    {
+        d->m_loading = false;
+        emit loadingChanged();
+    }
 }
 
 bool NetworkMediaModel::insertIntoPlaylist(const QModelIndexList &itemIdList, const ssize_t playlistIndex)
@@ -1066,15 +1131,17 @@ void NetworkMediaModelPrivate::ListenerCb::onItemRemoved( MediaTreePtr, input_it
     }, Qt::QueuedConnection);
 }
 
-void NetworkMediaModelPrivate::ListenerCb::onItemPreparseEnded(MediaTreePtr, input_item_node_t* node, int )
+void NetworkMediaModelPrivate::ListenerCb::onItemPreparseEnded(MediaTreePtr, input_item_node_t* node, int status )
 {
     model->d_func()->m_preparseSem.release();
     SharedInputItem p_node { node->p_item };
-    QMetaObject::invokeMethod(model, [model=model, p_node=std::move(p_node)]() {
+    QMetaObject::invokeMethod(model, [model=model, p_node=std::move(p_node), status]() {
         if (p_node != model->d_func()->m_treeItem.media)
             return;
 
         NetworkMediaModelPrivate* const d = model->d_func();
+
+        d->setError(d->m_items.empty() ? d->findError(status) : NetworkMediaModel::ERROR_NONE);
 
         // an empty folder, or one that can't be opened, is loaded too
         if (d->m_revision == 0)

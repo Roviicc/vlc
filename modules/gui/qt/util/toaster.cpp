@@ -54,7 +54,10 @@ void Toaster::set(Type type, const QString &title, const QString &text, bool has
     m_undo = std::move(undo);
     m_active = true;
 
-    if (!m_held)
+    // an error stays until it is closed
+    if (m_type == Error)
+        m_lifetime.stop();
+    else if (!m_held)
         m_lifetime.start();
 
     emit changed();
@@ -68,6 +71,12 @@ void Toaster::show(Type type, const QString &title, const QString &text, Callbac
 void Toaster::showError(const QString &title, const QString &text)
 {
     set(Error, title, text, false, {});
+}
+
+void Toaster::dismissError(const QString &about)
+{
+    if (m_active && m_type == Error && m_text.contains(about))
+        dismiss();
 }
 
 void Toaster::undo()
@@ -113,6 +122,6 @@ void Toaster::hold(bool held)
 
     if (held)
         m_lifetime.stop();
-    else
+    else if (m_type != Error)
         m_lifetime.start();
 }

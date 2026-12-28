@@ -318,16 +318,19 @@ Widgets.PageExt {
             Keys.onDeletePressed: onDelete()
         }
 
-        Widgets.EmptyLabelButton {
+        Widgets.EmptyPage {
+            listModel: model
+            emptyIcon: VLCIcons.ic_fluent_navigation_play_20_regular
+
             anchors.centerIn: parent
 
             visible: !model.loading && (model.count <= 0)
 
             focus: visible
 
-            text: qsTr("No media found")
+            canAddFolder: false
 
-            cover: root._placeHolder
+            emptyText: qsTr("No media found") + "\n" + qsTr("Drag media here to add it.")
 
             Navigation.parentItem: root
         }

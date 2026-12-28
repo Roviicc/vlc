@@ -258,10 +258,12 @@ MainViewLoader {
     Component {
         id: emptyLabelComponent
 
-        Widgets.EmptyLabelButton {
-            text: qsTr("No albums found\nPlease try adding sources")
+        Widgets.EmptyPage {
+            listModel: root.model
+            emptyIcon: VLCIcons.ic_fluent_library_24_regular
+
+            emptyText: qsTr("No albums found\nPlease try adding sources")
             Navigation.parentItem: root
-            cover: VLCStyle.noArtAlbumCover
         }
     }
 }

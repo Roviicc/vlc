@@ -151,6 +151,9 @@ class VLCIcons : public QObject {
     Q_PROPERTY(QChar ic_fluent_error_circle_24_regular MEMBER ic_fluent_error_circle_24_regular CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_checkmark_circle_24_regular MEMBER ic_fluent_checkmark_circle_24_regular CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_warning_24_regular MEMBER ic_fluent_warning_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_lock_closed_24_regular MEMBER ic_fluent_lock_closed_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_plug_disconnected_24_regular MEMBER ic_fluent_plug_disconnected_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_hourglass_24_regular MEMBER ic_fluent_hourglass_24_regular CONSTANT FINAL)
 
 
 public:
@@ -298,6 +301,9 @@ public:
     static constexpr inline QChar ic_fluent_error_circle_24_regular{ u'\ue086' };
     static constexpr inline QChar ic_fluent_checkmark_circle_24_regular{ u'\ue087' };
     static constexpr inline QChar ic_fluent_warning_24_regular{ u'\ue088' };
+    static constexpr inline QChar ic_fluent_lock_closed_24_regular{ u'\ue089' };
+    static constexpr inline QChar ic_fluent_plug_disconnected_24_regular{ u'\ue08a' };
+    static constexpr inline QChar ic_fluent_hourglass_24_regular{ u'\ue08b' };
 
 };
 

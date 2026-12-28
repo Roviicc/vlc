@@ -310,14 +310,17 @@ Widgets.PageExt {
         }
     }
 
-    Widgets.EmptyLabelButton {
+    Widgets.EmptyPage {
+        listModel: artistModel
+        emptyIcon: VLCIcons.ic_fluent_mic_24_regular
+
         parent: root // Can't parent to layout content item due to anchoring
         anchors.verticalCenterOffset: parent.header?.height ?? 0
         anchors.centerIn: parent
 
         visible: !artistModel.loading && (artistModel.count <= 0)
         focus: visible
-        text: qsTr("No artists found\nPlease try adding sources")
+        emptyText: qsTr("No artists found\nPlease try adding sources")
         Navigation.parentItem: root
     }
 }

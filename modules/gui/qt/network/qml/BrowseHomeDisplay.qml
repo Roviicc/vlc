@@ -112,20 +112,41 @@ Widgets.PageExt {
             deviceSection.setCurrentItemFocus(reason);
         else if (lanSection.visible)
             lanSection.setCurrentItemFocus(reason);
+        else if (emptyPage.visible)
+            emptyPage.setCurrentItemFocus(reason);
     }
 
     Theme.colorSet: Theme.View
 
-    //FIXME use the right xxxLabel class
-    T.Label {
+    Widgets.EmptyPage {
+        id: emptyPage
+
         anchors.centerIn: parent
+        width: Math.min(implicitWidth, parent.width - 2 * VLCStyle.margin_normal)
+
+        z: 1
 
         visible: [foldersSection, computerSection, deviceSection, lanSection]
                  .every(section => !section.model.loading && section.model.count === 0)
 
-        font.pixelSize: VLCStyle.fontHeight_xxlarge
-        color: root.activeFocus ? root.Theme.accent : root.Theme.fg.primary
-        text: qsTr("No network shares found")
+        listModel: foldersSection.model
+
+        canAddFolder: false
+
+        emptyIcon: VLCIcons.ic_fluent_folder_24_regular
+        emptyText: qsTr("No network shares found")
+
+        Navigation.parentItem: root
+        Navigation.upItem: root.header
+
+        Widgets.ButtonExt {
+            visible: !emptyPage.filtered
+            focus: visible
+
+            text: qsTr("Open Network Stream")
+
+            onClicked: DialogsProvider.openNetDialog()
+        }
     }
 
     contentItem: Flickable {

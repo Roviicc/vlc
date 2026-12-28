@@ -512,19 +512,18 @@ MainViewLoader {
     Component {
         id: emptyLabel
 
-        Widgets.EmptyLabelHint {
-            visible: (model.count === 0)
+        Widgets.EmptyPage {
+            listModel: root.model
+            emptyIcon: VLCIcons.ic_fluent_navigation_play_20_regular
 
             focus: true
 
-            text: qsTr("No playlists found")
-            hint: qsTr("Right click on a media\nto add it to a playlist")
+            canAddFolder: false
 
-            cover: VLCStyle.noArtAlbumCover
+            emptyText: qsTr("No playlists found") + "\n"
+                       + qsTr("Right click on a media\nto add it to a playlist")
 
             Navigation.parentItem: root
-            Keys.priority: Keys.AfterItem
-            Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
         }
     }
 }

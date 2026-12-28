@@ -44,7 +44,7 @@ Loader {
     // always use the grid, for the views that are displayed as a row
     property bool gridOnly: false
 
-    // component to load when provided model is empty
+    // component to load when provided model is empty, see also `Widgets.EmptyPage`
     required property Component emptyLabel
 
     // view's model
@@ -62,6 +62,11 @@ Loader {
     }
 
     property Item _loadingItem: null
+
+    // component to load when the model takes a very long time
+    property Component slowLabel: null
+
+    property bool _slow: false
 
     readonly property bool isLoading: model.loading
 
@@ -86,6 +91,8 @@ Loader {
                 "z": 1
             })
         else if (!isLoading && _loadingItem) _loadingItem.visible = false
+
+        _slow = false
     }
 
     readonly property int count: model.count
@@ -252,8 +259,16 @@ Loader {
         interval: VLCStyle.duration_humanMoment
 
         onTriggered: {
-            _loadingItem.visible = true
+            _loadingItem.visible = Qt.binding(() => !root._slow)
         }
+    }
+
+    Timer {
+        running: root.isLoading && root.slowLabel && root.count === 0
+
+        interval: 10000
+
+        onTriggered: root._slow = true
     }
 
     Loader {
@@ -265,21 +280,15 @@ Loader {
 
         // We can not depend on the existence of loading indicator here, unless we want this to be a delayed binding.
         // Instead, use the condition where loading indicator is created (either shown, or pending to be shown):
-        active: (root.count === 0) && root.emptyLabel && (!root.isLoading || !root.loadingComponent)
+        active: (root.count === 0) && (root._slow || (root.emptyLabel && (!root.isLoading || !root.loadingComponent)))
 
-        sourceComponent: emptyLabel
+        sourceComponent: root._slow ? root.slowLabel : root.emptyLabel
 
         onLoaded: {
             item.focus = true
             if (root.activeFocus)
                 root.setCurrentItemFocus()
         }
-    }
-
-    Binding {
-        target: emptyLabelLoader.item as Widgets.EmptyLabel
-        property: "heightLimit"
-        value: root.height
     }
 
     // Keep focus in the visible view when the loader is focused.

@@ -48,6 +48,8 @@
 #include "dialogs/vlm/vlm.hpp"
 #include "dialogs/sout/sout.hpp"
 #include "dialogs/sout/convert.hpp"
+#include "medialibrary/medialib.hpp"
+#include "util/toaster.hpp"
 #include "dialogs/sout/convert_progress.hpp"
 #include "dialogs/open/open.hpp"
 #include "dialogs/open/openurl.hpp"
@@ -839,6 +841,33 @@ QString DialogsProvider::getDirectoryDialog( qt_intf_t *p_intf )
 void DialogsProvider::PLOpenDir()
 {
     openDirectory( p_intf, true );
+}
+
+void DialogsProvider::addScannedFolder()
+{
+    MediaLib* const mediaLib = p_intf->p_mi ? p_intf->p_mi->getMediaLibrary() : nullptr;
+    if (!mediaLib)
+        return;
+
+    const QUrl folder = QFileDialog::getExistingDirectoryUrl(nullptr, qtr("Please choose a folder"),
+                                                             p_intf->p_mi->getDialogFilePath());
+    if (folder.isEmpty())
+        return;
+
+    p_intf->p_mi->setDialogFilePath(folder);
+
+    struct Ctx { bool success; };
+    mediaLib->runOnMLThread<Ctx>(this,
+    //ML thread
+    [folder](vlc_medialibrary_t* ml, Ctx& ctx) {
+        ctx.success = vlc_ml_add_folder(ml, qtu(folder.toString(QUrl::FullyEncoded))) == VLC_SUCCESS;
+    },
+    //UI thread
+    [folder](quint64, Ctx& ctx) {
+        if (!ctx.success)
+            Toaster::getInstance()->showError(qtr("VLC can't add this folder"),
+                                              folder.toDisplayString(QUrl::PreferLocalFile));
+    });
 }
 
 void DialogsProvider::PLAppendDir()

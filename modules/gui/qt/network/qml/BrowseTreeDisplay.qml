@@ -96,6 +96,7 @@ Widgets.PageExt {
         list: tableComponent
 
         emptyLabel: emptyLabelComponent
+        slowLabel: slowLabelComponent
 
         Navigation.cancelAction: function() {
             History.previous(Qt.BacktabFocusReason)
@@ -326,27 +327,85 @@ Widgets.PageExt {
         Component {
             id: emptyLabelComponent
 
-            Widgets.EmptyLabelButton {
-                id: emptyLabel
+            Widgets.EmptyPage {
+                id: emptyPage
 
-                // FIXME: find better cover
-                cover: VLCStyle.noArtVideoCover
-                coverWidth : VLCStyle.dp(182, VLCStyle.scale)
-                coverHeight: VLCStyle.dp(114, VLCStyle.scale)
+                listModel: root.model
 
-                text: qsTr("Nothing to see here, go back.")
+                canAddFolder: false
 
-                button.iconTxt: VLCIcons.back
-                button.text: qsTr("Back")
-                button.enabled: !History.previousEmpty
-                button.width: button.implicitWidth
+                emptyIcon: {
+                    switch (root.model.error) {
+                    case NetworkMediaModel.ERROR_PERMISSION:
+                        return VLCIcons.ic_fluent_lock_closed_24_regular
+                    case NetworkMediaModel.ERROR_NOT_FOUND:
+                    case NetworkMediaModel.ERROR_UNREACHABLE:
+                        return VLCIcons.ic_fluent_plug_disconnected_24_regular
+                    default:
+                        return VLCIcons.ic_fluent_folder_24_regular
+                    }
+                }
 
-                function onNavigate(reason) {
-                    History.previous(reason)
+                emptyText: {
+                    switch (root.model.error) {
+                    case NetworkMediaModel.ERROR_PERMISSION:
+                        return qsTr("You don't have permission to open this folder.")
+                    case NetworkMediaModel.ERROR_NOT_FOUND:
+                    case NetworkMediaModel.ERROR_UNREACHABLE:
+                        return qsTr("VLC can't reach this folder.\nCheck that the device is on and connected.")
+                    default:
+                        return qsTr("Nothing to see here, go back.")
+                    }
                 }
 
                 Navigation.parentItem: root
                 Navigation.upItem: root.header
+
+                Widgets.ButtonExt {
+                    visible: !emptyPage.filtered && !History.previousEmpty
+                    focus: visible && !retryButton.visible
+
+                    iconTxt: VLCIcons.ic_fluent_arrow_left_24_regular
+                    text: qsTr("Back")
+
+                    onClicked: History.previous(focusReason)
+                }
+
+                Widgets.ActionButtonPrimary {
+                    id: retryButton
+
+                    // trying again doesn't give the permission
+                    visible: !emptyPage.filtered
+                             && (root.model.error === NetworkMediaModel.ERROR_UNREACHABLE
+                                 || root.model.error === NetworkMediaModel.ERROR_NOT_FOUND)
+                    focus: visible
+
+                    iconTxt: VLCIcons.ic_fluent_arrow_sync_24_regular
+                    text: qsTr("Try again")
+
+                    onClicked: root.model.retry()
+                }
+            }
+        }
+
+        Component {
+            id: slowLabelComponent
+
+            Widgets.EmptyState {
+                iconTxt: VLCIcons.ic_fluent_hourglass_24_regular
+                text: qsTr("This folder is taking a long time.")
+
+                Navigation.parentItem: root
+                Navigation.upItem: root.header
+
+                Widgets.ButtonExt {
+                    focus: true
+                    enabled: !History.previousEmpty
+
+                    text: qsTr("Cancel")
+
+                    onClicked: History.previous(focusReason)
+                }
             }
         }
     }

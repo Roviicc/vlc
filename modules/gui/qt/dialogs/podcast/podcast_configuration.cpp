@@ -24,12 +24,28 @@
 #endif
 
 #include "podcast_configuration.hpp"
+#include "util/colorizedsvgicon.hpp"
 
 PodcastConfigDialog::PodcastConfigDialog( qt_intf_t *_p_intf)
                     : QVLCDialog( nullptr, _p_intf )
 
 {
     ui.setupUi( this );
+
+    ui.podcastAdd->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/add.svg", ui.podcastAdd ) );
+    ui.podcastDelete->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/clear.svg", ui.podcastDelete ) );
+
+    // Return in the field adds the address, it doesn't close the window
+    ui.podcastAdd->setAutoDefault( true );
+    ui.podcastAdd->setDefault( true );
+
+    const auto updateButtons = [this]()
+    {
+        ui.podcastAdd->setEnabled( !ui.podcastURL->text().trimmed().isEmpty() );
+        ui.podcastDelete->setEnabled( ui.podcastList->currentItem() );
+    };
+    connect( ui.podcastURL, &QLineEdit::textChanged, this, updateButtons );
+    connect( ui.podcastList, &QListWidget::currentItemChanged, this, updateButtons );
 
     ui.podcastDelete->setToolTip( qtr( "Deletes the selected item" ) );
     QPushButton *okButton = new QPushButton( qtr( "&Close" ), this );
@@ -55,6 +71,8 @@ PodcastConfigDialog::PodcastConfigDialog( qt_intf_t *_p_intf)
         }
         free( psz_urls );
     }
+
+    updateButtons();
 }
 
 PodcastConfigDialog::~PodcastConfigDialog()
@@ -81,9 +99,10 @@ void PodcastConfigDialog::accept()
 
 void PodcastConfigDialog::add()
 {
-    if( ui.podcastURL->text() != QString( "" ) )
+    const QString url = ui.podcastURL->text().trimmed();
+    if( !url.isEmpty() )
     {
-        ui.podcastList->addItem( ui.podcastURL->text() );
+        ui.podcastList->addItem( url );
         ui.podcastURL->clear();
     }
 }

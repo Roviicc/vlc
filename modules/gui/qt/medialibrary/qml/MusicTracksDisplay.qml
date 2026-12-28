@@ -49,8 +49,9 @@ Widgets.PageExt {
             text: qsTr("Play all")
             iconTxt: VLCIcons.play_filled
 
-            visible: tracklistdisplay_id.model.count > 0
-            enabled: visible
+            readonly property bool available: tracklistdisplay_id.model.count > 0
+
+            enabled: available
 
             // only the icon fits in the small windows
             showText: !VLCStyle.isScreenSmall
@@ -111,13 +112,15 @@ Widgets.PageExt {
             fadingEdge.enableBeginningFade: root.enableBeginningFade
         }
 
-        Widgets.EmptyLabelButton {
+        Widgets.EmptyPage {
+            listModel: tracklistdisplay_id.model
+            emptyIcon: VLCIcons.ic_fluent_music_note_2_24_regular
+
             anchors.centerIn: parent
             visible: !tracklistdisplay_id.model.loading && (tracklistdisplay_id.model.count <= 0)
             focus: visible
-            text: qsTr("No tracks found\nPlease try adding sources")
+            emptyText: qsTr("No tracks found\nPlease try adding sources")
             Navigation.parentItem: root
-            cover: VLCStyle.noArtAlbumCover
         }
     }
 }

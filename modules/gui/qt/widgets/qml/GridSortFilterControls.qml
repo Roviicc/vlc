@@ -38,6 +38,11 @@ NavigableRow {
             function onAskShow() {
                 searchBox.expandAndFocus()
             }
+
+            function onAskClear() {
+                // the text is cleared when the field is closed
+                searchBox.retract()
+            }
         }
     }
 

@@ -27,6 +27,8 @@
 
 #include "qt.hpp"
 #include "help.hpp"
+#include "style/designtokens.hpp"
+#include "style/nativestyle.hpp"
 #include "util/qt_dirs.hpp"
 #include "maininterface/mainctx.hpp"
 
@@ -423,9 +425,9 @@ UpdateDialog::UpdateDialog( qt_intf_t *_p_intf ) : QVLCFrame( _p_intf )
     QPushButton *recheckButton = new QPushButton( qtr("&Recheck version"), this );
     ui.updateDialogButtonBox->addButton( recheckButton, QDialogButtonBox::ActionRole );
 
-    ui.updateNotifyButtonBox->addButton( new QPushButton( qtr("&Yes"), this ),
+    ui.updateNotifyButtonBox->addButton( new QPushButton( qtr("Download"), this ),
                                          QDialogButtonBox::AcceptRole );
-    ui.updateNotifyButtonBox->addButton( new QPushButton( qtr("&No"), this ),
+    ui.updateNotifyButtonBox->addButton( new QPushButton( qtr("Dismiss"), this ),
                                          QDialogButtonBox::RejectRole );
 
     setWindowTitle( qtr( "VLC media player updates" ) );
@@ -437,10 +439,13 @@ UpdateDialog::UpdateDialog( qt_intf_t *_p_intf ) : QVLCFrame( _p_intf )
     connect( ui.updateNotifyButtonBox, &QDialogButtonBox::accepted, this, &UpdateDialog::checkOrDownload );
     connect( ui.updateNotifyButtonBox, &QDialogButtonBox::rejected, this, &UpdateDialog::close );
 
-    setMinimumSize( 300, 300 );
-    setMaximumSize( 500, 300 );
+    ui.updateNotifyLabel->setProperty( "strong", true );
+    ui.progressBar->setProperty( "thin", true );
+    ui.progressBar->setTextVisible( false );
 
-    restoreWidgetPosition( "Update", maximumSize() );
+    // the notes of the version can be long
+    setMinimumSize( 300, 240 );
+    restoreWidgetPosition( "Update", QSize( 520, 320 ) );
 
     m_model = p_intf->p_mi->getUpdateModel();
     connect(m_model, &UpdateModel::updateStatusChanged, this, &UpdateDialog::updateUI);
@@ -522,7 +527,8 @@ void UpdateDialog::updateUI( )
         if ( i_index >= 0 )
         {
             message.insert( i_index + 8, "</font>" );
-            message.insert( i_index, "<font style=\"color:red\">" );
+            message.insert( i_index, QStringLiteral( "<font style=\"color:%1\">" )
+                                         .arg( NativeStyle::tokens().textDanger.name() ) );
         }
         ui.updateNotifyTextEdit->setHtml( message );
         break;

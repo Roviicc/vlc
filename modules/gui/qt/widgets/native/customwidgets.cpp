@@ -28,6 +28,7 @@
 #include "style/designtokens.hpp"
 #include "style/nativestyle.hpp"
 
+#include <QLineEdit>
 #include <QStyle>
 #include <QPolygonF>
 #include <QtMath>  // for wheel deadzone calculation
@@ -50,6 +51,16 @@ void QFramelessButton::paintEvent( QPaintEvent * )
     QPainter painter( this );
     icon().paint(&painter, QRect( 0, 0, width(), height()));
 
+}
+
+QVLCDebugLevelSpinBox::QVLCDebugLevelSpinBox( QWidget *parent ) : QSpinBox( parent )
+{
+    lineEdit()->setReadOnly( true );
+}
+
+int QVLCDebugLevelSpinBox::valueFromText( const QString& text ) const
+{
+    return text.section( QLatin1Char( ' ' ), 0, 0 ).toInt();
 }
 
 QString QVLCDebugLevelSpinBox::textFromValue( int v ) const
