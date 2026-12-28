@@ -1126,6 +1126,11 @@ static block_t *vlc_av_packet_Wrap(AVPacket *packet, AVCodecContext *context )
     b->packet = packet;
 
     p_block->i_length = FROM_AVSCALE(packet->duration, context->time_base);
+    /* Some video encoders don't tell the duration, it is one frame then.
+     * The time base is only the frame rate when that one is known. */
+    if( packet->duration <= 0 && context->codec_type == AVMEDIA_TYPE_VIDEO &&
+        context->time_base.den > 0 && context->time_base.den < CLOCK_FREQ )
+        p_block->i_length = FROM_AVSCALE(1, context->time_base);
     if( unlikely( packet->flags & AV_PKT_FLAG_CORRUPT ) )
         p_block->i_flags |= BLOCK_FLAG_CORRUPTED;
     if( packet->flags & AV_PKT_FLAG_KEY )
