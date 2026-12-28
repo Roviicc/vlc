@@ -101,6 +101,7 @@ Flickable {
 
             title: qsTr("Subtitle")
             tracksModel: Player.subtitleTracks
+            emptyText: qsTr("No subtitle track in this file")
 
             Navigation.parentItem: root
             Navigation.rightItem: root._stacked ? null : audioColumn
@@ -198,6 +199,9 @@ Flickable {
         required property string title
         required property var tracksModel
 
+        // displayed when there is no track
+        property string emptyText: ""
+
         default property alias actions: actionsColumn.contentData
 
         implicitWidth: columnLayout.implicitWidth
@@ -287,6 +291,26 @@ Flickable {
                 }
             }
 
+            Widgets.MenuLabel {
+                id: emptyLabel
+
+                Layout.fillWidth: true
+                Layout.minimumHeight: VLCStyle.dp(32, VLCStyle.scale)
+                Layout.leftMargin: VLCStyle.margin_xsmall
+                Layout.rightMargin: VLCStyle.margin_xsmall
+
+                visible: !tracksList.visible && text.length > 0
+
+                verticalAlignment: Text.AlignVCenter
+                wrapMode: Text.Wrap
+
+                text: column.emptyText
+
+                font.weight: Font.Normal
+
+                color: root.Theme.fg.secondary
+            }
+
             Rectangle {
                 Layout.fillWidth: true
                 Layout.topMargin: VLCStyle.margin_xsmall
@@ -294,7 +318,7 @@ Flickable {
 
                 implicitHeight: VLCStyle.border
 
-                visible: tracksList.visible
+                visible: tracksList.visible || emptyLabel.visible
 
                 color: root.Theme.border
             }

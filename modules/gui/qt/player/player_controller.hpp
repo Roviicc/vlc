@@ -121,6 +121,8 @@ public:
     Q_PROPERTY(VLCDuration length READ getLength NOTIFY lengthChanged FINAL)
 
     Q_PROPERTY(bool seekable READ isSeekable NOTIFY seekableChanged FINAL)
+    /// playing something from the network that has no end and where it is not possible to seek
+    Q_PROPERTY(bool isLive READ isLive NOTIFY isLiveChanged FINAL)
     Q_PROPERTY(bool rewindable READ isRewindable NOTIFY rewindableChanged FINAL)
     Q_PROPERTY(bool pausable READ isPausable NOTIFY pausableChanged FINAL)
     Q_PROPERTY(bool ratechangable READ isRateChangable NOTIFY rateChangableChanged FINAL)
@@ -276,6 +278,9 @@ public:
     SharedAOut getAout();
     int AddAssociatedMedia(enum es_format_category_e cat, const QString& uri, bool select, bool notify, bool check_ext);
 
+    /// add a file to the media that is playing, and tell when it does not work
+    void addMediaFile(es_format_category_e cat, const QString& uri);
+
     void requestArtUpdate( input_item_t *p_item );
     void setArt( input_item_t *p_item, QString fileUrl );
     void refreshMediaMeta( input_item_t *p_item );
@@ -300,6 +305,10 @@ public slots:
     void setPosition(double);
     VLCDuration getLength() const;
     bool isSeekable() const;
+    bool isLive() const;
+
+    /// tells from its name if the file can be added to the media that is playing
+    Q_INVOKABLE static bool isSubtitleFile(const QUrl& url);
     bool isRewindable() const;
     bool isPausable() const;
     bool isRateChangable() const;
@@ -431,6 +440,7 @@ signals:
     void seekRequested( double pos ); //not exposed through Q_PROPERTY
 
     void seekableChanged( bool );
+    void isLiveChanged();
     void rewindableChanged( bool );
     void pausableChanged( bool );
     void recordableChanged( bool );

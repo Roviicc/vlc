@@ -24,6 +24,7 @@
 #include "player_controller.hpp"
 #include "player_controller_p.hpp"
 #include "util/shared_input_item.hpp"
+#include "util/toaster.hpp"
 
 #include <vlc_actions.h>           /* ACTION_ID */
 #include <vlc_url.h>            /* vlc_uri_decode */
@@ -1142,6 +1143,54 @@ static void on_preparse_ended_callback(vlc_preparser_req *req,
 
 } //extern "C"
 
+// The player reports its errors itself only when nobody listens
+static void on_player_frame_status(vlc_player_t *player, int status, bool next, void *data)
+{
+    PlayerControllerPrivate* that = static_cast<PlayerControllerPrivate*>(data);
+
+    if (status == 0)
+    {
+        vlc_player_osd_Message(player, "%s", next ? _("Next frame") : _("Previous frame"));
+        return;
+    }
+
+    // paused by the first call, or already on the first frame
+    if (status == -EAGAIN)
+        return;
+
+    that->callAsync([status, next] () {
+        QString reason;
+        switch (status) {
+        case -ENOTSUP:
+            // going back also needs to be able to seek
+            reason = next ? qtr("This stream can't be paused.")
+                          : qtr("It is not possible to go back in this stream.");
+            break;
+        case -ERANGE:
+            reason = qtr("It is not possible to go back in this stream.");
+            break;
+        case -EBUSY:
+            reason = qtr("No video found.");
+            break;
+        default:
+            break;
+        }
+        Toaster::getInstance()->showError(next ? qtr("VLC can't show the next frame")
+                                               : qtr("VLC can't show the previous frame"),
+                                          reason);
+    });
+}
+
+static void on_player_next_frame_status(vlc_player_t *player, int status, void *data)
+{
+    on_player_frame_status(player, status, true, data);
+}
+
+static void on_player_prev_frame_status(vlc_player_t *player, int status, void *data)
+{
+    on_player_frame_status(player, status, false, data);
+}
+
 static const struct vlc_player_cbs player_cbs = [] {
     struct vlc_player_cbs cbs {};
     cbs.on_current_media_changed = on_player_current_media_changed;
@@ -1174,6 +1223,8 @@ static const struct vlc_player_cbs player_cbs = [] {
     cbs.on_media_subitems_changed = on_player_subitems_changed;
     cbs.on_vout_changed = on_player_vout_changed;
     cbs.on_cork_changed = on_player_corks_changed;
+    cbs.on_next_frame_status = on_player_next_frame_status;
+    cbs.on_prev_frame_status = on_player_prev_frame_status;
     cbs.on_playback_restore_queried = on_player_playback_restore_queried;
     return cbs;
 }();
@@ -1283,6 +1334,32 @@ PlayerController::PlayerController( qt_intf_t *_p_intf )
 {
     connect( &d_ptr->m_position_timer, &QTimer::timeout, this, &PlayerController::updatePositionFromTimer );
     connect( &d_ptr->m_time_timer, &QTimer::timeout, this, &PlayerController::updateTimeFromTimer );
+
+    connect( this, &PlayerController::inputChanged, this, &PlayerController::isLiveChanged );
+    connect( this, &PlayerController::playingStateChanged, this, &PlayerController::isLiveChanged );
+    connect( this, &PlayerController::seekableChanged, this, &PlayerController::isLiveChanged );
+    connect( this, &PlayerController::lengthChanged, this, &PlayerController::isLiveChanged );
+    connect( this, &PlayerController::bufferingChanged, this, &PlayerController::isLiveChanged );
+}
+
+bool PlayerController::isLive() const
+{
+    Q_D(const PlayerController);
+
+    // nothing is known before the end of the first buffering
+    if (d->m_playing_status != PLAYING_STATE_PLAYING && d->m_playing_status != PLAYING_STATE_PAUSED)
+        return false;
+    if (d->m_buffering < 1.f || isSeekable())
+        return false;
+
+    const VLCDuration length = getLength();
+    return !(length.valid() && length.toMilliseconds() > 0) && !getUrl().isLocalFile();
+}
+
+bool PlayerController::isSubtitleFile(const QUrl &url)
+{
+    enum slave_type type;
+    return input_item_slave_GetType(qtu(url.path()), &type) && type == SLAVE_TYPE_SPU;
 }
 
 PlayerController::~PlayerController()
@@ -2248,7 +2325,48 @@ void PlayerController::refreshMediaMeta( input_item_t *p_item )
 
 bool PlayerController::associateSubtitleFile(const QString &uri)
 {
-    return AddAssociatedMedia(SPU_ES, uri, true, true, true) == VLC_SUCCESS;
+    // the other files are played instead
+    if (!isSubtitleFile(QUrl(uri)))
+        return false;
+
+    addMediaFile(SPU_ES, uri);
+    return true;
+}
+
+void PlayerController::addMediaFile(es_format_category_e cat, const QString &uri)
+{
+    Q_D(PlayerController);
+
+    const auto showError = [cat, uri]()
+    {
+        const QUrl url(uri);
+        const QString name = url.fileName();
+        Toaster::getInstance()->showError(qtr("VLC can't load %1").arg(name.isEmpty() ? uri : name),
+                                          cat == SPU_ES ? qtr("This is not a subtitle file.") : QString());
+    };
+
+    const auto trackCount = [d]()
+    {
+        return d->m_videoTracks.rowCount() + d->m_audioTracks.rowCount() + d->m_subtitleTracks.rowCount();
+    };
+
+    const int count = trackCount();
+    if (AddAssociatedMedia(cat, uri, true, true, false) != VLC_SUCCESS)
+    {
+        showError();
+        return;
+    }
+
+    // The player doesn't tell when it can't read the file, there is just no new track.
+    // A file from the network can take longer, don't tell something wrong.
+    if (!QUrl(uri).isLocalFile())
+        return;
+
+    QTimer::singleShot(3000, this, [this, count, trackCount, showError, media = getUrl()]()
+    {
+        if (isStarted() && getUrl() == media && trackCount() <= count)
+            showError();
+    });
 }
 
 int PlayerController::AddAssociatedMedia(es_format_category_e cat, const QString &uri, bool select, bool notify, bool check_ext)

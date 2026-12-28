@@ -38,6 +38,9 @@ T.Pane {
 
     property real backgroundOpacity: 1.0
 
+    // A live stream has no end, and there is no way to move in it
+    readonly property bool live: Player.isLive
+
     // How much room is missing, see ControlRepeater
     readonly property int compactLevel: {
         if (width < VLCStyle.dp(560, VLCStyle.scale))
@@ -163,9 +166,12 @@ T.Pane {
             T.Label {
                 id: mediaTime
 
-                Layout.preferredWidth: timeTextMetrics.width
+                Layout.preferredWidth: root.live ? implicitWidth : timeTextMetrics.width
 
                 text: {
+                    if (root.live)
+                        return qsTr("Live")
+
                     const length = Player.length
                     return Player.time.formatHMS(length.isSubSecond() ? VLCTick.SubSecondFormattedAsMS : 0)
                 }
@@ -186,6 +192,8 @@ T.Pane {
                 id: mediaRemainingTime
 
                 Layout.preferredWidth: timeTextMetrics.width
+
+                visible: !root.live
 
                 readonly property bool showRemainingTime: (MainCtx.showRemainingTime && Player.remainingTime.valid())
 
@@ -253,7 +261,9 @@ T.Pane {
                 AccessibleCompat.id: "progressSlider"
 
                 Layout.fillWidth: true
-                enabled: Player.playingState === Player.PLAYING_STATE_PLAYING || Player.playingState === Player.PLAYING_STATE_PAUSED
+                visible: !root.live
+                enabled: !root.live
+                         && (Player.playingState === Player.PLAYING_STATE_PLAYING || Player.playingState === Player.PLAYING_STATE_PAUSED)
 
                 Navigation.parentItem: root
                 Navigation.downItem: playerControlLayout

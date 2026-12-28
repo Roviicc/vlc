@@ -142,6 +142,7 @@ protected:
     QLabel* m_statusLabel;
 
     QAction *m_statusAction;
+    QAction *m_scanAction;
     QActionGroup *group;
     qt_intf_t *p_intf;
     RendererManager* m_renderManager = nullptr;

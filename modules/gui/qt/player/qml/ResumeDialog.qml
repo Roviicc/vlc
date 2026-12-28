@@ -32,6 +32,9 @@ T.Pane {
     // The main button stands out, unless the page behind has one already
     property bool prominent: true
 
+    // Take the focus and the main keys, unless there is something else to do in the page behind
+    property bool modal: true
+
     readonly property int preferredWidth: VLCStyle.dp(420, VLCStyle.scale)
 
     implicitWidth: preferredWidth
@@ -52,7 +55,8 @@ T.Pane {
 
     function showResumePanel() {
         resumePanel.visible = true
-        continueBtn.forceActiveFocus()
+        if (modal)
+            continueBtn.forceActiveFocus()
     }
 
     function hideResumePanel() {
@@ -83,7 +87,7 @@ T.Pane {
     Shortcut {
         sequences: ["Return", "Enter"]
         context: Qt.WindowShortcut
-        enabled: resumePanel.visible && !closeBtn.visualFocus
+        enabled: resumePanel.modal && resumePanel.visible && !closeBtn.visualFocus
         autoRepeat: false
         onActivated: continueBtn.click()
     }
@@ -91,7 +95,7 @@ T.Pane {
     Shortcut {
         sequence: "Escape"
         context: Qt.WindowShortcut
-        enabled: resumePanel.visible
+        enabled: resumePanel.modal && resumePanel.visible
         autoRepeat: false
         onActivated: resumePanel.hideResumePanel()
     }

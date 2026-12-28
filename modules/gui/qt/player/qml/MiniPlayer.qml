@@ -202,7 +202,9 @@ T.Pane {
         // the line is thin, make it easier to reach
         hitMargin: VLCStyle.dp(6, VLCStyle.scale)
 
-        enabled: Player.playingState === Player.PLAYING_STATE_PLAYING || Player.playingState === Player.PLAYING_STATE_PAUSED
+        visible: !Player.isLive
+        enabled: !Player.isLive
+                 && (Player.playingState === Player.PLAYING_STATE_PLAYING || Player.playingState === Player.PLAYING_STATE_PAUSED)
 
         activeFocusOnTab: true
 

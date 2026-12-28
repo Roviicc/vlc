@@ -26,6 +26,7 @@
 #include "widgets/native/qvlcframe.hpp"
 
 class QTimeEdit;
+class QLabel;
 
 class GotoTimeDialog : public QVLCDialog
 {
@@ -45,6 +46,8 @@ private slots:
 
 private:
     QTimeEdit *timeEdit = nullptr;
+    QLabel *errorLabel = nullptr;
+    bool afterEnd() const;
 };
 
 #endif

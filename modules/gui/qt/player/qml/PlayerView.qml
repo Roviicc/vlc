@@ -826,6 +826,12 @@ FocusScope {
         z: 2
     }
 
+    BufferingIndicator {
+        anchors.centerIn: playerSpecializationLoader
+
+        z: 2
+    }
+
     // Space taken by the Play Queue next to the controls
     readonly property real _queueSpace: (playlistpopup.nextToControls && playlistpopup.visible)
                                         ? (playlistpopup.width + playlistpopup.anchors.rightMargin)

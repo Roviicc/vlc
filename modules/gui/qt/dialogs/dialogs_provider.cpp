@@ -944,11 +944,29 @@ void DialogsProvider::savePlayingToPlaylist()
 
     if ( psz_selected_module )
     {
-        vlc_playlist_Lock( p_intf->p_playlist  );
-        vlc_playlist_Export( p_intf->p_playlist,
-                             qtu( toNativeSeparators( file ) ),
-                             psz_selected_module );
-        vlc_playlist_Unlock( p_intf->p_playlist  );
+        // the core doesn't tell why it can't write the file
+        QFile output( file );
+        const bool existed = output.exists();
+        QString reason;
+        if ( !output.open( QIODevice::WriteOnly | QIODevice::Append ) )
+            reason = output.errorString();
+        output.close();
+
+        int ret = VLC_EGENERIC;
+        if ( reason.isEmpty() )
+        {
+            vlc::playlist::vlc_playlist_locker lock{ p_intf->p_playlist };
+            ret = vlc_playlist_Export( p_intf->p_playlist,
+                                       qtu( toNativeSeparators( file ) ),
+                                       psz_selected_module );
+        }
+        if ( ret != VLC_SUCCESS )
+        {
+            if ( !existed )
+                output.remove();
+            Toaster::getInstance()->showError( qtr( "VLC can't save the Play Queue" ), reason );
+            return;
+        }
         getSettings()->setValue( "last-playlist-ext", psz_last_playlist_ext );
     }
 }
@@ -1075,9 +1093,7 @@ void  DialogsProvider::loadMediaFile( const es_format_category_e category, const
 
     foreach( const QString &qsUrl, qsl )
     {
-
-        if ( THEMIM->AddAssociatedMedia( category, qsUrl, true, true, false ) )
-            msg_Warn( p_intf, "unable to load media from '%s', category(%d)", qtu( qsUrl ), category );
+        THEMIM->addMediaFile( category, qsUrl );
     }
 }
 

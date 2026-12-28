@@ -29,6 +29,7 @@
 class QPushButton;
 class MLBookmarkModel;
 class QTreeView;
+class QLabel;
 
 class BookmarksDialog : public QVLCFrame
 {
@@ -46,6 +47,7 @@ private:
     QPushButton *clearButton;
     QPushButton *delButton;
     QPushButton *addButton;
+    QLabel *emptyLabel;
     MLBookmarkModel* m_model;
 
 private slots:

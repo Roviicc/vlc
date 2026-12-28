@@ -880,6 +880,8 @@ modules/gui/qt/player/qml/PlayerControlbarControls.qml
 modules/gui/qt/player/qml/NavigationBox.qml
 modules/gui/qt/player/qml/PlaybackSpeed.qml
 modules/gui/qt/player/qml/PlayerView.qml
+modules/gui/qt/player/qml/BufferingIndicator.qml
+modules/gui/qt/player/qml/DropChoice.qml
 modules/gui/qt/player/qml/RecordingIndicator.qml
 modules/gui/qt/player/qml/ResumeDialog.qml
 modules/gui/qt/player/qml/TopBar.qml

@@ -915,9 +915,37 @@ FocusScope {
         contentRightMargin: (playlistLoader.shown && !VLCStyle.isScreenSmall) ? playlistLoader.width : 0
 
         anchors {
-            bottom: miniPlayer.visible ? miniPlayer.top : parent.bottom
+            bottom: resumeDialog.visible ? resumeDialog.top
+                                         : (miniPlayer.visible ? miniPlayer.top : parent.bottom)
             left: parent.left
             right: parent.right
+        }
+    }
+
+    ResumeDialog {
+        id: resumeDialog
+
+        // the page has a main button already
+        prominent: false
+        modal: false
+
+        z: 11
+
+        anchors {
+            bottom: miniPlayer.top
+            bottomMargin: VLCStyle.margin_small
+            horizontalCenter: miniPlayer.horizontalCenter
+        }
+
+        width: Math.min(implicitWidth, miniPlayer.width)
+
+        Navigation.parentItem: g_mainDisplay
+        Navigation.upItem: stackView
+        Navigation.downItem: miniPlayer
+
+        onHidden: (hadFocus) => {
+            if (hadFocus)
+                stackView.forceActiveFocus()
         }
     }
 
@@ -926,7 +954,7 @@ FocusScope {
         z: 11
 
         anchors {
-            bottom: miniPlayer.top
+            bottom: resumeDialog.visible ? resumeDialog.top : miniPlayer.top
             left: parent.left
             right: parent.right
             margins: VLCStyle.margin_large

@@ -71,7 +71,12 @@ GotoTimeDialog::GotoTimeDialog( qt_intf_t *_p_intf)
     mainLayout->addWidget( timeEdit, 0, 1, 1, 1 );
     mainLayout->addWidget( resetButton, 0, 2, 1, 1 );
 
-    mainLayout->addWidget( buttonBox, 1, 0, 1, 3 );
+    errorLabel = new QLabel;
+    errorLabel->setProperty( "error", true );
+    errorLabel->hide();
+    mainLayout->addWidget( errorLabel, 1, 1, 1, 2 );
+
+    mainLayout->addWidget( buttonBox, 2, 0, 1, 3 );
 
     connect( buttonBox, &QDialogButtonBox::accepted, this, &GotoTimeDialog::accept );
     connect( buttonBox, &QDialogButtonBox::rejected, this, &GotoTimeDialog::reject );
@@ -79,12 +84,23 @@ GotoTimeDialog::GotoTimeDialog( qt_intf_t *_p_intf)
     BUTTONACT( resetButton, &GotoTimeDialog::reset );
 
     const auto updateAvailability = [this, gotoButton]() {
-        gotoButton->setEnabled( THEMIM->isStarted() && THEMIM->isSeekable() );
+        const bool tooLate = afterEnd();
+        if ( tooLate )
+            errorLabel->setText( ( THEMIM->hasVideoOutput() ? qtr( "This video is %1 long." )
+                                                            : qtr( "This media is %1 long." ) )
+                                 .arg( THEMIM->getLength().formatHMS() ) );
+        errorLabel->setVisible( tooLate );
+
+        gotoButton->setEnabled( THEMIM->isStarted() && THEMIM->isSeekable() && !tooLate );
     };
     updateAvailability();
     connect( THEMIM, &PlayerController::playingStateChanged,
              this, updateAvailability );
     connect( THEMIM, &PlayerController::seekableChanged,
+             this, updateAvailability );
+    connect( THEMIM, &PlayerController::lengthChanged,
+             this, updateAvailability );
+    connect( timeEdit, &QTimeEdit::timeChanged,
              this, updateAvailability );
 
     QVLCTools::restoreWidgetPosition( p_intf, "gototimedialog", this );
@@ -93,6 +109,16 @@ GotoTimeDialog::GotoTimeDialog( qt_intf_t *_p_intf)
 GotoTimeDialog::~GotoTimeDialog()
 {
     QVLCTools::saveWidgetPosition( p_intf, "gototimedialog", this );
+}
+
+bool GotoTimeDialog::afterEnd() const
+{
+    if ( !THEMIM->isStarted() )
+        return false;
+
+    const VLCDuration length = THEMIM->getLength();
+    return length.valid() && length.toMilliseconds() > 0
+           && QTime( 0, 0, 0 ).msecsTo( timeEdit->time() ) > length.toMilliseconds();
 }
 
 void GotoTimeDialog::toggleVisible()
@@ -116,7 +142,7 @@ void GotoTimeDialog::reject()
 
 void GotoTimeDialog::accept()
 {
-    if ( !THEMIM->isStarted() || !THEMIM->isSeekable() )
+    if ( !THEMIM->isStarted() || !THEMIM->isSeekable() || afterEnd() )
         return;
 
     int i_time = QTime( 0, 0, 0 ).msecsTo( timeEdit->time() );

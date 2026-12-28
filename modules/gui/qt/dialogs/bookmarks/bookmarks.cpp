@@ -33,6 +33,7 @@
 #include <QPushButton>
 #include <QDialogButtonBox>
 #include <QTreeView>
+#include <QLabel>
 
 BookmarksDialog::BookmarksDialog( qt_intf_t *_p_intf ):QVLCFrame( _p_intf )
 {
@@ -79,6 +80,11 @@ BookmarksDialog::BookmarksDialog( qt_intf_t *_p_intf ):QVLCFrame( _p_intf )
 
     bookmarksList->resize( sizeHint() );
 
+    emptyLabel = new QLabel( qtr( "No bookmarks yet" ) );
+    emptyLabel->setProperty( "secondary", true );
+    emptyLabel->setAlignment( Qt::AlignCenter );
+    ( new QVBoxLayout( bookmarksList->viewport() ) )->addWidget( emptyLabel );
+
     layout->addWidget( bookmarksList );
     layout->addWidget( buttonsBox );
 
@@ -111,7 +117,9 @@ void BookmarksDialog::updateButtons()
     addButton->setEnabled(currentState != VLC_PLAYER_STATE_STOPPING &&
                           currentState != VLC_PLAYER_STATE_STOPPED);
 
-    clearButton->setEnabled( bookmarksList->model()->rowCount() > 0 );
+    const bool empty = bookmarksList->model()->rowCount() == 0;
+    emptyLabel->setVisible( empty );
+    clearButton->setEnabled( !empty );
     delButton->setEnabled( bookmarksList->selectionModel()->hasSelection() );
 }
 

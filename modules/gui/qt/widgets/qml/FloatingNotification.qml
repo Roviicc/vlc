@@ -157,8 +157,11 @@ Column {
 
             }
 
-            SubtitleLabel {
+            Column {
                 id: notifText
+
+                // the first line is the message, the others explain it
+                readonly property int _end: delegate.text.indexOf("\n")
 
                 width: parent.width
 
@@ -166,11 +169,27 @@ Column {
                 leftPadding: VLCStyle.margin_normal
                 rightPadding: VLCStyle.margin_normal
 
-                wrapMode: Text.Wrap
+                ListLabel {
+                    width: Math.min(implicitWidth, root.width - notifText.leftPadding - notifText.rightPadding)
 
-                color: delegate.Theme.fg.primary
+                    wrapMode: Text.Wrap
 
-                text: delegate.text
+                    color: delegate.Theme.fg.primary
+
+                    text: notifText._end < 0 ? delegate.text : delegate.text.substring(0, notifText._end)
+                }
+
+                CaptionLabel {
+                    width: Math.min(implicitWidth, root.width - notifText.leftPadding - notifText.rightPadding)
+
+                    visible: text.length > 0
+
+                    wrapMode: Text.Wrap
+
+                    color: delegate.Theme.fg.secondary
+
+                    text: notifText._end < 0 ? "" : delegate.text.substring(notifText._end + 1)
+                }
             }
         }
     }

@@ -248,6 +248,9 @@ T.AbstractButton {
                 if (paintOnly)
                     return " -- / -- "
 
+                if (Player.isLive)
+                    return qsTr("Live")
+
                 const length = Player.length
                 return Player.time.formatHMS(length.isSubSecond() ? VLCTick.SubSecondFormattedAsMS : 0) +
                         " / " +
