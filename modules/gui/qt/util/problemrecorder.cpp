@@ -38,6 +38,8 @@
 #include <vlc_configuration.h>
 #include <vlc_fs.h>
 #include <vlc_interface.h>
+#include <vlc_actions.h>
+#include <vlc_variables.h>
 
 #ifdef _WIN32
 # include <windows.h>
@@ -64,6 +66,7 @@ constexpr auto CPU_PERIOD = 10s;
 
 constexpr size_t MAX_FILE = 16 * 1024 * 1024;
 constexpr size_t MAX_DETAILS = 300;
+constexpr int MAX_REPEATED = 5;
 
 // The recorder is used from any thread, this is only set while it is recording
 std::mutex g_mutex;
@@ -329,6 +332,7 @@ void ProblemRecorder::start()
     hookLog(true);
 
     qApp->installEventFilter(this);
+    var_AddCallback(vlc_object_instance(m_intf), "key-pressed", keyPressed, this);
     for (QWindow *window : QGuiApplication::allWindows())
     {
         if (const auto quick = qobject_cast<QQuickWindow *>(window))
@@ -344,6 +348,7 @@ void ProblemRecorder::stop()
         return;
 
     qApp->removeEventFilter(this);
+    var_DelCallback(vlc_object_instance(m_intf), "key-pressed", keyPressed, this);
     for (QWindow *window : QGuiApplication::allWindows())
         window->setProperty("vlcProblemRecorder", {});
 
@@ -454,9 +459,19 @@ void ProblemRecorder::note(const char *what, const QString &text)
 
 void ProblemRecorder::add(const char *what, const std::string &text)
 {
-    std::string line = timestamp() + what + ": " + clean(text);
+    std::string line = what + (": " + clean(text));
     std::lock_guard lock(m_mutex);
-    // something may repeat the same message forever
+    // something may repeat the same message forever, addRepeated() tells how often
+    const std::string_view type = what;
+    if (type == "error" || type == "warning" || type == "qt")
+    {
+        if (m_repeated.size() < 1000 || m_repeated.count(line))
+        {
+            if (++m_repeated[line] > MAX_REPEATED)
+                return;
+        }
+    }
+    line.insert(0, timestamp());
     if (m_lines.size() < 2000)
         m_lines.push_back(std::move(line));
 }
@@ -669,6 +684,28 @@ void ProblemRecorder::flush()
     fflush(m_file);
 }
 
+void ProblemRecorder::addRepeated()
+{
+    std::lock_guard lock(m_mutex);
+    for (const auto &[line, count] : m_repeated)
+    {
+        if (count > MAX_REPEATED)
+            m_lines.push_back(timestamp() + "repeated " + std::to_string(count - MAX_REPEATED) + " more times, " + line);
+    }
+    m_repeated.clear();
+}
+
+int ProblemRecorder::keyPressed(vlc_object_t *, const char *, vlc_value_t, vlc_value_t value, void *data)
+{
+    // the video may have its own window, its keys don't go through eventFilter()
+    if (value.i_int == KEY_F12)
+    {
+        const auto that = static_cast<ProblemRecorder *>(data);
+        QMetaObject::invokeMethod(that, [that] { that->mark(); }, Qt::QueuedConnection);
+    }
+    return VLC_SUCCESS;
+}
+
 void ProblemRecorder::checkCpu()
 {
     const auto date = Clock::now();
@@ -678,6 +715,7 @@ void ProblemRecorder::checkCpu()
     const std::int64_t percent = (time - m_cpuTime) * 100 / std::max<std::int64_t>(milliseconds(date - m_cpuDate), 1);
     m_cpuDate = date;
     m_cpuTime = time;
+    addRepeated();
 
     // always read, this tells what the threads used since the last time
     const auto threads = m_stacks->busiest(4);
@@ -795,5 +833,6 @@ void ProblemRecorder::run()
         lock.lock();
     }
     lock.unlock();
+    addRepeated();
     flush();
 }

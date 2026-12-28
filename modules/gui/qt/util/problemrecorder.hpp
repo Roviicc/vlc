@@ -31,6 +31,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 
 #include <QObject>
@@ -99,6 +100,9 @@ private:
     void flush();
     void run();
     void checkCpu();
+    void addRepeated();
+
+    static int keyPressed(vlc_object_t *, const char *, vlc_value_t, vlc_value_t, void *);
 
     class Pulse;
 
@@ -112,6 +116,7 @@ private:
     std::mutex m_mutex;
     std::vector<std::string> m_lines;
     std::deque<std::string> m_details; ///< last debug messages, only written along with a problem
+    std::unordered_map<std::string, int> m_repeated; ///< how many times a message came lately
     bool m_stop = false;
     bool m_marked = false;
 
