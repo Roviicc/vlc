@@ -68,6 +68,8 @@ MainViewLoader {
 
     isSearchable: true
 
+    roundPictures: true
+
     model: MLArtistModel {
         id: artistModel
         ml: MediaLib

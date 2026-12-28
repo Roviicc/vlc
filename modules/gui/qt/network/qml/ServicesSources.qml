@@ -121,6 +121,13 @@ Widgets.PageExt {
             History.previous(Qt.BacktabFocusReason)
         }
 
+        Widgets.LoadingShapes {
+            anchors.fill: parent
+
+            view: grid
+            loading: sourcesModel.loading && sourcesModel.count === 0
+        }
+
         Widgets.EmptyPage {
             anchors.centerIn: parent
             width: Math.min(implicitWidth, parent.width - 2 * VLCStyle.margin_normal)

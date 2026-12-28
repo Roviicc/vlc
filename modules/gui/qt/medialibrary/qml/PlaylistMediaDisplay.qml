@@ -56,6 +56,9 @@ Widgets.PageExt {
 
     subtitle: {
         const count = model.count
+        if (model.loading && count === 0)
+            return "" // not known yet
+
         const tracks = qsTr("%1 Track", "%1 Tracks", count).arg(count)
         return (_playlist && count > 0) ? (tracks + ", " + _playlist.duration.formatHMS()) : tracks
     }
@@ -321,6 +324,14 @@ Widgets.PageExt {
             // Keys
 
             Keys.onDeletePressed: onDelete()
+        }
+
+        Widgets.LoadingShapes {
+            anchors.fill: parent
+            z: 1
+
+            view: view
+            loading: model.loading && model.count === 0
         }
 
         Widgets.EmptyPage {

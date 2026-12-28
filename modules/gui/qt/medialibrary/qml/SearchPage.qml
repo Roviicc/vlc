@@ -328,6 +328,15 @@ Widgets.PageExt {
             }
         }
 
+        Widgets.LoadingShapes {
+            parent: flickable
+
+            anchors.fill: parent
+
+            view: videosRow.currentItem
+            loading: root._loading && !root._rows.some((row) => row.visible)
+        }
+
         Widgets.EmptyState {
             parent: flickable
 

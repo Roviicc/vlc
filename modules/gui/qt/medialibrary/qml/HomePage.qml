@@ -164,6 +164,19 @@ Widgets.PageExt {
             // jumps when it is enabled again later on.
         }
 
+        // until the first row is there
+        Widgets.LoadingShapes {
+            parent: flickable
+
+            anchors.fill: parent
+            anchors.topMargin: VLCStyle.margin_xlarge
+
+            view: newVideoRow.currentItem
+            loading: !emptyState.visible
+                     && !continueWatchingRow.visible && !favoritesRow.visible
+                     && !newVideoRow.visible && !newMusicRow.visible
+        }
+
         Widgets.EmptyState {
             id: emptyState
 
