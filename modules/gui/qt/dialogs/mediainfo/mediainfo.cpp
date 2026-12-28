@@ -31,6 +31,7 @@
 #include <vlc_url.h>
 
 #include <QTabWidget>
+#include <QScrollArea>
 #include <QDialogButtonBox>
 #include <QVBoxLayout>
 #include <QLineEdit>
@@ -61,7 +62,17 @@ MediaInfoDialog::MediaInfoDialog(qt_intf_t *_p_intf,
     infoTabW = new QTabWidget;
 
     MP = new MetaPanel( infoTabW, p_intf );
-    infoTabW->insertTab( META_PANEL, MP, qtr( "&General" ) );
+    /* the buttons have to stay reachable on a small screen */
+    QScrollArea *metaScroll = new QScrollArea( infoTabW );
+    metaScroll->setFrameShape( QFrame::NoFrame );
+    metaScroll->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
+    metaScroll->setWidgetResizable( true );
+    metaScroll->setFocusPolicy( Qt::NoFocus );
+    metaScroll->setWidget( MP );
+    metaScroll->setMinimumWidth( MP->minimumSizeHint().width() );
+    MP->setAutoFillBackground( false );
+    metaScroll->viewport()->setAutoFillBackground( false );
+    infoTabW->insertTab( META_PANEL, metaScroll, qtr( "&General" ) );
     EMP = new ExtraMetaPanel( infoTabW );
     infoTabW->insertTab( EXTRAMETA_PANEL, EMP, qtr( "&Metadata" ) );
     IP = new InfoPanel( infoTabW );

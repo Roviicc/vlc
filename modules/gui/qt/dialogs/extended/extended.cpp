@@ -152,13 +152,18 @@ ExtendedDialog::ExtendedDialog( qt_intf_t *_p_intf )
     /* Restore geometry or move this dialog on the left pane of the MI */
     if( !restoreGeometry( getSettings()->value("EPanel/geometry").toByteArray() ) )
     {
-        resize( QSize( 400, 280 ) );
+        const QSize size = QSize( 400, 280 ).expandedTo( minimumSizeHint() );
+        resize( size );
 
+        /* beside the main window when there is room for it, otherwise in the middle */
         QWindow *window = p_intf->p_compositor->interfaceMainWindow();
-        if( window && window->x() > 50 )
-            move( ( window->x() - frameGeometry().width() - 10 ), window->y() );
+        const QRect available = ( window && window->screen() ? window->screen() : qApp->primaryScreen() )->availableGeometry();
+        const int beside = window ? ( window->x() - size.width() - 10 ) : -1;
+        if( window && beside >= available.left() )
+            move( beside, qMax( window->y(), available.top() ) );
         else
-            move ( 450 , 0 );
+            move( available.left() + qMax( 0, ( available.width() - size.width() ) / 2 ),
+                  available.top() + qMax( 0, ( available.height() - size.height() ) / 2 ) );
     }
 
     connect( THEMIM, &PlayerController::playingStateChanged, this, &ExtendedDialog::changedItem );
@@ -173,6 +178,7 @@ void ExtendedDialog::showTab( int i )
 {
     mainTabW->setCurrentIndex( i );
     show();
+    activateWindow(); /* a tool window does not always get the keyboard by itself */
 }
 
 int ExtendedDialog::currentTab()

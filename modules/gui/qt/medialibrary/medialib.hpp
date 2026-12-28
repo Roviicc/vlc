@@ -66,6 +66,9 @@ public:
 
     Q_INVOKABLE void reload();
 
+    /// look again at the folder of a file that was changed, without effect if it is not in the library
+    void reloadFolderOf(const QUrl & file);
+
     Q_INVOKABLE void mlInputItem(const QVector<MLItemId>& itemIdVector, QJSValue callback);
 
     inline bool idle() const { return m_idle; }

@@ -247,6 +247,20 @@ void MediaLib::reload()
     });
 }
 
+void MediaLib::reloadFolderOf(const QUrl & file)
+{
+    if (!file.isLocalFile())
+        return;
+
+    const QByteArray folder = file.adjusted(QUrl::RemoveFilename).toEncoded();
+
+    runOnMLThread(this,
+    //ML thread
+    [folder](vlc_medialibrary_t* ml){
+        vlc_ml_reload_folder(ml, folder.constData());
+    });
+}
+
 void MediaLib::mlInputItem(const QVector<MLItemId>& itemIdVector, QJSValue callback)
 {
     if (!callback.isCallable()) // invalid argument

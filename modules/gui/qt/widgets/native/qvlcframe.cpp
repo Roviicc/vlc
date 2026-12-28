@@ -197,8 +197,11 @@ bool QVLCTools::restoreWidgetPosition(QSettings *settings, QWidget *widget,
 {
     if (!widget->restoreGeometry(settings->value("geometry").toByteArray()))
     {
+        // never larger than the screen, with some room for the frame of the window
+        const QSize screenSize = qApp->primaryScreen()->availableGeometry().size();
+
         widget->move(defPos);
-        widget->resize(defSize);
+        widget->resize(defSize.boundedTo(screenSize - QSize(16, 48)));
 
         if (defPos.x() == 0 && defPos.y()==0)
             widget->setGeometry(QStyle::alignedRect(Qt::LeftToRight, Qt::AlignCenter, widget->size(), qApp->primaryScreen()->availableGeometry()));
