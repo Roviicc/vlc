@@ -27,6 +27,7 @@
 #include <QPushButton>
 #include "style/designtokens.hpp"
 #include "style/nativestyle.hpp"
+#include "util/problemrecorder.hpp"
 #include "util/colorizedsvgicon.hpp"
 #include <QTextCursor>
 #include <QTextBlock>
@@ -152,6 +153,7 @@ MessagesDialog::MessagesDialog( qt_intf_t *_p_intf)
     };
     libvlc_int_t *vlc = vlc_object_instance(p_intf);
 
+    ProblemRecorder::setMessagesWindow( true );
     vlc_LogSet( vlc, &log_ops, this );
 
     buildTree( NULL, VLC_OBJECT(vlc) );
@@ -161,6 +163,7 @@ MessagesDialog::~MessagesDialog()
 {
     saveWidgetPosition( "Messages" );
     vlc_LogSet( vlc_object_instance(p_intf), NULL, NULL );
+    ProblemRecorder::setMessagesWindow( false );
 };
 
 bool MessagesDialog::eventFilter( QObject *watched, QEvent *event )
@@ -457,6 +460,8 @@ void MessagesDialog::MsgCallback( void *self, int type, const vlc_log_t *item,
     MessagesDialog *dialog = (MessagesDialog *)self;
     char *str;
     int verbosity = dialog->verbosity.load();
+
+    ProblemRecorder::logMessage( type, item, format, ap );
 
     if( verbosity < 0 || verbosity < (type - VLC_MSG_ERR)
      || unlikely(vasprintf( &str, format, ap ) == -1) )

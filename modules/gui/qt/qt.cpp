@@ -98,6 +98,7 @@ extern "C" char **environ;
 #include "util/vlctick.hpp"
 #include "util/shared_input_item.hpp"
 #include "util/toaster.hpp"
+#include "util/problemrecorder.hpp"
 #include "style/nativestyle.hpp"
 #include "util/vlcqtmessagehandler.hpp"
 #include "network/networkmediamodel.hpp"
@@ -1321,6 +1322,7 @@ static void *Thread( void *obj )
     Toaster::createInstance();
     VLCDialogModel::createInstance( p_intf );
     MediaSourceCache::createInstance();
+    ProblemRecorder::createInstance( p_intf );
 
     /* Initialize the Dialog Provider and the Main Input Manager */
     DialogsProvider::createInstance( p_intf );
@@ -1457,6 +1459,9 @@ static void *Thread( void *obj )
             var_SetString( libvlc, "window", "qt,any" );
     }
 
+    if (p_intf->p_compositor && p_intf->p_compositor->quickWindow() && ProblemRecorder::getInstance()->isRecording())
+        ProblemRecorder::getInstance()->watch(p_intf->p_compositor->quickWindow());
+
     /* Explain how to show a dialog :D */
     p_intf->pf_show_dialog = ShowDialog;
 
@@ -1540,6 +1545,7 @@ static void *ThreadCleanup( qt_intf_t *p_intf, CleanupReason cleanupReason )
     Toaster::killInstance();
     DialogErrorModel::killInstance();
     MediaSourceCache::killInstance();
+    ProblemRecorder::killInstance();
 
     //destroy MainCtx, Compositor shouldn't not use MainCtx after `unloadGUI`
     if (p_intf->p_mi) {

@@ -21,6 +21,7 @@
 #endif
 
 #include "vlcqtmessagehandler.hpp"
+#include "problemrecorder.hpp"
 
 #include <QtGlobal>
 #include <QString>
@@ -71,6 +72,8 @@ static void vlcQtMessageHandler(QtMsgType type, const QMessageLogContext &contex
     }
     else
     {
+        if (type != QtDebugMsg && type != QtInfoMsg)
+            ProblemRecorder::note("qt", QString::fromUtf8(context.category) + QStringLiteral(": ") + msg);
         g_defaultMessageHandler(type, context, msg);
     }
 };

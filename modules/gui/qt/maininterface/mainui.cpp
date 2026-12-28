@@ -71,6 +71,7 @@
 #include "dialogs/help/help.hpp" // UpdateModel
 #endif
 #include "util/vlchotkeyconverter.hpp"
+#include "util/problemrecorder.hpp"
 
 #include "network/networkmediamodel.hpp"
 #include "network/networkdevicemodel.hpp"
@@ -207,6 +208,16 @@ QQuickItem* MainUI::createRootItem()
     {
         msg_Err(m_intf, "unexpected type of qml root item");
         goto end;
+    }
+
+    if (const auto history = m_component->engine()->singletonInstance<NavigationHistory *>("VLC.MainInterface", "History"))
+    {
+        connect(history, &NavigationHistory::viewPathChanged, this, [last = QString()](const QStringList &path) mutable {
+            const QString page = path.join(QLatin1Char('/'));
+            if (page != last)
+                ProblemRecorder::note("page", page);
+            last = page;
+        });
     }
 
 end:
