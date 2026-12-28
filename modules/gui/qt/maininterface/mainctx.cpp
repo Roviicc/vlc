@@ -1271,6 +1271,7 @@ UpdateModel* MainCtx::getUpdateModel() const
                 case UpdateModel::UpToDate:
                 case UpdateModel::Unchecked:
                 case UpdateModel::Checking:
+                case UpdateModel::CheckFailed: // the user asked for nothing, don't interrupt
                     break;
                 case UpdateModel::NeedUpdate:
                     qWarning() << "Need update";

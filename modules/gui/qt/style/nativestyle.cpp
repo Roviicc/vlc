@@ -69,6 +69,9 @@ QDialog, QMessageBox, QWizard, QMainWindow, QFrame[window="true"], QWidget[windo
 
 QWidget:disabled { color: @textDisabled@; }
 
+/* some systems have other fonts for these */
+QAbstractItemView, QHeaderView, QMenu, QMenuBar, QMessageBox, QToolTip, QToolButton, QStatusBar { font-family: @fonts@; }
+
 QLabel { background: transparent; }
 QLabel[secondary="true"] { color: @textSecondary@; }
 QLabel[title="true"] { font-size: 20px; font-weight: 600; }
@@ -388,8 +391,13 @@ QString makeStyleSheet(const Tokens& t, bool isDark)
     QColor onFillLine = t.onFill;
     onFillLine.setAlphaF(0.4f);
 
+    QStringList fonts;
+    for (const QString& family : QApplication::font().families())
+        fonts.push_back('"' + QString(family).remove('"') + '"');
+
     const std::pair<const char*, QString> values[] = {
         { "window", t.bgWindow.name() },
+        { "fonts", fonts.join(QStringLiteral(", ")) },
         { "surface", t.bgSurface.name() },
         { "raised", t.bgRaised.name() },
         { "hover", t.bgHover.name() },
