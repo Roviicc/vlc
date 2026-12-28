@@ -33,6 +33,7 @@ T.Button {
     property bool showHovered: false
     property bool isThemeDark: false
     property bool externalPressed: false
+    property real radius: 0
 
     readonly property bool _paintHovered: control.hovered || showHovered
 
@@ -49,6 +50,7 @@ T.Button {
     background: Rectangle {
         height: control.height
         width: control.width
+        radius: control.radius
         color: {
             if (control.pressed || (control.externalPressed && control._paintHovered))
                 return control.isThemeDark ? Qt.lighter(control.hoverColor, 1.2)

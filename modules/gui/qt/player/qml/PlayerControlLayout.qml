@@ -36,6 +36,15 @@ FocusScope {
 
     property int identifier: -1
 
+    // The controls are above a video, whatever its colors are
+    property bool overVideo: false
+
+    // Show the play button as the main action
+    property bool prominentPlay: false
+
+    // How much room is missing, see ControlRepeater
+    property int compactLevel: 0
+
     readonly property PlayerControlbarModel model: {
         if (!!MainCtx.controlbarProfileModel.currentModel)
             return MainCtx.controlbarProfileModel.currentModel.getModel(identifier)
@@ -88,6 +97,10 @@ FocusScope {
 
             ControlRepeater {
                 id: leftRepeater
+
+                overVideo: playerControlLayout.overVideo
+                prominentPlay: playerControlLayout.prominentPlay
+                compactLevel: playerControlLayout.compactLevel
                 model: ControlListFilter {
                     sourceModel: playerControlLayout.model.left
 
@@ -103,6 +116,8 @@ FocusScope {
                     else
                         return false
                 }
+
+                spacing: playerControlLayout.spacing
 
                 availableWidth: loaderLeftRight.width
                 availableHeight: loaderLeftRight.height
@@ -135,6 +150,10 @@ FocusScope {
 
             ControlRepeater {
                 id: rightRepeater
+
+                overVideo: playerControlLayout.overVideo
+                prominentPlay: playerControlLayout.prominentPlay
+                compactLevel: playerControlLayout.compactLevel
                 model: ControlListFilter {
                     sourceModel: playerControlLayout.model.right
 
@@ -150,6 +169,8 @@ FocusScope {
                     else
                         return false
                 }
+
+                spacing: playerControlLayout.spacing
 
                 availableWidth: loaderLeftRight.width
                 availableHeight: loaderLeftRight.height
@@ -184,6 +205,10 @@ FocusScope {
 
         sourceComponent: ControlLayout {
             id: leftControlLayout
+
+            overVideo: playerControlLayout.overVideo
+            prominentPlay: playerControlLayout.prominentPlay
+            compactLevel: playerControlLayout.compactLevel
 
             model: ControlListFilter {
                 sourceModel: playerControlLayout.model.left
@@ -249,6 +274,10 @@ FocusScope {
         sourceComponent: ControlLayout {
             id: centerControlLayout
 
+            overVideo: playerControlLayout.overVideo
+            prominentPlay: playerControlLayout.prominentPlay
+            compactLevel: playerControlLayout.compactLevel
+
             model: ControlListFilter {
                 sourceModel: playerControlLayout.model.center
 
@@ -292,6 +321,10 @@ FocusScope {
 
         sourceComponent: ControlLayout {
             id: rightControlLayout
+
+            overVideo: playerControlLayout.overVideo
+            prominentPlay: playerControlLayout.prominentPlay
+            compactLevel: playerControlLayout.compactLevel
 
             model: ControlListFilter {
                 sourceModel: playerControlLayout.model.right

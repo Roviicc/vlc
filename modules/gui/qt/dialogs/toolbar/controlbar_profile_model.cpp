@@ -103,8 +103,8 @@ decltype (ControlbarProfileModel::m_defaults)
                             {
                                 {
                                     ControlListModel::LANG_BUTTON,
+                                    ControlListModel::PLAYBACK_SPEED_BUTTON,
                                     ControlListModel::BOOKMARK_BUTTON,
-                                    ControlListModel::EXTENDED_BUTTON,
                                     ControlListModel::NAVIGATION_BUTTONS
                                 },
                                 {
@@ -117,7 +117,8 @@ decltype (ControlbarProfileModel::m_defaults)
                                 {
                                     ControlListModel::VOLUME,
                                     ControlListModel::RENDERER_BUTTON,
-                                    ControlListModel::FULLSCREEN_BUTTON
+                                    ControlListModel::FULLSCREEN_BUTTON,
+                                    ControlListModel::MENU_BUTTON
                                 }
                             }
                         }
@@ -128,8 +129,8 @@ decltype (ControlbarProfileModel::m_defaults)
                             {
                                 {
                                     ControlListModel::LANG_BUTTON,
-                                    ControlListModel::BOOKMARK_BUTTON,
-                                    ControlListModel::EXTENDED_BUTTON
+                                    ControlListModel::PLAYBACK_SPEED_BUTTON,
+                                    ControlListModel::BOOKMARK_BUTTON
                                 },
                                 {
                                     ControlListModel::RANDOM_BUTTON,
@@ -141,7 +142,8 @@ decltype (ControlbarProfileModel::m_defaults)
                                 {
                                     ControlListModel::VOLUME,
                                     ControlListModel::RENDERER_BUTTON,
-                                    ControlListModel::FULLSCREEN_BUTTON
+                                    ControlListModel::FULLSCREEN_BUTTON,
+                                    ControlListModel::MENU_BUTTON
                                 }
                             }
                         }

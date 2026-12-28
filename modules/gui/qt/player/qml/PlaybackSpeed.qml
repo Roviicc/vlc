@@ -47,15 +47,9 @@ ColumnLayout {
 
     property real _threshold: 0.03
 
-    property color _color: (slider.visualFocus || slider.pressed) ? Theme.accent
-                                                                  : Theme.fg.primary
-
     // Settings
 
-    Layout.fillWidth: true
-    Layout.fillHeight: true
-
-    spacing: VLCStyle.margin_normal
+    spacing: VLCStyle.margin_small
 
     // Events
 
@@ -127,50 +121,31 @@ ColumnLayout {
 
     Theme.colorSet: Theme.Window
 
-    Widgets.SubtitleLabel {
-        id: label
-
+    RowLayout {
         Layout.fillWidth: true
 
-        Layout.alignment: Qt.AlignTop
+        spacing: VLCStyle.margin_xsmall
 
-        text: qsTr("Playback Speed")
+        Widgets.MenuLabel {
+            id: label
 
-        AccessibleCompat.id: "playbackSpeedLabel"
+            Layout.fillWidth: true
 
-        color: root.Theme.fg.primary
-    }
+            text: qsTr("Playback Speed")
 
-    Item {
-        id: rowA
+            AccessibleCompat.id: "playbackSpeedLabel"
 
-        Layout.fillWidth: true
-
-        Layout.alignment: Qt.AlignTop
-
-        Navigation.parentItem: root
-        Navigation.downItem: slider
-
-        Widgets.CaptionLabel {
-            anchors.verticalCenter: parent.verticalCenter
-
-            text: qsTr("0.25")
+            font.weight: Font.Medium
 
             color: root.Theme.fg.primary
-
-            font.pixelSize: VLCStyle.fontSize_normal
         }
 
-        Widgets.CaptionLabel {
-            anchors.right: parent.right
+        Widgets.SubtitleLabel {
+            text: qsTr("%1x").arg(+Player.rate.toFixed(2))
 
-            anchors.verticalCenter: parent.verticalCenter
+            font.pixelSize: VLCStyle.dp(17, VLCStyle.scale)
 
-            text: qsTr("4.00")
-
-            color: root.Theme.fg.primary
-
-            font.pixelSize: VLCStyle.fontSize_normal
+            color: root.Theme.accent
         }
     }
 
@@ -179,7 +154,7 @@ ColumnLayout {
 
         Layout.fillWidth: true
 
-        topPadding: 0
+        handleAlwaysVisible: true
 
         // NOTE: These values come from the VLC 3.x implementation.
         from: -34
@@ -199,6 +174,7 @@ ColumnLayout {
         AccessibleCompat.id: "playbackSpeedSlider"
 
         Navigation.parentItem: root
+        Navigation.downItem: radioButtonRepeater.count > 0 ? radioButtonRepeater.itemAt(0) : null
 
         Keys.priority: Keys.AfterItem
         Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
@@ -241,21 +217,42 @@ ColumnLayout {
         }
     }
 
-    Widgets.ListLabel {
-        text: qsTr("Presets:")
-        color: root.Theme.fg.primary
+    RowLayout {
         Layout.fillWidth: true
+        Layout.topMargin: -VLCStyle.margin_xsmall
+
+        Widgets.CaptionLabel {
+            Layout.fillWidth: true
+
+            text: qsTr("0.25")
+
+            color: root.Theme.fg.secondary
+        }
+
+        Widgets.CaptionLabel {
+            text: qsTr("4.00")
+
+            color: root.Theme.fg.secondary
+        }
     }
 
-    GridLayout {
+    Widgets.CaptionLabel {
         Layout.fillWidth: true
-        Layout.fillHeight: true
 
-        rows: radioButtonRepeater.count / 2 // two columns
-        flow: GridLayout.TopToBottom
+        text: qsTr("Presets:")
 
-        rowSpacing: VLCStyle.margin_small
-        columnSpacing: VLCStyle.margin_small
+        font.weight: Font.Medium
+
+        color: root.Theme.fg.secondary
+    }
+
+    Flow {
+        id: presets
+
+        Layout.fillWidth: true
+        Layout.topMargin: -VLCStyle.margin_xsmall
+
+        spacing: VLCStyle.margin_xxsmall
 
         T.ButtonGroup {
             id: buttonGroup
@@ -271,19 +268,47 @@ ColumnLayout {
 
             model: root._values
 
-            delegate: Widgets.RadioButtonExt {
-                required property double modelData
+            delegate: Widgets.ButtonExt {
+                id: preset
 
-                Layout.fillWidth: true
+                required property double modelData
+                required property int index
 
                 text: modelData
 
-                checked: Math.abs(Player.rate - modelData) < 0.01 // need some generous epsilon here
+                checkable: true
 
-                padding: 0 // we use spacing instead of paddings here
+                Binding on checked { value: Math.abs(Player.rate - preset.modelData) < 0.01 } // need some generous epsilon here
+
+                horizontalPadding: VLCStyle.margin_small
+
+                // the short ones are round
+                width: Math.max(implicitWidth, height)
+
+                // only the current speed stands out
+                Theme.colorSet: checked ? Theme.ButtonAccent : Theme.ToolButton
 
                 T.ButtonGroup.group: buttonGroup
+
+                Accessible.role: Accessible.RadioButton
+
+                Navigation.parentItem: root
+                Navigation.leftItem: (index > 0) ? radioButtonRepeater.itemAt(index - 1) : null
+                Navigation.rightItem: radioButtonRepeater.itemAt(index + 1)
+                Navigation.upItem: slider
+                Navigation.downItem: normalSpeed
             }
         }
+    }
+
+    Widgets.ButtonExt {
+        id: normalSpeed
+
+        text: qsTr("Normal Speed")
+
+        onClicked: Player.rate = 1.0
+
+        Navigation.parentItem: root
+        Navigation.upItem: radioButtonRepeater.count > 0 ? radioButtonRepeater.itemAt(0) : slider
     }
 }

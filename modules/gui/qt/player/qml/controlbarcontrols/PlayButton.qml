@@ -37,11 +37,11 @@ T.Control {
     property bool prominent: false
 
     // The accent colors are used when the button is prominent, except above a video
-    readonly property bool _onVideo: MainCtx.hasEmbededVideo
+    property bool overVideo: false
 
-    readonly property color fillColor: _onVideo ? "white" : accentTheme.Theme.bg.primary
+    readonly property color fillColor: overVideo ? "white" : accentTheme.Theme.bg.primary
 
-    readonly property color foregroundColor: _onVideo ? "black" : accentTheme.Theme.fg.primary
+    readonly property color foregroundColor: overVideo ? "black" : accentTheme.Theme.fg.primary
 
     Item {
         id: accentTheme

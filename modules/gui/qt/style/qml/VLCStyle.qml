@@ -182,6 +182,9 @@ QtObject {
     readonly property real button_radius: MainCtx.dp(8, scale)
     readonly property real panel_radius: MainCtx.dp(16, scale)
 
+    // what is shown above a video
+    readonly property color playerPanelColor: "#CC262626"
+
     readonly property int contextButton_width: MainCtx.dp(36, scale)
     readonly property int contextButton_margin: margin_xxsmall
 

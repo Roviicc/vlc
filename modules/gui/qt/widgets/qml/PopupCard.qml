@@ -1,7 +1,5 @@
 /*****************************************************************************
- * Copyright (C) 2022 VLC authors and VideoLAN
- *
- * Authors: Benjamin Arnaud <bunjee@omega.gg>
+ * Copyright (C) 2026 VLC authors and VideoLAN
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -17,20 +15,27 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
-
 import QtQuick
 
-import VLC.MainInterface
+import VLC.Style
+import VLC.Widgets as Widgets
 
-TracksPage {
+// Background of what opens above the page
+Rectangle {
     id: root
 
-    // Children
+    Theme.colorSet: Theme.Window
 
-    PlaybackSpeed {
-        anchors.left: parent.left
-        anchors.right: parent.right
+    color: root.Theme.bg.secondary
 
-        Navigation.parentItem: root
+    radius: VLCStyle.panel_radius
+
+    border.width: VLCStyle.border
+    border.color: root.Theme.border
+
+    Widgets.RoundedRectangleShadow {
+        color: Qt.rgba(0, 0, 0, 0.14)
+        blurRadius: VLCStyle.dp(24, VLCStyle.scale)
+        yOffset: VLCStyle.dp(8, VLCStyle.scale)
     }
 }

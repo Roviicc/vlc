@@ -63,16 +63,20 @@ Column {
 
             anchors.horizontalCenter: parent.horizontalCenter
 
-            color: Theme.bg.primary
+            color: Theme.bg.secondary
+
+            border.width: VLCStyle.border
+            border.color: Theme.border
 
             focus: false
 
-            width: notifText.implicitWidth
+            // long messages are shown on several lines
+            width: Math.min(notifText.implicitWidth, root.width)
             height: notifText.implicitHeight
 
-            radius: VLCStyle.dp(3, VLCStyle.scale)
+            radius: VLCStyle.button_radius
 
-            scale: 0
+            opacity: 0
 
             state: "HIDDEN"
 
@@ -83,14 +87,14 @@ Column {
                     name: "VISIBLE"
                     PropertyChanges {
                         delegate.visible: true
-                        delegate.scale: 1
+                        delegate.opacity: 1
                     }
                 },
                 State {
                     name: "HIDDEN"
                     PropertyChanges {
                         delegate.visible: false
-                        delegate.scale: 0
+                        delegate.opacity: 0
                     }
                 }
             ]
@@ -103,7 +107,7 @@ Column {
                     SequentialAnimation {
                         NumberAnimation {
                             target: delegate
-                            property: "scale"
+                            property: "opacity"
                             duration: VLCStyle.duration_short
                             easing.type: Easing.InOutQuad
                         }
@@ -131,7 +135,7 @@ Column {
 
                         NumberAnimation {
                             target: delegate
-                            property: "scale"
+                            property: "opacity"
                             duration: VLCStyle.duration_short
                             easing.type: Easing.InOutQuad
                         }
@@ -156,7 +160,13 @@ Column {
             SubtitleLabel {
                 id: notifText
 
+                width: parent.width
+
                 padding: VLCStyle.margin_small
+                leftPadding: VLCStyle.margin_normal
+                rightPadding: VLCStyle.margin_normal
+
+                wrapMode: Text.Wrap
 
                 color: delegate.Theme.fg.primary
 

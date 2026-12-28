@@ -15,6 +15,9 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
+#include <vlc_common.h>
+#include <vlc_intf_strings.h>
+
 #include "qml_menu_wrapper.hpp"
 #include "menus.hpp"
 #include "medialibrary/medialib.hpp"
@@ -828,6 +831,136 @@ void QmlAudioContextMenu::popup(const QPoint & position)
     m_menu.reset(PopupMenu(p_intf, false));
     if (m_menu)
         m_menu->popup(position);
+}
+
+// QmlPlayerMenu
+
+QmlPlayerMenu::QmlPlayerMenu(QObject * parent) : VLCMenuBar(parent) {}
+
+bool QmlPlayerMenu::isShown() const
+{
+    return m_shown;
+}
+
+void QmlPlayerMenu::popup(const QPoint & position, bool above)
+{
+    if (!m_ctx)
+        return;
+
+    qt_intf_t * p_intf = m_ctx->getIntf();
+    if (!p_intf)
+        return;
+
+    m_menu = std::make_unique<VLCMenu>(p_intf);
+    QMenu * const menu = m_menu.get();
+
+    connect(menu, &QMenu::aboutToShow, this, [this]() {
+        m_shown = true;
+        emit shownChanged();
+        emit aboutToShow();
+    });
+    connect(menu, &QMenu::aboutToHide, this, [this]() {
+        m_shown = false;
+        emit shownChanged();
+        emit aboutToHide();
+    });
+
+    PlayerController * const player = THEMIM;
+    auto * const playlist = THEMPL;
+
+    const bool started = player->isStarted();
+
+    // The player has its own hotkeys, the menu only shows them.
+    const auto add = [&](const QString & text, const char * icon, const char * hotkey, auto && action)
+    {
+        QString label = text;
+
+        if (hotkey)
+        {
+            const auto key = vlc::wrap_cptr(var_InheritString(p_intf, hotkey), &free);
+
+            // there can be more than one key, separated by tabs
+            const QString first = key ? qfu(key.get()).section('\t', 0, 0) : QString();
+
+            if (!first.isEmpty() && first != QLatin1String("Unset"))
+                label += '\t' + QKeySequence(first).toString(QKeySequence::NativeText);
+        }
+
+        return menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(icon, menu), label, action);
+    };
+
+    const auto addToggle = [&](const QString & text, const char * icon, const char * hotkey, bool checked, auto && action)
+    {
+        QAction * const entry = add(text, icon, hotkey, action);
+
+        entry->setCheckable(true);
+        entry->setChecked(checked);
+
+        return entry;
+    };
+
+    add(qtr("Stop"), ":/menu/ic_fluent_stop.svg", "key-stop",
+        [playlist]() { playlist->stop(); })->setEnabled(started);
+
+    addToggle(qtr("Record"), ":/menu/ic_fluent_record.svg", "key-record", player->isRecording(),
+              [player]() { player->toggleRecord(); })->setEnabled(started);
+
+    add(qtr("Take &Snapshot"), ":/menu/ic_fluent_camera.svg", "key-snapshot",
+        [player]() { player->snapshot(); })->setEnabled(player->hasVideoOutput());
+
+    addToggle(qtr("A to B Loop"), ":/menu/atob.svg", nullptr,
+              player->getABloopState() != PlayerController::ABLOOP_STATE_NONE,
+              [player]() { player->toggleABloopState(); })->setEnabled(started);
+
+    add(qtr("Next frame"), ":/menu/ic_fluent_next_frame.svg", "key-frame-next",
+        [player]() { player->frameNext(); })->setEnabled(player->hasVideoOutput());
+
+    add(qtr("Previous frame"), ":/menu/ic_fluent_previous_frame.svg", "key-frame-previous",
+        [player]() { player->framePrev(); })->setEnabled(player->hasVideoOutput());
+
+    menu->addSeparator();
+
+    addToggle(qtr("Random"), ":/menu/ic_fluent_arrow_shuffle.svg", "key-random", playlist->isRandom(),
+              [playlist]() { playlist->toggleRandom(); });
+
+    const auto repeat = playlist->getRepeatMode();
+
+    addToggle(qtr("Repeat"), (repeat == vlc::playlist::PlaylistController::PLAYBACK_REPEAT_CURRENT) ? ":/menu/ic_fluent_arrow_repeat_1.svg"
+                                                                                      : ":/menu/ic_fluent_arrow_repeat_all.svg",
+              "key-loop", repeat != vlc::playlist::PlaylistController::PLAYBACK_REPEAT_NONE,
+              [playlist]() { playlist->toggleRepeatMode(); });
+
+    QAction * action = menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_fluent_clock.svg", menu),
+                                       qfut(I_MENU_GOTOTIME), THEDP, &DialogsProvider::gotoTimeDialog);
+    action->setShortcut(qfut("Ctrl+T"));
+    action->setEnabled(started);
+
+    menu->addSeparator();
+
+    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_fluent_options.svg", menu),
+                    qtr("&Effects and Filters"), THEDP, &DialogsProvider::extendedDialog)->setShortcut(qfut("Ctrl+E"));
+
+    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/info.svg", menu),
+                    qfut(I_MENU_INFO), THEDP, QOverload<>::of(&DialogsProvider::mediaInfoDialog))->setShortcut(qfut("Ctrl+I"));
+
+    QMenu * submenu = menu->addMenu(ColorizedSvgIcon::colorizedIconForWidget(":/menu/movie.svg", menu), qtr("&Video"));
+    VideoMenu(submenu);
+    submenu->setEnabled(!submenu->isEmpty());
+
+    submenu = menu->addMenu(ColorizedSvgIcon::colorizedIconForWidget(":/menu/music.svg", menu), qtr("&Audio"));
+    AudioMenu(submenu);
+    submenu->setEnabled(!submenu->isEmpty());
+
+    submenu = menu->addMenu(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_fluent_closed_caption.svg", menu), qtr("Subti&tle"));
+    SubtitleMenu(submenu, true);
+
+    m_positioner.popup(menu, position, above);
+}
+
+void QmlPlayerMenu::close()
+{
+    if (m_menu)
+        m_menu->close();
 }
 
 //=================================================================================================

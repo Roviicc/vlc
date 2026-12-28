@@ -865,9 +865,10 @@ FocusScope {
             id: playerPip
             anchors {
                 bottom: miniPlayer.visible ? miniPlayer.top : loaderUpdatePane.top
-                left: parent.left
+                right: parent.right
                 bottomMargin: VLCStyle.margin_normal
-                leftMargin: VLCStyle.margin_normal + VLCStyle.applicationHorizontalMargin + g_mainDisplay.sidebarWidth
+                rightMargin: VLCStyle.margin_xxlarge + VLCStyle.applicationHorizontalMargin
+                             + ((playlistLoader.shown && !VLCStyle.isScreenSmall) ? playlistLoader.width : 0)
             }
 
             width: VLCStyle.dp(320, VLCStyle.scale)

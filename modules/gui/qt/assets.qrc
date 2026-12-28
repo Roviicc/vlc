@@ -49,6 +49,12 @@
         <file alias="search_clear.svg">pixmaps/menu/search_clear.svg</file>
         <file alias="ic_fluent_options.svg">pixmaps/menu/ic_fluent_options.svg</file>
         <file alias="ic_fluent_arrow_shuffle.svg">pixmaps/menu/ic_fluent_arrow_shuffle.svg</file>
+        <file alias="atob.svg">pixmaps/menu/atob.svg</file>
+        <file alias="ic_fluent_camera.svg">pixmaps/menu/ic_fluent_camera.svg</file>
+        <file alias="ic_fluent_clock.svg">pixmaps/menu/ic_fluent_clock.svg</file>
+        <file alias="ic_fluent_closed_caption.svg">pixmaps/menu/ic_fluent_closed_caption.svg</file>
+        <file alias="ic_fluent_next_frame.svg">pixmaps/menu/ic_fluent_next_frame.svg</file>
+        <file alias="ic_fluent_previous_frame.svg">pixmaps/menu/ic_fluent_previous_frame.svg</file>
         <file alias="ic_fluent_skip_back_10.svg">pixmaps/menu/ic_fluent_skip_back_10.svg</file>
         <file alias="ic_fluent_skip_forward_10.svg">pixmaps/menu/ic_fluent_skip_forward_10.svg</file>
         <file alias="ic_fluent_stop.svg">pixmaps/menu/ic_fluent_stop.svg</file>

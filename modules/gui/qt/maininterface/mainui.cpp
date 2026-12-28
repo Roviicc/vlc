@@ -291,6 +291,7 @@ void MainUI::registerQMLTypes()
         qmlRegisterTypesAndRevisions<SortMenuVideo>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<SortMenuAlbums>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<QmlGlobalMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<QmlPlayerMenu>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<QmlMenuBar>( uri, versionMajor );
 
         qmlRegisterModule(uri, versionMajor, versionMinor);

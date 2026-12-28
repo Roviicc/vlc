@@ -38,7 +38,8 @@ FocusScope {
     //behave like a Page
     property var pagePrefix: []
 
-    readonly property int positionSliderY: controlBar.y + controlBar.sliderY
+    // The menus of the controls are shown above this position
+    readonly property int positionSliderY: controlBar.y - VLCStyle.margin_xsmall
 
     readonly property string coverSource: {
         if (Player.artwork &&
@@ -50,8 +51,12 @@ FocusScope {
             return VLCStyle.noArtAlbumCover
     }
 
-    // Only applicable in video mode:
-    property bool displayFadeRectangles: !MainCtx.pinVideoControls && MainCtx.hasEmbededVideo
+    // The controls are cards above the video
+    readonly property bool _overVideo: !MainCtx.pinVideoControls && MainCtx.hasEmbededVideo
+
+    // Space around the cards
+    readonly property int _cardMargin: (width < VLCStyle.dp(560, VLCStyle.scale)) ? VLCStyle.margin_xsmall
+                                                                                  : VLCStyle.margin_normal
 
     // Private
 
@@ -185,8 +190,8 @@ FocusScope {
         property int cursorShape
 
         // Have padding here, so that the content (unlike background) does not go behind the top bar or the control bar:
-        property real topPadding: (anchors.top === parent.top) ? topBar.height : 0
-        property real bottomPadding: (anchors.bottom === parent.bottom) ? controlBar.height : 0
+        property real topPadding: (anchors.top === parent.top) ? topBar.reservedHeight : 0
+        property real bottomPadding: (anchors.bottom === parent.bottom) ? (rootPlayer.height - controlBar.y) : 0
 
         component TouchDragHandler : DragHandler {
             id: touchDragHandler
@@ -294,32 +299,6 @@ FocusScope {
 
                     }
                 }
-
-                Rectangle {
-                    anchors.fill: parent
-
-                    visible: rootPlayer.displayFadeRectangles && toolbarVisibility.fadeVisible
-
-                    opacity: toolbarVisibility.fadeOpacity
-
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: Qt.rgba(0, 0, 0, .8) }
-                        GradientStop { position: topBar.height  / videoSurface.height; color: Qt.rgba(0, 0, 0, .2) }
-                        GradientStop { position: topBar.height * 1.6 / videoSurface.height; color: Qt.rgba(0, 0, 0, 0) } //transparent
-                        GradientStop { position: 1 - (controlBar.height * 1.3  / videoSurface.height); color: Qt.rgba(0, 0, 0, 0) } //transparent
-                        GradientStop { position: 1 - ((controlBar.height - controlBar.sliderY - VLCStyle.margin_xxsmall) / videoSurface.height); color: Qt.rgba(0, 0, 0, .7) }
-                        GradientStop { position: 1 - (controlBar.height * 0.3 / videoSurface.height) ; color: Qt.rgba(0, 0, 0, .8) }
-                        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, .9) }
-                    }
-
-                    SGManipulator {
-                        // The rectangle is the bottom-most item in the interface,
-                        // it does not need blending even though it is not opaque.
-                        // Since `Rectangle` does not provide explicit control over
-                        // blending, we are using `SGManipulator`:
-                        blending: false
-                    }
-                }
             }
         }
 
@@ -347,86 +326,9 @@ FocusScope {
                         lyricsLoader.item.lyricsSyncToPlayback = true
                 }
 
-                // background image
-                Widgets.DualKawaseBlur {
-                    id: blurredBackground
-
-                    // Six pass is free here since we release the intermediate layers
-                    // through unsetting `live` (see `liveTimer`):
-                    mode: Widgets.DualKawaseBlur.Mode.SixPass
-                    radius: 2
-
-                    // We disable live when everything settles through `liveTimer`,
-                    // which is important to release intermediate layers with static
-                    // source:
-                    live: true
-
-                    //destination aspect ratio
-                    readonly property real dar: parent.width / parent.height
-
-                    anchors.centerIn: parent
-                    width: (cover.sar < dar) ? parent.width :  parent.height * cover.sar
-                    height: (cover.sar < dar) ? parent.width / cover.sar :  parent.height
-
-                    source: textureProviderIndirection
-
-                    postprocess: true
-                    tint: Theme.palette?.isDark ? "black" : "white"
-                    tintStrength: 0.5
-                    backgroundColor: Theme.bg.primary
-
-                    Theme.colorSet: Theme.View
-
-                    // The window naturally clips the content, but having this saves some
-                    // video memory, depending on the excess content in the last layer:
-                    viewportRect: Qt.rect((width - parent.width) / 2, (height - parent.height) / 2, parent.width, parent.height)
-
-                    sourceTextureProviderObserver.onTextureChanged: {
-                        liveTimer.transientTurnOnLive()
-                    }
-
-                    TextureProviderIndirection {
-                        id: textureProviderIndirection
-
-                        // This should not be necessary anymore since `DualKawaseBlur`
-                        // does not create layer for the source implicitly as `MultiEffect`
-                        // or `FastBlur` does as they deem necessary (in this case, it
-                        // is not necessary). But due to a Qt bug when `mipmap: true` is
-                        // used where texture sampling becomes broken, we need this as
-                        // `QSGTextureView` has a workaround for that bug. This is totally
-                        // acceptable as there is virtually no overhead.
-                        source: cover
-                    }
-
-                    Component.onCompleted: {
-                        // Blur layers are effect-size dependent, so once the user starts resizing the window (hence the effect),
-                        // we should either momentarily turn on live, or repeatedly call `scheduleUpdate()`. Due to the optimization,
-                        // calling `scheduleUpdate()` would continuously create and release intermediate layers, which would be a
-                        // really bad idea. So instead, we turn on live and after some time passes turn it off again.
-                        widthChanged.connect(liveTimer, liveTimer.transientTurnOnLive)
-                        heightChanged.connect(liveTimer, liveTimer.transientTurnOnLive)
-
-                        // In case texture provider observer never signals texture change:
-                        liveTimer.transientTurnOnLive()
-                    }
-
-                    Timer {
-                        id: liveTimer
-
-                        repeat: false
-                        interval: VLCStyle.duration_humanMoment
-
-                        function transientTurnOnLive() {
-                            if (!blurredBackground.sourceTextureIsValid)
-                                return
-                            blurredBackground.live = true
-                            liveTimer.restart()
-                        }
-
-                        onTriggered: {
-                            blurredBackground.live = false
-                        }
-                    }
+                Rectangle {
+                    anchors.fill: parent
+                    color: centerContent.Theme.bg.primary
                 }
 
                 MouseArea {
@@ -436,7 +338,11 @@ FocusScope {
 
                     anchors.fill: parent
                     anchors.topMargin: VLCStyle.margin_xsmall + audioFocusScope.topPadding
-                    anchors.bottomMargin: VLCStyle.margin_xsmall + audioFocusScope.bottomPadding
+                    anchors.bottomMargin: VLCStyle.margin_large + audioFocusScope.bottomPadding
+                    // stay next to the Play Queue, unless it takes the whole window
+                    anchors.rightMargin: (playlistpopup.visible && (rootPlayer.width - playlistpopup.width) > VLCStyle.dp(360, VLCStyle.scale))
+                                         ? (playlistpopup.width + playlistpopup.anchors.rightMargin)
+                                         : 0
 
                     onWheel: (wheel) => {
                         wheel.accepted = true
@@ -453,410 +359,294 @@ FocusScope {
                         onVlcWheelKey: (key) => MainCtx.sendVLCHotkey(key)
                     }
 
-                    // ── Two-panel lyrics layout ────────────────────────
+                    // Cover and title, with the lyrics on their right
                     Item {
-                        id: leftSideParent
+                        id: centerPanel
 
-                        visible: (opacity > 0.0) || (width > 0.0)
+                        // What is shown depends on the height only, so that the layout can not loop
+                        readonly property bool showButtons: height > VLCStyle.dp(280, VLCStyle.scale)
+                        readonly property bool showLyric: height > VLCStyle.dp(400, VLCStyle.scale)
+                        readonly property bool largeTitle: (height > VLCStyle.dp(400, VLCStyle.scale)) &&
+                                                           (width > VLCStyle.dp(560, VLCStyle.scale))
 
-                        opacity: (lyricsLoader.item ? 1.0 : 0.0)
-
-                        Behavior on opacity {
-                            id: opacityBehavior
-
-                            enabled: false
-
-                            NumberAnimation {
-                                duration: VLCStyle.duration_long
-
-                                easing.type: Easing.InOutSine
-                            }
-
-                            Component.onCompleted: {
-                                // The animation should not be used at initialization:
-                                Qt.callLater(() => { opacityBehavior.enabled = true })
-                            }
-                        }
+                        readonly property bool lyricsShown: audioFocusScope.lyricsLayoutActive
 
                         anchors.top: parent.top
-                        anchors.topMargin: VLCStyle.margin_large
                         anchors.bottom: parent.bottom
-                        anchors.left: parent.left
+                        anchors.horizontalCenter: parent.horizontalCenter
 
-                        width: lyricsLoader.item ? (parent.width * 0.6) : 0.0
+                        width: Math.min(parent.width - rootPlayer._cardMargin * 2, VLCStyle.dp(1104, VLCStyle.scale))
 
-                        Behavior on width {
-                            id: widthBehavior
+                        ColumnLayout {
+                            id: infoColumn
 
-                            enabled: false
-
-                            NumberAnimation {
-                                duration: VLCStyle.duration_long
-
-                                easing.type: Easing.InOutSine
-                            }
-
-                            Component.onCompleted: {
-                                // The animation should not be used at initialization:
-                                Qt.callLater(() => { widthBehavior.enabled = true })
-                            }
-                        }
-
-                        Loader {
-                            id: lyricsLoader
-
-                            active: audioFocusScope.lyricsLayoutActive
-                            sourceComponent: T.Pane {
-                                // Swallow wheel events so scrolling the lyrics
-                                // does not bubble up to the player and change
-                                // the volume.
-                                wheelEnabled: true
-
-                                // Expose the inner Flickable's sync flag so the
-                                // Loader's `item.lyricsSyncToPlayback` reaches
-                                // through to LyricsFlickable in both directions.
-                                property alias lyricsSyncToPlayback: lyricsFlickable.lyricsSyncToPlayback
-
-                                implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
-                                                        implicitContentWidth + leftPadding + rightPadding)
-                                implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
-                                                         implicitContentHeight + topPadding + bottomPadding)
-
-                                contentItem: LyricsFlickable {
-                                    id: lyricsFlickable
-
-                                    onPlayerPositionChangeRequested: (time) => {
-                                        Player.setTime(time)
-                                        lyricsFlickable.lyricsSyncToPlayback = true
-                                    }
-                                }
-                            }
                             anchors.left: parent.left
-                            anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
 
-                            height: Math.min(implicitHeight, parent.height)
-                        }
-                    }
+                            width: centerPanel.lyricsShown ? Math.min(VLCStyle.dp(400, VLCStyle.scale), parent.width * 0.4)
+                                                           : parent.width
 
-                    Item {
-                        id: rightSideParent
+                            spacing: 0
 
-                        visible: leftSideParent.visible
-
-                        anchors.top: parent.top
-                        anchors.topMargin: VLCStyle.margin_large
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.left: leftSideParent.right
-                    }
-
-                    ColumnLayout {
-                        parent: leftSideParent.visible ? rightSideParent : centerContent
-
-                        anchors.centerIn: parent
-                        spacing: 0
-
-                        Item {
-                            id: coverItem
-                            Layout.preferredHeight: rootPlayer.height / sizeConstant
-                            Layout.preferredWidth: cover.paintedWidth
-                            Layout.maximumHeight: centerContent.height
-                            Layout.alignment: Qt.AlignHCenter
-
-                            readonly property real sizeConstant: 2.7182
-
-                            Image {
+                            Widgets.ImageExt {
                                 id: cover
 
-                                //source aspect ratio
-                                readonly property real sar: paintedWidth / paintedHeight
-                                readonly property int maximumWidth: Helpers.alignUp((Screen.desktopAvailableWidth * eDPR / coverItem.sizeConstant), 32)
-                                readonly property int maximumHeight: Helpers.alignUp((Screen.desktopAvailableHeight * eDPR / coverItem.sizeConstant), 32)
+                                readonly property real _textHeight: titleColumn.implicitHeight + VLCStyle.margin_large
 
-                                readonly property int maximumSize: Math.min(maximumWidth, maximumHeight)
+                                readonly property real _size: Math.floor(Math.min(VLCStyle.dp(400, VLCStyle.scale),
+                                                                                  infoColumn.width,
+                                                                                  centerPanel.height - _textHeight))
 
-                                readonly property real eDPR: MainCtx.effectiveDevicePixelRatio(Window.window)
+                                readonly property real _eDPR: MainCtx.effectiveDevicePixelRatio(Window.window)
 
                                 readonly property url targetSource: VLCAccessImage.uri(rootPlayer.coverSource)
 
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                anchors.horizontalCenter: parent.horizontalCenter
+                                Layout.preferredWidth: _size
+                                Layout.preferredHeight: _size
+                                Layout.alignment: Qt.AlignHCenter
+
+                                visible: _size >= VLCStyle.dp(48, VLCStyle.scale)
+
                                 source: targetSource
                                 fillMode: Image.PreserveAspectFit
-                                mipmap: true
                                 cache: false
                                 asynchronous: true
 
-                                onTargetSourceChanged: {
-                                    cover.source = targetSource
-                                }
+                                radius: VLCStyle.panel_radius
 
-                                onSourceChanged: {
-                                    liveTimer.transientTurnOnLive()
-                                }
+                                sourceSize: Qt.size(VLCStyle.dp(400, VLCStyle.scale) * _eDPR,
+                                                    VLCStyle.dp(400, VLCStyle.scale) * _eDPR)
+
+                                onTargetSourceChanged: cover.source = targetSource
 
                                 onStatusChanged: {
-                                    if (status === Image.Error) {
+                                    if (status === Image.Error)
                                         cover.source = VLCStyle.noArtAlbumCover
-                                    }
                                 }
-
-                                sourceSize: Qt.size(maximumSize, maximumSize)
 
                                 Accessible.role: Accessible.Graphic
                                 Accessible.name: qsTr("Cover")
+                            }
 
-                                Component.onCompleted: {
-                                    // After the update on source change, there can be another update when the mipmaps are generated.
-                                    // We intentionally do not wait for this, initially using non-mipmapped source should be okay. As
-                                    // the user should not be greeted with a black background until the mipmaps are ready, let alone
-                                    // the possibility of knowing if the mipmaps are actually going to be ready as expected.
-                                    // If the texture is not valid yet (which is signalled the latest), blur effect is going to queue
-                                    // an update itself similar to the case when the source itself changes, so we do not check validity
-                                    // of the texture here.
-                                    blurredBackground.sourceTextureProviderObserver.hasMipmapsChanged.connect(blurredBackground,
-                                                                                                              (hasMipmaps /*: bool */) => {
-                                                                                                                  if (hasMipmaps) {
-                                                                                                                      blurredBackground.scheduleUpdate()
-                                                                                                                  }
-                                                                                                              })
+                            ColumnLayout {
+                                id: titleColumn
+
+                                Layout.fillWidth: true
+                                Layout.topMargin: cover.visible ? VLCStyle.margin_large : 0
+
+                                spacing: VLCStyle.margin_xxsmall
+
+                                Widgets.SubtitleLabel {
+                                    Layout.fillWidth: true
+
+                                    text: Player.title
+
+                                    font.pixelSize: centerPanel.largeTitle ? VLCStyle.dp(36, VLCStyle.scale)
+                                                                           : VLCStyle.dp(20, VLCStyle.scale)
+                                    font.weight: Font.Bold
+                                    horizontalAlignment: Text.AlignHCenter
+
+                                    // long titles
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: centerPanel.showLyric ? 2 : 1
+
+                                    color: centerContent.Theme.fg.primary
                                 }
 
-                                Widgets.RoundedRectangleShadow {
-                                    color: Qt.rgba(0, 0, 0, .18)
-                                    yOffset: VLCStyle.dp(24, VLCStyle.scale)
-                                    blurRadius: VLCStyle.dp(54, VLCStyle.scale)
+                                Widgets.SubtitleLabel {
+                                    Layout.fillWidth: true
+
+                                    visible: text.length > 0
+
+                                    text: Player.artist
+
+                                    font.pixelSize: VLCStyle.dp(17, VLCStyle.scale)
+                                    horizontalAlignment: Text.AlignHCenter
+
+                                    color: centerContent.Theme.accent
+                                    Accessible.description: qsTr("artist")
                                 }
 
-                                Widgets.RoundedRectangleShadow {
-                                    color: Qt.rgba(0, 0, 0, .22)
-                                    yOffset: VLCStyle.dp(5, VLCStyle.scale)
-                                    blurRadius: VLCStyle.dp(14, VLCStyle.scale)
+                                Widgets.MenuLabel {
+                                    Layout.fillWidth: true
+
+                                    visible: text.length > 0
+
+                                    text: Player.album
+
+                                    font.weight: Font.Normal
+                                    horizontalAlignment: Text.AlignHCenter
+
+                                    color: centerContent.Theme.fg.secondary
+                                    Accessible.description: qsTr("album")
+                                }
+
+                                Widgets.SubtitleLabel {
+                                    id: lyricsLabel
+
+                                    Layout.fillWidth: true
+                                    Layout.topMargin: VLCStyle.margin_small
+                                    // Pin the height so that the cover does not move when the current lyric
+                                    // changes between empty / 1 line / 2 lines.
+                                    Layout.preferredHeight: lyricsLabelTextMetrics.height * 2 + VLCStyle.margin_xxxsmall
+
+                                    visible: Player.hasLyrics && !centerPanel.lyricsShown && centerPanel.showLyric
+
+                                    elide: Text.ElideRight
+
+                                    text: Player.currentLyric.text
+                                    font.pixelSize: VLCStyle.fontSize_xlarge
+                                    font.weight: Font.DemiBold
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    wrapMode: Text.WordWrap
+                                    color: centerContent.Theme.fg.primary
+
+                                    // TODO: Do not use `Binding` when minimum Qt is 6.12:
+                                    Binding {
+                                        target: lyricsLabel
+                                        property: "mutabilityGroup"
+                                        when: (lyricsLabel.mutabilityGroup !== undefined)
+                                        value: (Player.playingState === Player.PLAYING_STATE_PLAYING) ? Item.ModerateMutabilityGroup
+                                                                                                      : Item.StaticMutabilityGroup
+                                    }
+
+                                    TextMetrics {
+                                        id: lyricsLabelTextMetrics
+                                        font: lyricsLabel.font
+                                        text: "TEXT"
+                                    }
+
+                                    Accessible.role: Accessible.StaticText
+                                    Accessible.name: qsTr("Lyrics")
+                                    Accessible.description: text
+                                }
+
+                                Widgets.NavigableRow {
+                                    id: audioControls
+
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.topMargin: VLCStyle.margin_normal
+
+                                    visible: Player.videoTracks.count === 0 && centerPanel.showButtons
+
+                                    focus: true
+                                    spacing: VLCStyle.margin_xsmall
+                                    Navigation.parentItem: rootPlayer
+                                    Navigation.upItem: topBar
+                                    Navigation.rightItem: syncToPlaybackCheckBox.visible ? syncToPlaybackCheckBox : null
+                                    Navigation.downItem: Player.isInteractive ? toggleControlBarButton : controlBar
+
+                                    Widgets.ButtonExt {
+                                        text: qsTr("Visualization")
+                                        iconTxt: VLCIcons.visualization
+                                        onClicked: Player.toggleVisualization()
+
+                                        AccessibleCompat.id: "audioVisualizationButton"
+                                    }
+
+                                    Widgets.ButtonExt {
+                                        text: qsTr("Lyrics")
+                                        iconTxt: VLCIcons.ic_fluent_text_quote_24_regular
+                                        visible: Player.hasLyrics
+
+                                        checked: MainCtx.lyricsMode
+
+                                        color: checked ? Theme.accent : Theme.fg.primary
+
+                                        onClicked: MainCtx.lyricsMode = !MainCtx.lyricsMode
+
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: qsTr("Toggle lyrics view")
+                                        AccessibleCompat.id: "audioLyricsButton"
+                                    }
                                 }
                             }
                         }
 
-                        Widgets.SubtitleLabel {
-                            id: albumLabel
+                        ColumnLayout {
+                            id: lyricsColumn
 
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.topMargin: VLCStyle.margin_xxlarge
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
 
-                            Binding on visible {
-                                delayed: true
-                                when: albumLabel.componentCompleted
-                                value: centerContent.height > (albumLabel.y + albumLabel.height)
+                            width: parent.width - infoColumn.width - parent.width * 0.13
+                            height: Math.min(implicitHeight, parent.height)
+
+                            spacing: VLCStyle.margin_small
+
+                            // stay in place while it fades out
+                            visible: opacity > 0.0
+                            opacity: centerPanel.lyricsShown ? 1.0 : 0.0
+
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: VLCStyle.duration_long
+                                    easing.type: Easing.OutCubic
+                                }
                             }
 
-                            text: Player.album
-                            font.pixelSize: VLCStyle.fontSize_xxlarge
-                            horizontalAlignment: Text.AlignHCenter
-                            color: centerContent.Theme.fg.primary
-                            Accessible.description: qsTr("album")
+                            Loader {
+                                id: lyricsLoader
 
-                            property bool componentCompleted: false
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.maximumHeight: implicitHeight
 
-                            Component.onCompleted: {
-                                componentCompleted = true
-                            }
-                        }
+                                active: centerPanel.lyricsShown
+                                sourceComponent: T.Pane {
+                                    // Swallow wheel events so scrolling the lyrics
+                                    // does not bubble up to the player and change
+                                    // the volume.
+                                    wheelEnabled: true
 
-                        Widgets.MenuLabel {
-                            id: artistLabel
+                                    // Expose the inner Flickable's sync flag so the
+                                    // Loader's `item.lyricsSyncToPlayback` reaches
+                                    // through to LyricsFlickable in both directions.
+                                    property alias lyricsSyncToPlayback: lyricsFlickable.lyricsSyncToPlayback
 
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.topMargin: VLCStyle.margin_small
+                                    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
+                                                            implicitContentWidth + leftPadding + rightPadding)
+                                    implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                                                             implicitContentHeight + topPadding + bottomPadding)
 
-                            Binding on visible {
-                                delayed: true
-                                when: artistLabel.componentCompleted
-                                value: centerContent.height > (artistLabel.y + artistLabel.height)
-                            }
+                                    contentItem: LyricsFlickable {
+                                        id: lyricsFlickable
 
-                            text: Player.artist
-                            font.weight: Font.Light
-                            horizontalAlignment: Text.AlignHCenter
-                            color: centerContent.Theme.fg.primary
-                            Accessible.description: qsTr("artist")
-
-                            property bool componentCompleted: false
-
-                            Component.onCompleted: {
-                                componentCompleted = true
-                            }
-                        }
-
-                        Widgets.SubtitleLabel {
-                            id: lyricsLabel
-
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.topMargin: VLCStyle.margin_large
-                            // Pin width and height so the surrounding centered
-                            // column does not shift when the current lyric
-                            // changes between empty / 1 line / 2 lines. Text
-                            // exceeding two lines wraps then elides on line 2.
-                            Layout.preferredWidth: parent.parent.width - VLCStyle.margin_xlarge * 2
-                            Layout.preferredHeight: (lyricsLabelTextMetrics.height * 2) + VLCStyle.margin_xxxsmall
-
-                            visible: false
-
-                            Binding on visible {
-                                delayed: true
-                                when: lyricsLabel.componentCompleted
-
-                                // Stay visible (reserving the 2-line slot) for the
-                                // entire track when it has any lyrics, so the
-                                // layout does not collapse between lyric lines.
-                                value: Player.hasLyrics && !audioFocusScope.lyricsLayoutActive &&
-                                       (centerContent.height > (lyricsLabel.y + lyricsLabel.height))
+                                        onPlayerPositionChangeRequested: (time) => {
+                                            Player.setTime(time)
+                                            lyricsFlickable.lyricsSyncToPlayback = true
+                                        }
+                                    }
+                                }
                             }
 
-                            property bool componentCompleted: false
+                            Widgets.CheckBoxExt {
+                                id: syncToPlaybackCheckBox
 
-                            Component.onCompleted: {
-                                componentCompleted = true
+                                text: qsTr("Sync lyrics to playback")
+                                // Use a Binding element rather than an inline binding
+                                // so manual clicks (which write `checked` directly)
+                                // don't permanently break the source-of-truth link.
+                                Binding on checked {
+                                    when: lyricsLoader.item
+                                    value: lyricsLoader.item ? lyricsLoader.item.lyricsSyncToPlayback : true
+                                    restoreMode: Binding.RestoreBindingOrValue
+                                }
+                                onClicked: {
+                                    if (lyricsLoader.item)
+                                        lyricsLoader.item.lyricsSyncToPlayback = checked
+                                }
+
+                                Accessible.role: Accessible.CheckBox
+                                Accessible.name: qsTr("Sync lyrics to playback position")
+                                AccessibleCompat.id: "syncToPlaybackCheckBox"
+
+                                Navigation.parentItem: rootPlayer
+                                Navigation.upItem: topBar
+                                Navigation.leftItem: audioControls
+                                Navigation.downItem: Player.isInteractive ? toggleControlBarButton : controlBar
                             }
-
-                            elide: Text.ElideRight
-
-                            text: Player.currentLyric.text
-                            font.pixelSize: VLCStyle.fontSize_xlarge
-                            font.weight: Font.DemiBold
-                            horizontalAlignment: Text.AlignHCenter
-                            verticalAlignment: Text.AlignVCenter
-                            wrapMode: Text.WordWrap
-                            color: centerContent.Theme.fg.primary
-
-                            // TODO: Do not use `Binding` when minimum Qt is 6.12:
-                            Binding {
-                                target: lyricsLabel
-                                property: "mutabilityGroup"
-                                when: (lyricsLabel.mutabilityGroup !== undefined)
-                                value: (Player.playingState === Player.PLAYING_STATE_PLAYING) ? Item.ModerateMutabilityGroup
-                                                                                              : Item.StaticMutabilityGroup
-                            }
-
-                            TextMetrics {
-                                id: lyricsLabelTextMetrics
-                                font: lyricsLabel.font
-                                text: "TEXT"
-                            }
-
-                            Accessible.role: Accessible.StaticText
-                            Accessible.name: qsTr("Lyrics")
-                            Accessible.description: text
-                        }
-
-                        Widgets.NavigableRow {
-                            id: audioControls
-
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.topMargin: VLCStyle.margin_large
-
-                            Binding on visible {
-                                delayed: true
-                                when: audioControls.componentCompleted
-                                value: Player.videoTracks.count === 0 && centerContent.height > (audioControls.y + audioControls.height)
-                            }
-
-                            focus: true
-                            spacing: VLCStyle.margin_xxsmall
-                            Navigation.parentItem: rootPlayer
-                            Navigation.upItem: topBar
-                            Navigation.downItem: syncToPlaybackCheckBox
-
-                            property bool componentCompleted: false
-
-                            Component.onCompleted: {
-                                componentCompleted = true
-                            }
-
-                            Widgets.IconToolButton {
-                                text: VLCIcons.skip_back
-                                font.pixelSize: VLCStyle.icon_audioPlayerButton
-                                onClicked: Player.jumpBwd()
-                                description: qsTr("Step back")
-
-                                AccessibleCompat.id: "audioStepBackButton"
-                            }
-
-                            Widgets.IconToolButton {
-                                text: VLCIcons.visualization
-                                font.pixelSize: VLCStyle.icon_audioPlayerButton
-                                onClicked: Player.toggleVisualization()
-                                description: qsTr("Visualization")
-
-                                AccessibleCompat.id: "audioVisualizationButton"
-                            }
-
-                            Widgets.IconToolButton {
-                                text: VLCIcons.topbar_music
-                                font.pixelSize: VLCStyle.icon_audioPlayerButton
-                                visible: Player.hasLyrics
-                                checked: MainCtx.lyricsMode
-                                onClicked: MainCtx.lyricsMode = !MainCtx.lyricsMode
-                                description: qsTr("Lyrics")
-
-                                Accessible.role: Accessible.Button
-                                Accessible.name: qsTr("Toggle lyrics view")
-                                AccessibleCompat.id: "audioLyricsButton"
-                            }
-
-                            Widgets.IconToolButton{
-                                text: VLCIcons.skip_for
-                                font.pixelSize: VLCStyle.icon_audioPlayerButton
-                                onClicked: Player.jumpFwd()
-                                description: qsTr("Step forward")
-
-                                AccessibleCompat.id: "audioStepForwardButton"
-                            }
-                        }
-
-                        // "Sync to Playback" checkbox pinned to bottom of right panel
-                        Widgets.CheckBoxExt {
-                            id: syncToPlaybackCheckBox
-
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.topMargin: VLCStyle.margin_small
-
-                            visible: false
-
-                            Binding on visible {
-                                delayed: true
-                                when: syncToPlaybackCheckBox.componentCompleted
-                                value: audioFocusScope.lyricsLayoutActive &&
-                                       centerContent.height > (syncToPlaybackCheckBox.y + syncToPlaybackCheckBox.height)
-                            }
-
-                            property bool componentCompleted: false
-
-                            Component.onCompleted: {
-                                componentCompleted = true
-                            }
-
-                            text: qsTr("Sync lyrics to playback")
-                            // Use a Binding element rather than an inline binding
-                            // so manual clicks (which write `checked` directly)
-                            // don't permanently break the source-of-truth link.
-                            Binding on checked {
-                                when: lyricsLoader.item
-                                value: lyricsLoader.item ? lyricsLoader.item.lyricsSyncToPlayback : true
-                                restoreMode: Binding.RestoreBindingOrValue
-                            }
-                            onClicked: {
-                                if (lyricsLoader.item)
-                                    lyricsLoader.item.lyricsSyncToPlayback = checked
-                            }
-
-                            Accessible.role: Accessible.CheckBox
-                            Accessible.name: qsTr("Sync lyrics to playback position")
-                            AccessibleCompat.id: "syncToPlaybackCheckBox"
-
-                            Navigation.parentItem: rootPlayer
-                            Navigation.upItem: audioControls
-                            Navigation.downItem: Player.isInteractive ? toggleControlBarButton : controlBar
                         }
                     }
 
@@ -927,16 +717,11 @@ FocusScope {
         topMargin: VLCStyle.applicationVerticalMargin
         sideMargin: VLCStyle.applicationHorizontalMargin
 
-        textWidth: playlistVisibility.isPlaylistVisible
-                 ? rootPlayer.width - playlistpopup.width
-                 : rootPlayer.width
-
         // NOTE: With pinned controls, the top controls are hidden when switching to
-        //       fullScreen. Except when resume is visible
+        //       fullScreen.
         visible: toolbarVisibility.fadeVisible &&
             (MainCtx.pinVideoControls === false ||
-            MainCtx.intfMainWindow.visibility !== Window.FullScreen ||
-            resumeVisible)
+            MainCtx.intfMainWindow.visibility !== Window.FullScreen)
 
         opacity: toolbarVisibility.fadeOpacity
 
@@ -944,6 +729,7 @@ FocusScope {
         title: Player.title
 
         pinControls: MainCtx.pinVideoControls
+        overVideo: rootPlayer._overVideo
 
         showCSD: MainCtx.clientSideDecoration && (MainCtx.intfMainWindow.visibility !== Window.FullScreen)
         showToolbar: MainCtx.hasToolbarMenu && (MainCtx.intfMainWindow.visibility !== Window.FullScreen)
@@ -1004,18 +790,69 @@ FocusScope {
         }
     }
 
+    ResumeDialog {
+        id: resumeDialog
+
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        y: topBar.reservedHeight + VLCStyle.margin_large
+
+        z: 2
+
+        width: Math.min(implicitWidth, parent.width - rootPlayer._cardMargin * 2)
+
+        Navigation.parentItem: rootPlayer
+
+        onVisibleChanged: rootPlayer.lockUnlockAutoHide(visible)
+
+        onHidden: (hadFocus) => {
+            if (hadFocus)
+                controlBar.forceActiveFocus()
+        }
+    }
+
+    RecordingIndicator {
+        id: recordingIndicator
+
+        anchors.horizontalCenter: parent.horizontalCenter
+
+        y: {
+            // next to the pills of the top bar, or below them when there is not enough width
+            if (topBar.visible && (rootPlayer.width < VLCStyle.dp(900, VLCStyle.scale) || MainCtx.pinVideoControls))
+                return topBar.reservedHeight + VLCStyle.margin_xsmall
+            return rootPlayer._cardMargin + VLCStyle.applicationVerticalMargin
+        }
+
+        z: 2
+    }
+
+    // Space taken by the Play Queue next to the controls
+    readonly property real _queueSpace: (playlistpopup.nextToControls && playlistpopup.visible)
+                                        ? (playlistpopup.width + playlistpopup.anchors.rightMargin)
+                                        : 0
+
     Loader {
         id: playlistpopup
 
+        // The Play Queue is a card next to the controls, or above them when there is not enough width
+        readonly property bool nextToControls: !MainCtx.pinVideoControls
+                                               && (rootPlayer.width - implicitWidth) > VLCStyle.dp(640, VLCStyle.scale)
+
         anchors {
-            // NOTE: When the controls are pinned we display the playqueue under the topBar.
-            top: (rootPlayer._controlsUnderVideo) ? topBar.bottom
-                                                  : parent.top
+            top: topBar.visible ? topBar.bottom : parent.top
+            topMargin: MainCtx.pinVideoControls ? 0 : VLCStyle.margin_xsmall
 
             right: parent.right
-            bottom: parent.bottom
+            rightMargin: MainCtx.pinVideoControls ? 0 : (rootPlayer._cardMargin + VLCStyle.applicationHorizontalMargin)
 
-            bottomMargin: parent.height - rootPlayer.positionSliderY
+            bottom: parent.bottom
+            bottomMargin: {
+                if (MainCtx.pinVideoControls)
+                    return parent.height - controlBar.y
+                if (nextToControls)
+                    return rootPlayer._cardMargin + VLCStyle.applicationVerticalMargin
+                return parent.height - rootPlayer.positionSliderY
+            }
         }
 
         focus: false
@@ -1060,8 +897,8 @@ FocusScope {
 
                 NumberAnimation {
                     property: "width"
-                    duration: VLCStyle.duration_short
-                    easing.type: Easing.InOutSine
+                    duration: VLCStyle.duration_long
+                    easing.type: Easing.OutCubic
                 }
             }
         }
@@ -1069,31 +906,19 @@ FocusScope {
         sourceComponent: PlaylistPane {
             id: playlistView
 
-            property real maximumWidth: Math.max(minimumWidth, (rootPlayer.width + playlistView.rightPadding) / 2)
+            property real maximumWidth: Math.max(minimumWidth, (rootPlayer.width + playlistView.rightPadding) / 2 - rootPlayer._cardMargin)
 
             implicitWidth: Helpers.clamp(MainCtx.playqueuePanel.width
                                  , playlistView.minimumWidth
                                  , playlistView.maximumWidth)
             height: playlistpopup.height
 
-            card: false
+            card: !MainCtx.pinVideoControls
             focus: true
 
             wheelEnabled: true
 
-            rightPadding: VLCStyle.applicationHorizontalMargin
-            topPadding:  {
-                if (rootPlayer._controlsUnderVideo)
-                    return VLCStyle.margin_normal
-                else
-                    // NOTE: We increase the padding accordingly to avoid overlapping the TopBar.
-                    return topBar.reservedHeight
-            }
-            bottomPadding: 0
-
-            background: Rectangle {
-                color: rootPlayer.Theme.bg.primary.alpha(0.8)
-            }
+            rightPadding: card ? 0 : VLCStyle.applicationHorizontalMargin
 
             view.fadingEdge.pixelAlignedForDPR: !controlBar.visible
 
@@ -1167,7 +992,7 @@ FocusScope {
             right: parent.right
 
             bottomMargin: (rootPlayer._controlsUnderVideo || !controlBar.visible)
-                          ? 0 : - VLCStyle.margin_large
+                          ? 0 : VLCStyle.margin_xsmall
         }
     }
 
@@ -1185,8 +1010,10 @@ FocusScope {
                     && (interactiveAutoHideTimer.running
                     || navBox.hovered || !MainCtx.hasEmbededVideo)
 
-        x: rootPlayer.x + VLCStyle.margin_normal + VLCStyle.applicationHorizontalMargin
+        x: rootPlayer.width - width - VLCStyle.margin_large - rootPlayer._queueSpace - VLCStyle.applicationHorizontalMargin
         y: controlBar.y - navBox.height - VLCStyle.margin_normal
+
+        compact: rootPlayer.height < VLCStyle.dp(520, VLCStyle.scale)
 
         dragXMin: 0
         dragXMax: rootPlayer.width - navBox.width
@@ -1254,11 +1081,18 @@ FocusScope {
     ControlBar {
         id: controlBar
 
-        anchors {
-            bottom: parent.bottom
-            left: parent.left
-            right: parent.right
-        }
+        readonly property real _horizontalMargin: card ? (VLCStyle.applicationHorizontalMargin + rootPlayer._cardMargin) : 0
+
+        readonly property real _availableWidth: rootPlayer.width - _horizontalMargin * 2 - rootPlayer._queueSpace
+
+        card: !MainCtx.pinVideoControls
+        overVideo: rootPlayer._overVideo
+
+        width: card ? Math.min(_availableWidth, VLCStyle.dp(1104, VLCStyle.scale)) : rootPlayer.width
+
+        x: card ? (_horizontalMargin + (_availableWidth - width) / 2) : 0
+        y: rootPlayer.height - height
+           - (card ? (VLCStyle.applicationVerticalMargin + rootPlayer._cardMargin) : 0)
 
         opacity: toolbarVisibility.fadeOpacity
         visible: toolbarVisibility.fadeVisible
@@ -1267,17 +1101,21 @@ FocusScope {
 
         focus: true
 
-        rightPadding: VLCStyle.applicationHorizontalMargin
-        leftPadding: VLCStyle.applicationHorizontalMargin
-        bottomPadding: VLCStyle.applicationVerticalMargin + VLCStyle.margin_xsmall
+        rightPadding: card ? VLCStyle.margin_xsmall : VLCStyle.applicationHorizontalMargin
+        leftPadding: rightPadding
+        bottomPadding: card ? VLCStyle.dp(14, VLCStyle.scale)
+                            : (VLCStyle.applicationVerticalMargin + VLCStyle.margin_xsmall)
 
-        textPosition: (MainCtx.pinVideoControls)
-                      ? ControlBar.TimeTextPosition.LeftRightSlider
-                      : ControlBar.TimeTextPosition.AboveSlider
-
-        // hide right text so that it won't overlap with play queue
-        showRemainingTime: (textPosition !== ControlBar.TimeTextPosition.AboveSlider)
-                           || !playlistVisibility.isPlaylistVisible
+        backgroundOpacity: {
+            if (card)
+                return 1.0
+            else if ((MainCtx.intfMainWindow.visibility === Window.FullScreen) && MainCtx.hasEmbededVideo)
+                return MainCtx.pinOpacity
+            else if (AcrylicController.enabled)
+                return 0.7
+            else
+                return 1.0
+        }
 
         Navigation.parentItem: rootPlayer
         Navigation.upItem: {
@@ -1296,24 +1134,6 @@ FocusScope {
                                             : PlayerControlbarModel.Audioplayer
 
         onHoveredChanged: rootPlayer.lockUnlockAutoHide(hovered)
-
-        background: Rectangle {
-            id: controlBarBackground
-
-            visible: !MainCtx.hasEmbededVideo || MainCtx.pinVideoControls
-
-            opacity: {
-                if ((Window.visibility === Window.FullScreen) && MainCtx.hasEmbededVideo) {
-                    return MainCtx.pinOpacity
-                } else if (AcrylicController.enabled || !MainCtx.hasEmbededVideo) {
-                    return 0.7
-                } else {
-                    return 1.0
-                }
-            }
-
-            color: rootPlayer.Theme.bg.primary
-        }
     }
 
     QmlAudioContextMenu {

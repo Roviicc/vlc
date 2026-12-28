@@ -39,15 +39,18 @@ FocusScope {
         delayed: true
         when: controlLayout._componentCompleted
         value: {
-            const count = repeater.count
+            const count = _visibleCount()
 
             if (count === 0)
                 return 0
 
             let size = 0
 
-            for (let i = 0; i < count; ++i) {
+            for (let i = 0; i < repeater.count; ++i) {
                 const item = repeater.itemAt(i)
+
+                if (item.hiddenWhenCompact)
+                    continue
 
                 if (item.Layout.minimumWidth < 0)
                     size += item.implicitWidth
@@ -64,10 +67,13 @@ FocusScope {
         when: controlLayout._componentCompleted
         value: {
             let maximumWidth = 0
-            const count = repeater.count
+            const count = _visibleCount()
 
-            for (let i = 0; i < count; ++i) {
+            for (let i = 0; i < repeater.count; ++i) {
                 const item = repeater.itemAt(i)
+
+                if (item.hiddenWhenCompact)
+                    continue
                 maximumWidth += item.implicitWidth
             }
 
@@ -78,6 +84,10 @@ FocusScope {
     }
 
     property alias alignment: repeater.alignment
+
+    property alias overVideo: repeater.overVideo
+    property alias prominentPlay: repeater.prominentPlay
+    property alias compactLevel: repeater.compactLevel
 
     ///@type {function}
     required property var altFocusAction
@@ -126,8 +136,23 @@ FocusScope {
 
     // Functions
 
+    function _visibleCount() {
+        let count = 0
+
+        for (let i = 0; i < repeater.count; ++i) {
+            if (!repeater.itemAt(i).hiddenWhenCompact)
+                ++count
+        }
+
+        return count
+    }
+
     function _handleFocus() {
         if (typeof activeFocus === "undefined")
+            return
+
+        // Nothing to do when all the controls are hidden, they get the focus back when they are shown
+        if (!controlLayout.parent?.visible)
             return
 
         if (activeFocus && (!visible || model.count === 0))
@@ -151,7 +176,11 @@ FocusScope {
 
             Navigation.parentItem: controlLayout
 
+            spacing: rowLayout.spacing
+
+            // the filler item takes one spacing
             availableWidth: rowLayout.width
+                            - ((controlLayout.alignment & (Qt.AlignLeft | Qt.AlignRight)) ? rowLayout.spacing : 0)
             availableHeight: rowLayout.height
 
             Component.onCompleted: {

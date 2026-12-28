@@ -35,7 +35,7 @@ T.CheckBox {
                              implicitIndicatorHeight + topPadding + bottomPadding)
 
     padding: VLCStyle.margin_xxsmall
-    spacing: VLCStyle.margin_xxsmall
+    spacing: VLCStyle.margin_xsmall
 
     Keys.priority: Keys.AfterItem
     Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
@@ -49,43 +49,50 @@ T.CheckBox {
 
     // keep in sync with CheckDelegate.qml (shared CheckIndicator.qml was removed for performance reasons)
     indicator: Rectangle {
-        implicitWidth: control.contentItem ? implicitHeight : VLCStyle.dp(28, VLCStyle.scale)
-        implicitHeight: control.contentItem ? control.contentItem.implicitHeight : VLCStyle.dp(28, VLCStyle.scale)
+        id: indicator
+
+        readonly property bool _filled: control.checkState !== Qt.Unchecked
+
+        implicitWidth: VLCStyle.dp(20, VLCStyle.scale)
+        implicitHeight: implicitWidth
 
         x: control.text ? (control.mirrored ? control.width - width - control.rightPadding : control.leftPadding) : control.leftPadding + (control.availableWidth - width) / 2
         y: control.topPadding + (control.availableHeight - height) / 2
 
-        color: control.down ? Qt.lighter(control.Theme.accent) : control.Theme.bg.primary
-        border.width: control.visualFocus ? VLCStyle.dp(2, VLCStyle.scale) : VLCStyle.dp(1, VLCStyle.scale)
-        border.color: control.visualFocus ? control.Theme.accent : control.Theme.fg.primary
+        radius: VLCStyle.dp(4, VLCStyle.scale)
+
+        // the colors of a main button
+        Theme.colorSet: Theme.ButtonAccent
+        Theme.hovered: control.hovered
+        Theme.enabled: control.enabled
+        Theme.pressed: control.down
+
+        color: _filled ? indicator.Theme.bg.primary : "transparent"
+
+        border.width: control.visualFocus ? VLCStyle.focus_border
+                                          : (_filled ? 0 : VLCStyle.border)
+        border.color: control.visualFocus ? control.Theme.visualFocus : control.Theme.fg.secondary
         border.pixelAligned: (radius < Number.EPSILON)
 
         Rectangle {
             anchors.centerIn: parent
-            anchors.alignWhenCentered: false
 
-            width: Math.min(parent.width, parent.height) / 1.618 // golden ratio
-            height: width
+            width: parent.width / 2
+            height: VLCStyle.dp(2, VLCStyle.scale)
 
-            color: control.Theme.accent
+            color: indicator.Theme.fg.primary
 
             visible: (control.checkState === Qt.PartiallyChecked)
         }
 
-        Text {
-            anchors.fill: parent
+        IconLabel {
+            anchors.centerIn: parent
 
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+            font.pixelSize: VLCStyle.dp(16, VLCStyle.scale)
 
-            font.pixelSize: Math.min(width, height)
-            font.weight: Font.DemiBold
-            minimumPixelSize: 1
-            fontSizeMode: Text.Fit
+            color: indicator.Theme.fg.primary
 
-            color: control.Theme.accent
-
-            text: "✓"
+            text: VLCIcons.check
 
             visible: (control.checkState === Qt.Checked)
         }

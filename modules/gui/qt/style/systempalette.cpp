@@ -739,7 +739,7 @@ void SystemPalette::makePalette()
         C::ColorSet CS = C::ToolButton;
         setStates(CS, C::Bg, C::Primary, setColorAlpha(t.quiet, 0.0), t.quiet, t.quietHover,
                   setColorAlpha(t.quiet, 0.0));
-        setColor(CS, C::Bg, C::Secondary, C::Normal, t.bgSurface);
+        setColor(CS, C::Bg, C::Secondary, C::Normal, t.quiet);
 
         setStates(CS, C::Fg, C::Primary, t.text, t.text, t.text, t.textDisabled);
         setColor(CS, C::Fg, C::Secondary, C::Normal, t.text);

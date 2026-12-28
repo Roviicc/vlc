@@ -35,6 +35,7 @@
 #include <vlc_preparser.h>
 
 #include <QFile>
+#include <QFileInfo>
 #include <QDir>
 #include <QSignalMapper>
 #include <QThreadPool>
@@ -215,6 +216,21 @@ void PlayerControllerPrivate::UpdateMeta( input_item_t *p_item )
                     m_syltRaw = qMakePair(std::move( newRaw ), hash);
                     m_syltLyrics.reset();
                 }
+            }
+        }
+
+        // Many files have no title, show their name in this case
+        if (m_title.isEmpty())
+        {
+            m_title = qfu(p_item->psz_name);
+
+            if (p_item->i_type == ITEM_TYPE_FILE)
+            {
+                const QFileInfo info(m_title);
+
+                // don't cut the names that only contain a dot
+                if (!info.suffix().contains(' ') && info.suffix().size() <= 4 && !info.completeBaseName().isEmpty())
+                    m_title = info.completeBaseName();
             }
         }
     }

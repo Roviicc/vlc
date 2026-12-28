@@ -35,7 +35,19 @@ T.ToolButton {
 
     property color color: (control.checked) ? Theme.accent : Theme.fg.primary
 
-    property color backgroundColor: Theme.bg.primary
+    // The button is above a video, whatever its colors are
+    property bool overVideo: false
+
+    // What the button opens is shown
+    property bool opened: false
+
+    property color backgroundColor: {
+        if (overVideo)
+            return Qt.rgba(1, 1, 1, (opened || down) ? 0.3 : 0.2)
+        return opened ? Theme.bg.secondary : Theme.bg.primary
+    }
+
+    readonly property bool _showBackground: !flat || (enabled && (hovered || down || opened))
 
     // round, or fully rounded when the button is not square
     property real radius: Math.min(width, height) / 2
@@ -72,7 +84,7 @@ T.ToolButton {
 
     // Tooltip
 
-    T.ToolTip.visible: (hovered || visualFocus)
+    T.ToolTip.visible: (hovered || visualFocus) && !opened
 
     T.ToolTip.delay: VLCStyle.delayToolTipAppear
 
@@ -96,13 +108,13 @@ T.ToolButton {
 
         enabled: control.Theme.initialized
 
-        color: (!control.flat || (control.enabled && (control.hovered || control.down)))
+        color: control._showBackground
                ? control.backgroundColor : Qt.alpha(control.backgroundColor, 0.0)
 
         border.color: {
             if (control.visualFocus)
                 return control.Theme.visualFocus
-            if (!control.flat || (control.enabled && (control.hovered || control.down)))
+            if (control._showBackground && !control.overVideo)
                 return control.Theme.border
             return Qt.alpha(control.Theme.border, 0.0)
         }

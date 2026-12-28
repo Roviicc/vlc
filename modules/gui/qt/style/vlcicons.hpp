@@ -139,6 +139,8 @@ class VLCIcons : public QObject {
     Q_PROPERTY(QChar ic_fluent_arrow_left_24_regular MEMBER ic_fluent_arrow_left_24_regular CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_filter_24_regular MEMBER ic_fluent_filter_24_regular CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_re_order_dots_vertical_24_regular MEMBER ic_fluent_re_order_dots_vertical_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_timer_24_regular MEMBER ic_fluent_timer_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_multiselect_ltr_24_regular MEMBER ic_fluent_multiselect_ltr_24_regular CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_top_speed_24_regular MEMBER ic_fluent_top_speed_24_regular CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_text_quote_24_regular MEMBER ic_fluent_text_quote_24_regular CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_heart_24_regular MEMBER ic_fluent_heart_24_regular CONSTANT FINAL)
@@ -280,12 +282,14 @@ public:
     static constexpr inline QChar ic_fluent_arrow_left_24_regular{ u'\ue07a' };
     static constexpr inline QChar ic_fluent_filter_24_regular{ u'\ue07b' };
     static constexpr inline QChar ic_fluent_re_order_dots_vertical_24_regular{ u'\ue07c' };
-    static constexpr inline QChar ic_fluent_top_speed_24_regular{ u'\ue07d' };
-    static constexpr inline QChar ic_fluent_text_quote_24_regular{ u'\ue07e' };
-    static constexpr inline QChar ic_fluent_heart_24_regular{ u'\ue07f' };
-    static constexpr inline QChar ic_fluent_heart_24_filled{ u'\ue080' };
-    static constexpr inline QChar ic_fluent_open_24_regular{ u'\ue081' };
-    static constexpr inline QChar ic_fluent_edit_24_regular{ u'\ue082' };
+    static constexpr inline QChar ic_fluent_timer_24_regular{ u'\ue07d' };
+    static constexpr inline QChar ic_fluent_multiselect_ltr_24_regular{ u'\ue07e' };
+    static constexpr inline QChar ic_fluent_top_speed_24_regular{ u'\ue07f' };
+    static constexpr inline QChar ic_fluent_text_quote_24_regular{ u'\ue080' };
+    static constexpr inline QChar ic_fluent_heart_24_regular{ u'\ue081' };
+    static constexpr inline QChar ic_fluent_heart_24_filled{ u'\ue082' };
+    static constexpr inline QChar ic_fluent_open_24_regular{ u'\ue083' };
+    static constexpr inline QChar ic_fluent_edit_24_regular{ u'\ue084' };
 
 };
 

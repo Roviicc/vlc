@@ -28,204 +28,245 @@ import VLC.Widgets as Widgets
 import VLC.Util
 import VLC.Dialogs
 
-RowLayout {
+Flickable {
     id: root
-
-    Theme.colorSet: Theme.View
 
     //FIXME make TrackMenuController a proper type (see TrackMenu)
     required property QtObject trackMenuController
 
-    spacing: 0
+    // Space for this page, longer lists scroll
+    property real maximumHeight: Number.MAX_VALUE
+
+    readonly property int preferredWidth: VLCStyle.dp(728, VLCStyle.scale)
+
+    // The columns are below each other when there is not enough width
+    readonly property bool _stacked: width < VLCStyle.dp(480, VLCStyle.scale)
+
+    readonly property real _maximumListHeight: _stacked ? Number.MAX_VALUE
+                                                        : Math.max(maximumHeight - VLCStyle.dp(208, VLCStyle.scale),
+                                                                   VLCStyle.dp(112, VLCStyle.scale))
+
+    implicitHeight: contentHeight
+
+    contentWidth: width
+    contentHeight: grid.implicitHeight
+
+    boundsBehavior: Flickable.StopAtBounds
+
+    clip: contentHeight > height
 
     focus: true
 
-    onActiveFocusChanged: if (activeFocus) playbackBtn.forceActiveFocus()
+    T.ScrollBar.vertical: Widgets.ScrollBarExt { }
 
-    Widgets.ButtonExt {
-        id: playbackBtn
 
-        text: qsTr("%1x").arg(+Player.rate.toFixed(2))
+    readonly property Item _focusedItem: Window.activeFocusItem
 
-        onPressed: {
-            trackMenuController.requestPlaybackSpeedPage()
-        }
+    // Keep the item with the focus visible
+    on_FocusedItemChanged: {
+        if (contentHeight <= height)
+            return
 
-        T.ToolTip.visible: (hovered || visualFocus)
-        T.ToolTip.text: qsTr("Playback Speed")
-        T.ToolTip.delay: VLCStyle.delayToolTipAppear
+        let ancestor = _focusedItem
+        while (ancestor && ancestor !== contentItem)
+            ancestor = ancestor.parent
 
-        Navigation.parentItem: root
-        Navigation.rightItem: row
+        if (!ancestor)
+            return
 
-        Layout.alignment: Qt.AlignTop | Qt.AlignLeft
-        Layout.margins: VLCStyle.margin_large
+        const y = _focusedItem.mapToItem(contentItem, 0, 0).y
+
+        if (y < contentY)
+            contentY = y
+        else if (y + _focusedItem.height > contentY + height)
+            contentY = y + _focusedItem.height - height
     }
 
-    Widgets.NavigableRow {
-        id: row
+    Theme.colorSet: Theme.Window
 
-        Layout.fillHeight: true
-        Layout.fillWidth: true
+    GridLayout {
+        id: grid
 
-        Navigation.leftItem: playbackBtn
+        width: root.width
 
-        TrackColumn {
-            title: qsTr("Subtitle")
-            tracksModel: Player.subtitleTracks
-            menuIcon: VLCIcons.expand
-            menuText: qsTr("Menu")
-            onMenuAction: (menuPos)  => {
-                menuSubtitle.popup(menuPos)
-            }
-        }
+        columns: root._stacked ? 1 : 3
+
+        columnSpacing: VLCStyle.margin_normal
+        rowSpacing: VLCStyle.margin_normal
 
         TrackColumn {
-            title: qsTr("Audio")
-            tracksModel: Player.audioTracks
-            menuIcon: VLCIcons.expand
-            menuText: qsTr("Menu")
-            onMenuAction: (menuPos)  => {
-                menuAudio.popup(menuPos)
-            }
-        }
-
-        TrackColumn {
-            title: qsTr("Video Tracks")
-            tracksModel: Player.videoTracks
-            menuIcon: VLCIcons.add
-            menuText: qsTr("Add")
-            onMenuAction: (menuPos) => {
-                DialogsProvider.loadVideoFile()
-            }
-        }
-    }
-
-    component TrackColumn: T.Container {
-        // wrap the contentItem i.e Column into Container
-        // so that we can get focusReason, also Container
-        // is a FocusScope
-        id: tracksListContainer
-
-        implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
-                                implicitContentWidth + leftPadding + rightPadding)
-        implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
-                                 implicitContentHeight + topPadding + bottomPadding)
-
-        required property string title
-        required property var tracksModel
-        required property string menuIcon
-        required property string menuText
-
-        signal menuAction(point position)
-
-        focus: true
-
-        width: row.width / 3
-        height: row.height
-
-        onActiveFocusChanged: if (activeFocus) tracksList.forceActiveFocus(focusReason)
-
-        // this is required to initialize attached Navigation property
-        Navigation.parentItem: row
-
-        contentItem: Column {
-            anchors.fill: parent
+            id: subtitleColumn
 
             focus: true
 
-            Accessible.role: Accessible.Pane
-            Accessible.name: tracksListContainer.title
+            title: qsTr("Subtitle")
+            tracksModel: Player.subtitleTracks
 
-            Item {
-                // keep it inside so "Column" doesn't mess with it
-               Rectangle {
-                   id: separator
+            Navigation.parentItem: root
+            Navigation.rightItem: root._stacked ? null : audioColumn
+            Navigation.downItem: root._stacked ? audioColumn : null
 
-                   x: 0
-                   y: 0
-                   width: VLCStyle.margin_xxxsmall
-
-                   height: tracksListContainer.height
-                   color: root.Theme.border
-               }
+            TrackAction {
+                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+                text: qsTr("Open file")
+                onClicked: DialogsProvider.loadSubtitlesFile()
             }
 
-            Row {
-                id: titleHeader
+            TrackAction {
+                iconTxt: VLCIcons.ic_fluent_timer_24_regular
+                text: qsTr("Synchronize")
+                onClicked: root.trackMenuController.requestSubtitlePage()
+            }
 
-                width: tracksListContainer.width
-                height: implicitHeight
+            TrackAction {
+                iconTxt: VLCIcons.search
+                text: qsTr("Search online")
+                onClicked: Player.openVLsub()
+            }
 
-                padding: VLCStyle.margin_xsmall
+            TrackAction {
+                id: multiSelect
 
-                topPadding: VLCStyle.margin_large
-                leftPadding: VLCStyle.margin_xxlarge + separator.width
+                iconTxt: VLCIcons.ic_fluent_multiselect_ltr_24_regular
+                text: qsTr("Select multiple")
 
-                focus: true
+                checkable: true
 
-                clip: true
+                Binding on checked { value: Player.subtitleTracks.multiSelect }
 
-                Widgets.SubtitleLabel {
-                    id: titleText
+                onToggled: Player.subtitleTracks.multiSelect = checked
+            }
+        }
 
-                    width: parent.width - button.width - parent.leftPadding
-                           - parent.rightPadding
+        TrackColumn {
+            id: audioColumn
 
-                    text: tracksListContainer.title
-                    color: root.Theme.fg.primary
-                }
+            title: qsTr("Audio")
+            tracksModel: Player.audioTracks
 
-                Widgets.IconTrackButton {
-                    id: button
+            Navigation.parentItem: root
+            Navigation.leftItem: root._stacked ? null : subtitleColumn
+            Navigation.rightItem: root._stacked ? null : videoColumn
+            Navigation.upItem: root._stacked ? subtitleColumn : null
+            Navigation.downItem: root._stacked ? videoColumn : null
 
-                    font.pixelSize: VLCStyle.icon_track
+            TrackAction {
+                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+                text: qsTr("Open file")
+                onClicked: DialogsProvider.loadAudioFile()
+            }
 
-                    focus: true
+            TrackAction {
+                iconTxt: VLCIcons.ic_fluent_timer_24_regular
+                text: qsTr("Synchronize")
+                onClicked: root.trackMenuController.requestAudioPage()
+            }
+        }
 
-                    description: tracksListContainer.menuText
-                    text: tracksListContainer.menuIcon
+        TrackColumn {
+            id: videoColumn
 
-                    Navigation.parentItem: tracksListContainer
-                    Navigation.downItem: tracksList
+            title: qsTr("Video Tracks")
+            tracksModel: Player.videoTracks
 
-                    onClicked: {
-                        tracksListContainer.menuAction(mapToGlobal(0, height))
-                    }
-                }
+            Navigation.parentItem: root
+            Navigation.leftItem: root._stacked ? null : audioColumn
+            Navigation.upItem: root._stacked ? audioColumn : null
+
+            TrackAction {
+                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+                text: qsTr("Open file")
+                onClicked: DialogsProvider.loadVideoFile()
+            }
+        }
+    }
+
+    component TrackAction: Widgets.CheckedDelegate {
+        width: parent?.width ?? implicitWidth
+
+        checkable: false
+
+        Accessible.role: Accessible.MenuItem
+
+        Keys.priority: Keys.AfterItem
+        Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+    }
+
+    component TrackColumn: FocusScope {
+        id: column
+
+        required property string title
+        required property var tracksModel
+
+        default property alias actions: actionsColumn.contentData
+
+        implicitWidth: columnLayout.implicitWidth
+        implicitHeight: columnLayout.implicitHeight
+
+        Layout.fillWidth: true
+        // same width for all the columns
+        Layout.preferredWidth: 1
+        Layout.alignment: Qt.AlignTop
+
+        Accessible.role: Accessible.Pane
+        Accessible.name: column.title
+
+        ColumnLayout {
+            id: columnLayout
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+
+            spacing: 0
+
+            Widgets.CaptionLabel {
+                Layout.fillWidth: true
+                Layout.preferredHeight: VLCStyle.dp(32, VLCStyle.scale)
+                Layout.leftMargin: VLCStyle.margin_xsmall
+
+                verticalAlignment: Text.AlignVCenter
+
+                text: column.title
+
+                font.weight: Font.Medium
+
+                color: root.Theme.fg.secondary
             }
 
             Widgets.ListViewExt {
                 id: tracksList
 
-                model: tracksListContainer.tracksModel
-                width: tracksListContainer.width
-                height: tracksListContainer.height - titleHeader.height
-                leftMargin: separator.width
-                focus: true
-                clip: !fadingEdge.implicitClipping && (height < contentHeight)
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(contentHeight, root._maximumListHeight)
 
-                fadingEdge.backgroundColor: root.Theme.bg.primary
+                visible: count > 0
+
+                focus: count > 0
+
+                model: column.tracksModel
+
+                spacing: VLCStyle.margin_xxsmall
+
+                interactive: contentHeight > height
+                clip: !fadingEdge.implicitClipping && interactive
+
+                fadingEdge.backgroundColor: root.Theme.bg.secondary
 
                 Accessible.role: Accessible.List
                 Accessible.name: qsTr("Track list")
 
-                Navigation.parentItem: tracksListContainer
-                Navigation.upItem: button
+                Navigation.parentItem: column
+                Navigation.downItem: actionsColumn
+
                 Keys.priority: Keys.AfterItem
                 Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
 
                 delegate: Widgets.CheckedDelegate {
                     readonly property bool isModelChecked: model.checked
-                    clip: true
 
                     focus: true
                     text: model.display
-                    width: tracksListContainer.width - VLCStyle.margin_xxxsmall
-                    height: VLCStyle.dp(40, VLCStyle.scale)
-                    opacity: hovered || activeFocus || checked ? 1 : .6
-                    font.weight: hovered
-                                 || activeFocus ? Font.DemiBold : Font.Normal
+                    width: tracksList.width
 
                     onIsModelCheckedChanged: {
                         if (model.checked !== checked)
@@ -245,39 +286,30 @@ RowLayout {
                     Navigation.parentItem: tracksList
                 }
             }
-        }
-    }
 
-    QmlSubtitleMenu {
-        id: menuSubtitle
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: VLCStyle.margin_xsmall
+                Layout.bottomMargin: VLCStyle.margin_xsmall
 
-        player: Player
-        ctx: MainCtx
+                implicitHeight: VLCStyle.border
 
-        onTriggered: {
-            if (action === QmlSubtitleMenu.Open) {
-                DialogsProvider.loadSubtitlesFile()
+                visible: tracksList.visible
+
+                color: root.Theme.border
             }
-            else if (action === QmlSubtitleMenu.Synchronize) {
-                trackMenuController.requestSubtitlePage()
-            }
-            else if (action === QmlSubtitleMenu.Download) {
-                Player.openVLsub()
-            }
-        }
-    }
 
-    QmlAudioMenu {
-        id: menuAudio
+            Widgets.NavigableCol {
+                id: actionsColumn
 
-        ctx: MainCtx
+                Layout.fillWidth: true
 
-        onTriggered: {
-            if (action === QmlSubtitleMenu.Open) {
-                DialogsProvider.loadAudioFile()
-            }
-            else if (action === QmlSubtitleMenu.Synchronize) {
-                trackMenuController.requestAudioPage()
+                focus: !tracksList.focus
+
+                spacing: VLCStyle.margin_xxsmall
+
+                Navigation.parentItem: column
+                Navigation.upItem: tracksList.visible ? tracksList : null
             }
         }
     }

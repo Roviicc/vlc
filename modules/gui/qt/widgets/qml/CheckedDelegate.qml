@@ -18,6 +18,7 @@
  *****************************************************************************/
 import QtQuick
 import QtQuick.Templates as T
+import QtQuick.Layouts
 
 import VLC.Widgets as Widgets
 import VLC.Style
@@ -25,9 +26,16 @@ import VLC.Style
 T.ItemDelegate {
     id: control
 
+    // Shown instead of the check mark
+    property string iconTxt: ""
+
     // Settings
 
-    leftPadding: VLCStyle.margin_xlarge
+    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
+                            implicitContentWidth + leftPadding + rightPadding)
+    implicitHeight: VLCStyle.dp(36, VLCStyle.scale)
+
+    leftPadding: VLCStyle.margin_xsmall
     rightPadding: VLCStyle.margin_xsmall
 
     checkable: true
@@ -45,43 +53,43 @@ T.ItemDelegate {
 
     background: Widgets.AnimatedBackground {
         enabled: control.Theme.initialized
-        color: control.checked ? control.Theme.bg.highlight : control.Theme.bg.primary
-        border.color: visualFocus ? control.Theme.visualFocus : Qt.alpha(control.Theme.visualFocus, 0.0)
+
+        radius: VLCStyle.button_radius
+
+        color: (control.checked || control.hovered || control.down) ? control.Theme.bg.highlight
+                                                                    : Qt.alpha(control.Theme.bg.highlight, 0.0)
+        border.color: control.visualFocus ? control.Theme.visualFocus : Qt.alpha(control.Theme.visualFocus, 0.0)
     }
 
-    contentItem: Item { // don't use a row, it will move text when control is unchecked
+    contentItem: RowLayout {
+        spacing: VLCStyle.margin_xsmall
+
         Widgets.IconLabel {
-            id: checkIcon
+            // don't hide it, it would move the text when the control is unchecked
+            opacity: (control.checked || control.iconTxt) ? 1.0 : 0.0
 
-            height: parent.height
+            Layout.preferredWidth: VLCStyle.icon_toolbar
 
-            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
 
-            visible: control.checked
+            text: control.checked ? VLCIcons.check : (control.iconTxt || VLCIcons.check)
 
-            text: VLCIcons.check
+            color: control.checked ? control.Theme.accent : control.Theme.fg.primary
 
-            color: control.Theme.fg.primary
-
-            font.pixelSize: VLCStyle.icon_track
+            font.pixelSize: VLCStyle.icon_toolbar
         }
 
         Widgets.MenuLabel {
-            id: text
-
-            anchors.left: checkIcon.right
-
-            height: parent.height
-            width: parent.width - checkIcon.width
-
-            leftPadding: VLCStyle.margin_normal
+            Layout.fillWidth: true
 
             verticalAlignment: Text.AlignVCenter
 
             text: control.text
-            font: control.font
 
-            color: control.Theme.fg.primary
+            font.pixelSize: control.font.pixelSize
+            font.weight: Font.Normal
+
+            color: control.checked ? control.Theme.accent : control.Theme.fg.primary
         }
     }
 }

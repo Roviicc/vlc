@@ -37,7 +37,7 @@ T.Control {
     Accessible.name: qsTr("DVD navigation")
     AccessibleCompat.id: "navigationBox"
 
-    padding: VLCStyle.focus_border
+    padding: compact ? VLCStyle.margin_xsmall : VLCStyle.margin_normal
 
     property real dragXMin: 0
     property real dragXMax: 0
@@ -46,13 +46,16 @@ T.Control {
 
     property bool show: false
 
+    // Without the title and the menu button, for the small windows
+    property bool compact: false
+
     Drag.active: mouseArea.drag.active
 
     function toggleVisibility() {
         show = !show
     }
 
-    Theme.colorSet: Theme.ButtonStandard
+    Theme.colorSet: Theme.Window
 
     Connections {
         target: MainCtx
@@ -61,109 +64,154 @@ T.Control {
         }
     }
 
-    contentItem: GridLayout {
-        columns: 3
-        rows: 2
-        columnSpacing: VLCStyle.margin_xxsmall
-        rowSpacing: VLCStyle.margin_xxsmall
+    component NavigationButton: Widgets.IconToolButton {
+        implicitWidth: VLCStyle.bannerButton_width
+        implicitHeight: VLCStyle.bannerButton_height
 
-        Widgets.ActionButtonOverlay {
-            id: closeButton
-            color: navigationBox.Theme.fg.secondary
-            Layout.alignment: Qt.AlignRight | Qt.AlignTop
-            Layout.column: 2
-            Layout.row: 0
-            iconTxt: VLCIcons.window_close
-            iconSize: VLCStyle.icon_normal
+        Layout.alignment: Qt.AlignCenter
+    }
 
-            Accessible.name: qsTr("Close navigation")
-            AccessibleCompat.id: "navCloseButton"
+    contentItem: ColumnLayout {
+        spacing: VLCStyle.margin_small
 
-            onClicked: {
-                navigationBox.toggleVisibility()
+        RowLayout {
+            spacing: VLCStyle.margin_xsmall
+
+            visible: !navigationBox.compact
+
+            Layout.fillWidth: true
+
+            Widgets.ListLabel {
+                Layout.fillWidth: true
+
+                text: qsTr("DVD navigation")
+                color: navigationBox.Theme.fg.primary
+
+                Accessible.ignored: true
+            }
+
+            NavigationButton {
+                id: closeButton
+
+                text: VLCIcons.close
+                description: qsTr("Close navigation")
+
+                AccessibleCompat.id: "navCloseButton"
+
+                onClicked: navigationBox.toggleVisibility()
             }
         }
 
-        Widgets.ActionButtonOverlay {
-            id: upButton
-            color: navigationBox.Theme.fg.secondary
-            Layout.column: 1
-            Layout.row: 0
-            iconTxt: VLCIcons.ic_fluent_chevron_up_24
-            iconSize: VLCStyle.icon_large
+        GridLayout {
+            columns: 3
+            rows: 3
+            columnSpacing: VLCStyle.margin_xsmall
+            rowSpacing: VLCStyle.margin_xsmall
 
-            Accessible.name: qsTr("Navigate up")
-            AccessibleCompat.id: "navUpButton"
+            Layout.alignment: Qt.AlignHCenter
 
-            onClicked: Player.navigateUp()
+            NavigationButton {
+                visible: navigationBox.compact
+
+                Layout.column: 2
+                Layout.row: 0
+
+                text: VLCIcons.close
+                description: qsTr("Close navigation")
+
+                onClicked: navigationBox.toggleVisibility()
+            }
+
+            NavigationButton {
+                id: upButton
+
+                Layout.column: 1
+                Layout.row: 0
+
+                text: VLCIcons.ic_fluent_chevron_up_24
+                description: qsTr("Navigate up")
+
+                AccessibleCompat.id: "navUpButton"
+
+                onClicked: Player.navigateUp()
+            }
+
+            NavigationButton {
+                id: leftButton
+
+                Layout.column: 0
+                Layout.row: 1
+
+                text: VLCIcons.ic_fluent_chevron_left_24
+                description: qsTr("Navigate left")
+
+                AccessibleCompat.id: "navLeftButton"
+
+                onClicked: Player.navigateLeft()
+            }
+
+            Widgets.ActionButtonPrimary {
+                id: selectButton
+
+                Layout.column: 1
+                Layout.row: 1
+
+                text: qsTr("Select")
+
+                AccessibleCompat.id: "navOkButton"
+
+                onClicked: Player.navigateActivate()
+            }
+
+            NavigationButton {
+                id: rightButton
+
+                Layout.column: 2
+                Layout.row: 1
+
+                text: VLCIcons.ic_fluent_chevron_right_24
+                description: qsTr("Navigate right")
+
+                AccessibleCompat.id: "navRightButton"
+
+                onClicked: Player.navigateRight()
+            }
+
+            NavigationButton {
+                id: downButton
+
+                Layout.column: 1
+                Layout.row: 2
+
+                text: VLCIcons.ic_fluent_chevron_down_24
+                description: qsTr("Navigate down")
+
+                AccessibleCompat.id: "navDownButton"
+
+                onClicked: Player.navigateDown()
+            }
         }
 
-        Widgets.ActionButtonOverlay {
-            id: leftButton
-            color: navigationBox.Theme.fg.secondary
-            Layout.column: 0
-            Layout.row: 1
-            iconTxt: VLCIcons.ic_fluent_chevron_left_24
-            iconSize: VLCStyle.icon_large
+        Widgets.ButtonExt {
+            id: menuButton
 
-            Accessible.name: qsTr("Navigate left")
-            AccessibleCompat.id: "navLeftButton"
+            Layout.fillWidth: true
 
-            onClicked: Player.navigateLeft()
-        }
+            visible: !navigationBox.compact
 
-        Widgets.ActionButtonOverlay {
-            id: selectButton
-            color: navigationBox.Theme.fg.secondary
-            Layout.column: 1
-            Layout.row: 1
-            iconTxt: VLCIcons.ok
-            font.pixelSize: VLCStyle.fontSize_large
-            iconSize: VLCStyle.icon_normal
+            enabled: Player.hasMenu
 
-            Accessible.name: qsTr("Select")
-            AccessibleCompat.id: "navOkButton"
+            iconTxt: VLCIcons.dvd_menu
+            text: qsTr("Menu")
 
-            onClicked: Player.navigateActivate()
-        }
+            AccessibleCompat.id: "navMenuButton"
 
-        Widgets.ActionButtonOverlay {
-            id: rightButton
-            color: navigationBox.Theme.fg.secondary
-            Layout.column: 2
-            Layout.row: 1
-            iconTxt: VLCIcons.ic_fluent_chevron_right_24
-            iconSize: VLCStyle.icon_large
-
-            Accessible.name: qsTr("Navigate right")
-            AccessibleCompat.id: "navRightButton"
-
-            onClicked: Player.navigateRight()
-        }
-
-        Widgets.ActionButtonOverlay {
-            id: downButton
-            color: navigationBox.Theme.fg.secondary
-            Layout.column: 1
-            Layout.row: 2
-            iconTxt: VLCIcons.ic_fluent_chevron_down_24
-            iconSize: VLCStyle.icon_large
-
-            Accessible.name: qsTr("Navigate down")
-            AccessibleCompat.id: "navDownButton"
-
-            onClicked: Player.navigateDown()
+            onClicked: Player.sectionMenu()
         }
     }
 
-    background: Rectangle {
+    background: Widgets.PopupCard {
         id: navBoxBackgound
-        color: "black"
-        opacity: 0.4
-        radius: VLCStyle.navBoxButton_radius
-        border.color: navigationBox.Theme.bg.secondary
-        border.width: VLCStyle.border
-        border.pixelAligned: (radius < Number.EPSILON)
 
         MouseArea {
             id: mouseArea
