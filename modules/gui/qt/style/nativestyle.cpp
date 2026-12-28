@@ -19,10 +19,12 @@
 #include "designtokens.hpp"
 #include "util/colorizedsvgicon.hpp"
 
+#include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QLabel>
 #include <QDialogButtonBox>
+#include <QGroupBox>
 #include <QHeaderView>
 #include <QMenu>
 #include <QPainterPath>
@@ -592,6 +594,17 @@ int NativeStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWi
     default:
         return QProxyStyle::styleHint(hint, option, widget, returnData);
     }
+}
+
+void NativeStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
+                                const QWidget* widget) const
+{
+    // the style sheet gives them a border when they have the focus
+    if (element == PE_FrameFocusRect
+        && (qobject_cast<const QAbstractButton*>(widget) || qobject_cast<const QGroupBox*>(widget)
+            || qobject_cast<const QTabBar*>(widget)))
+        return;
+    QProxyStyle::drawPrimitive(element, option, painter, widget);
 }
 
 QIcon NativeStyle::standardIcon(StandardPixmap standardIcon, const QStyleOption* option,

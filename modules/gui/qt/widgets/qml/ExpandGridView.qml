@@ -292,6 +292,9 @@ FocusScope {
 
         if ( KeyHelper.matchOk(event) ) {
             event.accepted = true
+            // the item may have the focus without being selected, when the user came with Tab
+            if (currentIndex !== -1 && selectionModel && !selectionModel.hasSelection)
+                selectionModel.updateSelection(Qt.NoModifier, currentIndex, currentIndex)
             actionAtIndex(currentIndex)
         }
         _releaseActionButtonPressed = false

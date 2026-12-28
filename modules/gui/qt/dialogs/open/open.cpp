@@ -161,6 +161,8 @@ OpenDialog::OpenDialog(qt_intf_t *_p_intf, QWindow* parent )
     ui.startTimeTimeEdit->setCurrentSection( QDateTimeEdit::SecondSection );
     ui.stopTimeTimeEdit->setCurrentSection( QDateTimeEdit::SecondSection );
 
+    QVLCTools::setTabOrderAfter( this, ui.Tab );
+
     setMinimumSize( sizeHint() );
     setMaximumWidth( 900 );
     resize( getSettings()->value( "OpenDialog/size", QSize( 500, 400 ) ).toSize() );

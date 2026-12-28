@@ -73,6 +73,9 @@ T.Control {
 
     property int _modifiersOnLastPress: Qt.NoModifier
 
+    // When the play button was clicked, a double click must not play the item twice
+    property real playTime: 0
+
     readonly property int _defaultContextMenuRequestID: index
 
     property int _contextMenuRequestID: -1
@@ -179,7 +182,7 @@ T.Control {
         }
 
         onDoubleTapped: (point, button) => {
-            if (button === Qt.LeftButton)
+            if (button === Qt.LeftButton && (Date.now() - delegate.playTime) > Application.styleHints.mouseDoubleClickInterval)
                 delegate.itemDoubleClicked(delegate.index, delegate.rowModel)
         }
 
@@ -201,7 +204,7 @@ T.Control {
         }
 
         onDoubleTapped: (eventPoint, button) => {
-            MainCtx.requestShowPlayerView()
+            MainCtx.playerView = true
         }
 
         onContextMenuRequested: (index, globalPoint) => {

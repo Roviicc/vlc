@@ -141,6 +141,7 @@ Item {
 
                     radius: root.titleCover_radius
 
+                    delegate: titleDel.delegate
                     isCurrent: titleDel.delegate?.isCurrent ?? false
                     showPlay: titleDel.currentlyFocused || titleDel.containsMouse
 

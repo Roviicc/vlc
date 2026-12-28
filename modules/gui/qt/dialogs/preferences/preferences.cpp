@@ -499,6 +499,7 @@ void PrefsDialog::showPage()
 
     m_title->setText( title );
     stack->setCurrentWidget( page );
+    QVLCTools::setTabOrderAfter( this, page, m_footer );
 
     const int width = ( m_view == EXPERT ) ? QWIDGETSIZE_MAX : int( SettingsPage::COLUMN_WIDTH );
     m_header->setMaximumWidth( width );
@@ -568,6 +569,7 @@ void PrefsDialog::search()
     m_header->setMaximumWidth( SettingsPage::COLUMN_WIDTH );
     m_footer->setMaximumWidth( SettingsPage::COLUMN_WIDTH );
     stack->setCurrentWidget( m_results );
+    QVLCTools::setTabOrderAfter( this, m_results, m_footer );
     updateHeader();
 }
 

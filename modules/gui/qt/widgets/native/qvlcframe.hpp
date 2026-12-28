@@ -43,6 +43,15 @@ class QVLCTools
        */
        static void saveWidgetPosition( QSettings *settings, QWidget *widget);
 
+       /**
+        * With the keyboard, go to the buttons after the content. The order is the
+        * one of the creation, but the pages are often created after the buttons.
+        * @param content what comes first
+        * @param footer what comes after it, everything else in the window if null
+        */
+       static void setTabOrderAfter( QWidget *window, const QWidget *content,
+                                     const QWidget *footer = nullptr );
+
        static void saveWidgetPosition( qt_intf_t *p_intf,
                                        const QString& configName,
                                        QWidget *widget);

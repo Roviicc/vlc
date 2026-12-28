@@ -359,7 +359,7 @@ T.Control {
         }
 
         onDoubleTapped: (eventPoint, button) => {
-            MainCtx.requestShowPlayerView()
+            MainCtx.playerView = true
         }
 
         onContextMenuRequested: (index, globalPoint) => {

@@ -117,6 +117,7 @@ Widgets.TableRowDelegate {
 
                 radius: cover.radius
 
+                delegate: root.delegate
                 isCurrent: root.delegate?.isCurrent ?? false
                 showPlay: root._showPlayCover
 

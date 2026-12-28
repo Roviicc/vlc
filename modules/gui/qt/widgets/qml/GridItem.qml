@@ -42,6 +42,13 @@ T.ItemDelegate {
 
     property int _modifiersOnLastPress: Qt.NoModifier
 
+    // When the play button was clicked, a double click must not play the item twice
+    property real _playTime: 0
+
+    function _justPlayed() {
+        return (Date.now() - _playTime) <= Application.styleHints.mouseDoubleClickInterval
+    }
+
     // if true, texts are horizontally centered, provided it can fit in pictureWidth
     property bool textAlignHCenter: false
 
@@ -205,7 +212,7 @@ T.ItemDelegate {
         }
 
         onDoubleTapped: (eventPoint, button) => {
-            if (button === Qt.LeftButton)
+            if (button === Qt.LeftButton && !root._justPlayed())
                 root.itemDoubleClicked(point.modifiers)
         }
 
@@ -274,6 +281,10 @@ T.ItemDelegate {
             pictureHeight: root.pictureHeight
 
             onPlayIconClicked: (point) => {
+                if (root._justPlayed())
+                    return
+                root._playTime = Date.now()
+
                 // emulate a mouse click before delivering the play signal as to select the item
                 // this helps in updating the selection and restore of initial index in the parent views
                 root.itemClicked(point.modifiers, true)

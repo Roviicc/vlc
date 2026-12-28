@@ -89,12 +89,18 @@ MainViewLoader {
 
     function _onItemDoubleClicked(model) {
         MediaLib.addAndPlay(model.id)
-        History.push(["player"])
+        if (model.isVideo)
+            MainCtx.playerView = true
     }
 
     function _onActionAtIndex() {
-        model.addAndPlay(selectionModel.selectedIndexes)
-        History.push(["player"])
+        const indexes = selectionModel.selectedIndexes
+        if (indexes.length === 0)
+            return
+
+        model.addAndPlay(indexes)
+        if (model.getDataAt(indexes[0])?.isVideo)
+            MainCtx.playerView = true
     }
 
 
@@ -175,7 +181,7 @@ MainViewLoader {
                     if (model.id !== undefined) {
                         MediaLib.addAndPlay(model.id)
                         if (model.isVideo)
-                            MainCtx.requestShowPlayerView()
+                            MainCtx.playerView = true
                     }
                 }
 

@@ -30,6 +30,7 @@
 
 #include <vlc_config_cat.h>
 
+#include <QApplication>
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
 #include <QBoxLayout>
@@ -715,6 +716,13 @@ SettingsPage::SettingsPage( QWidget *parent )
         const int extent = max > 0 ? scrollBar->sizeHint().width() : 0;
         QMargins margins( SIDE_MARGIN, 8, SIDE_MARGIN - extent, 24 );
         contentLayout->setContentsMargins( margins );
+    } );
+
+    // the scroll area only does it when the focus was already in the page
+    connect( qApp, &QApplication::focusChanged, this, [this]( QWidget *old, QWidget *now )
+    {
+        if( now && now != old && m_scrollArea->widget()->isAncestorOf( now ) )
+            m_scrollArea->ensureWidgetVisible( now, 0, SIDE_MARGIN );
     } );
 }
 
