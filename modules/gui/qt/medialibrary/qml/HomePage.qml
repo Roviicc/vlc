@@ -192,8 +192,12 @@ Widgets.PageExt {
             }
 
             iconTxt: VLCIcons.video
-            text: qsTr("No media found")
-            hint: qsTr("Add a folder and its videos and music show up here.")
+            // the folders are still being read, it's too early to say that there is nothing
+            readonly property bool scanning: MediaLib.idle === false
+
+            text: scanning ? qsTr("Indexing Medias (%1%)").arg(MediaLib.parsingProgress)
+                           : qsTr("No media found")
+            hint: scanning ? "" : qsTr("Add a folder and its videos and music show up here.")
 
             Navigation.parentItem: root
             Navigation.upItem: root.header

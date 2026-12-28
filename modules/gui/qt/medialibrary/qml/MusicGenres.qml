@@ -184,7 +184,8 @@ MainViewLoader {
 
                         Widgets.CaptionLabel {
                             width: overlay.width
-                            text: qsTr("%1 Track", "%1 Tracks", model.nb_tracks).arg(model.nb_tracks)
+                            // the count is not known while the genre is loading
+                            text: (model.nb_tracks === undefined) ? "" : qsTr("%1 Track", "%1 Tracks", model.nb_tracks).arg(model.nb_tracks)
                             opacity: .7
                             color: "white"
                             horizontalAlignment: Text.AlignHCenter

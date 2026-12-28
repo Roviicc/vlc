@@ -41,6 +41,10 @@ Widgets.EmptyState {
     // the page is not empty, it is only filtered
     readonly property bool filtered: !!(listModel?.searchPattern)
 
+    // the folders are still being read, it's too early to say that there is nothing
+    readonly property bool scanning: canAddFolder && MainCtx.mediaLibraryAvailable
+                                     && MainCtx.mediaLibrary.idle === false
+
     readonly property var _lines: emptyText.split("\n")
 
     function clearFilter() {
@@ -58,8 +62,10 @@ Widgets.EmptyState {
     }
 
     iconTxt: filtered ? VLCIcons.search : emptyIcon
-    text: filtered ? qsTr("No results") : _lines[0]
-    hint: filtered ? "" : _lines.slice(1).join(" ")
+    text: filtered ? qsTr("No results")
+                   : scanning ? qsTr("Indexing Medias (%1%)").arg(MainCtx.mediaLibrary.parsingProgress)
+                              : _lines[0]
+    hint: (filtered || scanning) ? "" : _lines.slice(1).join(" ")
 
     enabled: visible
 

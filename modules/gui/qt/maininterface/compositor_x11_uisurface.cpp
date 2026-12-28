@@ -385,6 +385,7 @@ bool CompositorX11UISurface::eventFilter(QObject*, QEvent *event)
         QEnterEvent *enterEvent = static_cast<QEnterEvent *>(event);
         QEnterEvent mappedEvent(enterEvent->position(), enterEvent->scenePosition(),
                                 enterEvent->globalPosition());
+        mappedEvent.setTimestamp(enterEvent->timestamp());
         bool ret = QCoreApplication::sendEvent(m_uiWindow, &mappedEvent);
         event->setAccepted(mappedEvent.isAccepted());
         return ret;
@@ -425,6 +426,8 @@ bool CompositorX11UISurface::eventFilter(QObject*, QEvent *event)
                                 mouseEvent->position(), mouseEvent->globalPosition(),
                                 mouseEvent->button(), mouseEvent->buttons(),
                                 mouseEvent->modifiers(), mouseEvent->source());
+        // without the time, two slow clicks look like a double click
+        mappedEvent.setTimestamp(mouseEvent->timestamp());
         QCoreApplication::sendEvent(m_uiWindow, &mappedEvent);
         return true;
     }

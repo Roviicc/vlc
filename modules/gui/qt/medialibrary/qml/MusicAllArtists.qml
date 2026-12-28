@@ -143,7 +143,8 @@ MainViewLoader {
                 fallbackImage: VLCStyle.noArtArtistSmall
 
                 title: model.name || qsTr("Unknown artist")
-                subtitle: qsTr("%1 song", "%1 songs", model.nb_tracks).arg(model.nb_tracks)
+                // the count is not known while the artist is loading
+                subtitle: (model.nb_tracks === undefined) ? "" : qsTr("%1 song", "%1 songs", model.nb_tracks).arg(model.nb_tracks)
                 titleTopMargin: artistGrid.titleTopMargin
                 textAlignHCenter: true
                 dragItem: artistsDragItem
