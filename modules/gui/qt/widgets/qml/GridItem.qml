@@ -412,5 +412,11 @@ T.ItemDelegate {
                 id: subtitleTxtMouseHandler
             }
         }
+
+        // takes the height that is left when there is no subtitle, so that the title
+        // stays close to the picture
+        Item {
+            Layout.fillHeight: true
+        }
     }
 }
