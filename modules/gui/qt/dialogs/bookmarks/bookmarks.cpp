@@ -78,6 +78,13 @@ BookmarksDialog::BookmarksDialog( qt_intf_t *_p_intf ):QVLCFrame( _p_intf )
     bookmarksList->setEditTriggers( QAbstractItemView::SelectedClicked |
                                     QAbstractItemView::DoubleClicked );
 
+    // the default names are longer than the default width of a column
+    const int charWidth = bookmarksList->fontMetrics().averageCharWidth();
+    bookmarksList->setColumnWidth( 0, charWidth * 24 );
+    bookmarksList->setColumnWidth( 1, charWidth * 11 );
+    // the last column takes the rest of the width
+    bookmarksList->setColumnWidth( 2, charWidth * 11 );
+
     bookmarksList->resize( sizeHint() );
 
     emptyLabel = new QLabel( qtr( "No bookmarks yet" ) );
@@ -130,7 +137,7 @@ void BookmarksDialog::add()
 
 void BookmarksDialog::del()
 {
-    m_model->remove( bookmarksList->selectionModel()->selectedIndexes() );
+    m_model->remove( bookmarksList->selectionModel()->selectedRows() );
 }
 
 void BookmarksDialog::clear()

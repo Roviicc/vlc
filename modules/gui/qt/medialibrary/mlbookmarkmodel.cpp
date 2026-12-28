@@ -249,13 +249,39 @@ void MLBookmarkModel::add()
         currentTime = vlc_player_GetTime( m_player );
     }
 
-    if (m_currentMediaId == 0)
+    if (!m_mediaLib)
         return;
 
-    m_mediaLib->runOnMLThread(this,
-    //ML thread
-    [mediaId = m_currentMediaId, currentTime, count = rowCount()](vlc_medialibrary_t* ml)
+    QString mediaUri;
+    uint64_t revision;
     {
+        vlc::threads::mutex_locker lock{ m_mutex };
+        if (!m_currentItem)
+            return;
+        mediaUri = m_currentItem->psz_uri;
+        revision = m_revision;
+    }
+
+    struct Ctx{
+        uint64_t mediaId = 0;
+    };
+    m_mediaLib->runOnMLThread<Ctx>(this,
+    //ML thread
+    [mediaId = m_currentMediaId, mediaUri, currentTime](vlc_medialibrary_t* ml, Ctx& ctx) mutable
+    {
+        if (mediaId == 0)
+        {
+            // the file is not in the folders of the media library, only its
+            // bookmarks are kept
+            ml_unique_ptr<vlc_ml_media_t> media { vlc_ml_get_media_by_mrl(ml, qtu(mediaUri)) };
+            if (!media)
+                media.reset( vlc_ml_new_external_media(ml, qtu(mediaUri)) );
+            if (!media)
+                return;
+            mediaId = media->i_id;
+        }
+        ctx.mediaId = mediaId;
+
         int64_t time = MS_FROM_VLC_TICK(currentTime);
 
         vlc_ml_media_add_bookmark(ml, mediaId, time);
@@ -270,7 +296,14 @@ void MLBookmarkModel::add()
         }
     },
     //UI thread
-    [this](){
+    [this, revision](quint64, Ctx& ctx){
+        {
+            vlc::threads::mutex_locker lock{ m_mutex };
+            //did we start playing a new media in between
+            if (m_revision != revision)
+                return;
+        }
+        m_currentMediaId = ctx.mediaId;
         refresh( MLBOOKMARKMODEL_REFRESH );
     });
 }

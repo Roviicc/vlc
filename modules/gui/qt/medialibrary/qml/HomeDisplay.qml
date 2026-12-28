@@ -121,6 +121,9 @@ Widgets.PageLoader {
 
             title: qsTr("Favorites")
 
+            // newest first, as on the home page
+            defaultSortOrder: Qt.DescendingOrder
+
             contentItem: MediaView {
                 focus: true
 
@@ -150,6 +153,9 @@ Widgets.PageLoader {
             id: newVideoPage
 
             title: qsTr("New Videos")
+
+            // newest first, as on the home page
+            defaultSortOrder: Qt.DescendingOrder
 
             contentItem: VideoAll {
                 id: newVideo
@@ -186,6 +192,9 @@ Widgets.PageLoader {
             id: newMusicPage
 
             title: qsTr("New Music")
+
+            // newest first, as on the home page
+            defaultSortOrder: Qt.DescendingOrder
 
             contentItem: MediaView {
                 focus: true

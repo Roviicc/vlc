@@ -39,6 +39,7 @@ T.Page {
 
     // the order of the page until the user picks one
     property string defaultSortCriteria: ""
+    property int defaultSortOrder: Qt.AscendingOrder
 
     //button displayed at the end of the header
     property Component headerAction: null
@@ -87,6 +88,7 @@ T.Page {
                 // the user has never sorted this page, the order that was saved is
                 // the default one of a previous version
                 _sortCtx.criteria = root.defaultSortCriteria
+                _sortCtx.order = root.defaultSortOrder
                 return
             }
 
