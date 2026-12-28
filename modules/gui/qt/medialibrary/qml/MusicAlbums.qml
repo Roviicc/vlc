@@ -260,7 +260,7 @@ MainViewLoader {
 
         Widgets.EmptyPage {
             listModel: root.model
-            emptyIcon: VLCIcons.ic_fluent_library_24_regular
+            emptyIcon: VLCIcons.album
 
             emptyText: qsTr("No albums found\nPlease try adding sources")
             Navigation.parentItem: root

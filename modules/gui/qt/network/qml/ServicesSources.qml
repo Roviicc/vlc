@@ -133,7 +133,7 @@ Widgets.PageExt {
             // the button of the page adds a service
             canAddFolder: false
 
-            emptyIcon: VLCIcons.ic_fluent_live_24_regular
+            emptyIcon: VLCIcons.service
             emptyText: qsTr("No services yet")
 
             Navigation.parentItem: root

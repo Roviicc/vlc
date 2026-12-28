@@ -128,7 +128,7 @@ T.Control {
                 Layout.column: 1
                 Layout.row: 0
 
-                text: VLCIcons.ic_fluent_chevron_up_24
+                text: VLCIcons.expand_inverted
                 description: qsTr("Navigate up")
 
                 AccessibleCompat.id: "navUpButton"
@@ -142,7 +142,7 @@ T.Control {
                 Layout.column: 0
                 Layout.row: 1
 
-                text: VLCIcons.ic_fluent_chevron_left_24
+                text: VLCIcons.chevron_left
                 description: qsTr("Navigate left")
 
                 AccessibleCompat.id: "navLeftButton"
@@ -169,7 +169,7 @@ T.Control {
                 Layout.column: 2
                 Layout.row: 1
 
-                text: VLCIcons.ic_fluent_chevron_right_24
+                text: VLCIcons.chevron_right
                 description: qsTr("Navigate right")
 
                 AccessibleCompat.id: "navRightButton"
@@ -183,7 +183,7 @@ T.Control {
                 Layout.column: 1
                 Layout.row: 2
 
-                text: VLCIcons.ic_fluent_chevron_down_24
+                text: VLCIcons.expand
                 description: qsTr("Navigate down")
 
                 AccessibleCompat.id: "navDownButton"

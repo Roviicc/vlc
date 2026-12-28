@@ -366,7 +366,7 @@ T.Control {
             // the favorites always show it
             opacity: (actions.shown || favorite) ? 1.0 : 0.0
 
-            text: favorite ? VLCIcons.ic_fluent_heart_24_filled : VLCIcons.ic_fluent_heart_24_regular
+            text: favorite ? VLCIcons.heart_filled : VLCIcons.heart
             color: favorite ? Theme.accent : Theme.fg.primary
 
             description: favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")

@@ -70,7 +70,7 @@ Widgets.TableViewExt {
             Widgets.IconLabel {
                 anchors.centerIn: parent
 
-                text: VLCIcons.ic_fluent_link_24_regular
+                text: VLCIcons.link
                 font.pixelSize: VLCStyle.icon_toolbar
                 color: urlRow.Theme.fg.secondary
             }

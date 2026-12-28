@@ -547,7 +547,7 @@ FocusScope {
 
                                     Widgets.ButtonExt {
                                         text: qsTr("Lyrics")
-                                        iconTxt: VLCIcons.ic_fluent_text_quote_24_regular
+                                        iconTxt: VLCIcons.lyrics
                                         visible: Player.hasLyrics
 
                                         checked: MainCtx.lyricsMode

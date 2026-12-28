@@ -236,7 +236,7 @@ FocusScope {
                         // Animating font properties with native rendering is probably not a good idea:
                         font.pixelSize: 0.6 * (contentItem.renderType === Text.QtRendering ? textField.height
                                                                                            : textField.implicitHeight)
-                        text: VLCIcons.ic_fluent_text_change_case_24_regular
+                        text: VLCIcons.match_case
 
                         description: qsTr("Case sensitive")
 

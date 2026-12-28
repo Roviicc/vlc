@@ -157,7 +157,7 @@ WindowDialog {
 
                 Widgets.IconToolButton {
                     description: qsTr("Clone the selected profile")
-                    text: VLCIcons.ic_fluent_document_copy_24_regular
+                    text: VLCIcons.copy
 
                     onClicked: {
                         root.newProfile(MainCtx.controlbarProfileModel.cloneSelectedProfile)

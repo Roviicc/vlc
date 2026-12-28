@@ -92,7 +92,7 @@ Dialog {
 
             visible: control.warning
 
-            text: VLCIcons.ic_fluent_warning_24_regular
+            text: VLCIcons.warning
 
             color: control.Theme.fg.neutral
 

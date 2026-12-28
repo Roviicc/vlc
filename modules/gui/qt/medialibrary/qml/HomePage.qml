@@ -178,7 +178,7 @@ Widgets.PageExt {
                     root.setCurrentItemFocus(root._focusReason)
             }
 
-            iconTxt: VLCIcons.ic_fluent_video_24_regular
+            iconTxt: VLCIcons.video
             text: qsTr("No media found")
             hint: qsTr("Add a folder and its videos and music show up here.")
 

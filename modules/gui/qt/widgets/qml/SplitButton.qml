@@ -158,7 +158,7 @@ ButtonExt {
             }
 
             contentItem: Widgets.IconLabel {
-                text: VLCIcons.chevron_down
+                text: VLCIcons.expand
                 font.pixelSize: VLCStyle.icon_small
                 color: root.color
                 horizontalAlignment: Text.AlignHCenter

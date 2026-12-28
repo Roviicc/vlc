@@ -312,7 +312,7 @@ Widgets.PageExt {
 
     Widgets.EmptyPage {
         listModel: artistModel
-        emptyIcon: VLCIcons.ic_fluent_mic_24_regular
+        emptyIcon: VLCIcons.artist
 
         parent: root // Can't parent to layout content item due to anchoring
         anchors.verticalCenterOffset: parent.header?.height ?? 0

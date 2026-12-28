@@ -123,7 +123,7 @@ T.SpinBox {
         Theme.focused: false
 
         Widgets.IconLabel {
-            text: VLCIcons.chevron_up
+            text: VLCIcons.expand_inverted
             font.pixelSize: control.font.pixelSize * 2
             color: upIndicator.Theme.fg.primary
             font.bold: true
@@ -155,7 +155,7 @@ T.SpinBox {
         Theme.focused: false
 
         Widgets.IconLabel {
-            text: VLCIcons.chevron_down
+            text: VLCIcons.expand
             font.pixelSize: control.font.pixelSize * 2
             color: downIndicator.Theme.fg.primary
             font.bold: true

@@ -309,7 +309,7 @@ MainViewLoader {
 
         Widgets.EmptyPage {
             listModel: root.model
-            emptyIcon: VLCIcons.ic_fluent_library_24_regular
+            emptyIcon: VLCIcons.album
 
             focus: true
 

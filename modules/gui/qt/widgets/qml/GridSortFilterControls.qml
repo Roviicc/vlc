@@ -25,7 +25,7 @@ NavigableRow {
         buttonWidth: VLCStyle.bannerButton_width
 
         // it filters the page, the sidebar searches everywhere
-        toggleButton.text: VLCIcons.ic_fluent_filter_24_regular
+        toggleButton.text: VLCIcons.filter
 
         Binding {
             target: root.search

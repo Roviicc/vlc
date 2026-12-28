@@ -129,7 +129,7 @@ T.Pane {
                 IconLabel {
                     anchors.verticalCenter: parent.verticalCenter
 
-                    text: VLCIcons.ic_fluent_chevron_right_24_regular
+                    text: VLCIcons.chevron_right
                     font.pixelSize: VLCStyle.fontSize_large
                     color: root.Theme.accent
                 }

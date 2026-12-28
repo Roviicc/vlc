@@ -65,7 +65,7 @@ public:
         : QStyledItemDelegate(view)
         , m_covers(covers)
         , m_view(view)
-        , m_icon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_playlist.svg", view)) {}
+        , m_icon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/playlist.svg", view)) {}
 
     QSize sizeHint(const QStyleOptionViewItem &, const QModelIndex &) const override
     {

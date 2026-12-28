@@ -384,7 +384,7 @@ DiscOpenPanel::DiscOpenPanel( QWidget *_parent, qt_intf_t *_p_intf ) :
     checkTimer.setInterval( 2000 );
     connect( &checkTimer, &QTimer::timeout, this, &DiscOpenPanel::checkDisc );
 
-    ui.ejectButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_arrow_eject.svg", ui.ejectButton ) );
+    ui.ejectButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/eject.svg", ui.ejectButton ) );
 
     /* CONNECTs */
     BUTTONACT( ui.dvdRadioButton,     &DiscOpenPanel::updateButtons );

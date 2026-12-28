@@ -41,33 +41,33 @@ public:
         const QString discover = qtr("Discover");
 
         m_entries.push_back({ qtr("Home"), {"home"}, main,
-                              VLCIcons::ic_fluent_home_24_regular, VLCIcons::ic_fluent_home_24_filled });
+                              VLCIcons::home, VLCIcons::home_filled });
         if (m_hasMedialib)
         {
             m_entries.push_back({ qtr("Videos"), {"video"}, main,
-                                  VLCIcons::ic_fluent_video_24_regular, VLCIcons::ic_fluent_video_24_filled });
+                                  VLCIcons::video, VLCIcons::video_filled });
             m_entries.push_back({ qtr("Playlists"), {"playlists"}, main,
-                                  VLCIcons::ic_fluent_navigation_play_20_regular, VLCIcons::ic_fluent_navigation_play_20_filled });
+                                  VLCIcons::playlist, VLCIcons::playlist_filled });
         }
         m_entries.push_back({ qtr("Browse"), {"network"}, main,
-                              VLCIcons::ic_fluent_folder_24_regular, VLCIcons::ic_fluent_folder_24_filled });
+                              VLCIcons::folder, VLCIcons::folder_filled });
 
         if (m_hasMedialib)
         {
             m_entries.push_back({ qtr("Artists"), {"music", "artists"}, music,
-                                  VLCIcons::ic_fluent_mic_24_regular, VLCIcons::ic_fluent_mic_24_filled });
+                                  VLCIcons::artist, VLCIcons::artist_filled });
             m_entries.push_back({ qtr("Albums"), {"music", "albums"}, music,
-                                  VLCIcons::ic_fluent_library_24_regular, VLCIcons::ic_fluent_library_24_filled });
+                                  VLCIcons::album, VLCIcons::album_filled });
             m_entries.push_back({ qtr("Tracks"), {"music", "tracks"}, music,
-                                  VLCIcons::ic_fluent_music_note_2_24_regular, VLCIcons::ic_fluent_music_note_2_24_filled });
+                                  VLCIcons::music, VLCIcons::music_filled });
             m_entries.push_back({ qtr("Genres"), {"music", "genres"}, music,
-                                  VLCIcons::ic_fluent_tag_24_regular, VLCIcons::ic_fluent_tag_24_filled });
+                                  VLCIcons::genre, VLCIcons::genre_filled });
         }
 
         m_entries.push_back({ qtr("Services"), {"discover", "services"}, discover,
-                              VLCIcons::ic_fluent_live_24_regular, VLCIcons::ic_fluent_live_24_filled });
+                              VLCIcons::service, VLCIcons::service_filled });
         m_entries.push_back({ qtr("URL"), {"discover", "url"}, discover,
-                              VLCIcons::ic_fluent_link_24_regular, VLCIcons::ic_fluent_link_24_filled });
+                              VLCIcons::link, VLCIcons::link_filled });
     }
 
     std::vector<NavigationEntry> m_entries;

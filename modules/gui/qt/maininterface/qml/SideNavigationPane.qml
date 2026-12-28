@@ -166,7 +166,7 @@ T.Pane {
                         Layout.preferredWidth: VLCStyle.bannerButton_width
                         Layout.preferredHeight: VLCStyle.bannerButton_height
 
-                        text: VLCIcons.ic_fluent_panel_left_24_regular
+                        text: VLCIcons.sidebar
                         description: qsTr("Sidebar")
 
                         AccessibleCompat.id: "sidebarHideButton"
@@ -486,7 +486,7 @@ T.Pane {
 
                             font.pixelSize: updateButton.iconSize
 
-                            text: VLCIcons.ic_fluent_arrow_sync_24_regular
+                            text: VLCIcons.sync
 
                             color: updateButton.Theme.fg.primary
                         }
@@ -564,7 +564,7 @@ T.Pane {
 
                 Layout.fillWidth: true
 
-                iconTxt: VLCIcons.ic_fluent_settings_24_regular
+                iconTxt: VLCIcons.preferences
                 text: qsTr("Preferences")
 
                 checked: DialogsProvider.prefsDialogVisible

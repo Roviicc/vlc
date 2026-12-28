@@ -116,7 +116,7 @@ T.Pane {
 
                 AccessibleCompat.id: "updateDetailsButton"
 
-                iconTxt: VLCIcons.chevron_up
+                iconTxt: VLCIcons.expand_inverted
                 iconRotation: descriptionFlickable.revealed ? 180 : 0
 
                 Behavior on iconRotation {
@@ -158,7 +158,7 @@ T.Pane {
             Widgets.ActionButtonOverlay {
                 id: recheckButton
 
-                iconTxt: VLCIcons.ic_fluent_arrow_sync_24_regular
+                iconTxt: VLCIcons.sync
                 text: qsTr("Re-check")
                 showText: !rowLayout.collapseText
 
@@ -179,7 +179,7 @@ T.Pane {
 
                 visible: (UpdateModel.updateStatus === UpdateModel.NeedUpdate)
 
-                iconTxt: VLCIcons.ic_fluent_arrow_download_24_regular
+                iconTxt: VLCIcons.download
                 text: qsTr("Download")
                 showText: !rowLayout.collapseText
 

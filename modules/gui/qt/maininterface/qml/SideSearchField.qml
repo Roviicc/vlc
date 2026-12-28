@@ -187,7 +187,7 @@ Widgets.TextFieldExt {
         anchors.leftMargin: VLCStyle.margin_small
         anchors.verticalCenter: parent.verticalCenter
 
-        text: VLCIcons.ic_fluent_search_24_regular
+        text: VLCIcons.search
         color: root.Theme.fg.primary
         font.pixelSize: VLCStyle.icon_toolbar
     }

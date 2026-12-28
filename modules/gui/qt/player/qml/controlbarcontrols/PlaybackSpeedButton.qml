@@ -46,7 +46,7 @@ PopupIconToolButton {
     popup.y: popup.visible ? (root.mapFromItem(root._parentItem, 0, root._parentItem.positionSliderY).y - popup.height)
                            : 0
 
-    text: VLCIcons.ic_fluent_top_speed_24_regular
+    text: VLCIcons.speed
 
     description: qsTr("Playback Speed")
 

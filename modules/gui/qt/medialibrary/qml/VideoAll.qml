@@ -248,7 +248,7 @@ MainViewLoader {
 
         Widgets.EmptyPage {
             listModel: root.model
-            emptyIcon: VLCIcons.ic_fluent_video_24_regular
+            emptyIcon: VLCIcons.video
 
             focus: true
 

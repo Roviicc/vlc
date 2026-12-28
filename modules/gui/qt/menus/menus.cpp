@@ -239,10 +239,10 @@ void VLCMenuBar::FileMenu(qt_intf_t *p_intf, QMenu *menu)
  **/
 void VLCMenuBar::ToolsMenu( qt_intf_t *p_intf, QMenu *menu )
 {
-    addDPStaticEntry( menu, qtr( "&Effects and Filters"), ":/menu/ic_fluent_options.svg",
+    addDPStaticEntry( menu, qtr( "&Effects and Filters"), ":/menu/options.svg",
             &DialogsProvider::extendedDialog, "Ctrl+E" );
 
-    addDPStaticEntry( menu, qtr( "&Track Synchronization"), ":/menu/ic_fluent_options.svg",
+    addDPStaticEntry( menu, qtr( "&Track Synchronization"), ":/menu/options.svg",
             &DialogsProvider::synchroDialog, "" );
 
     addDPStaticEntry( menu, qfut( I_MENU_INFO ) , ":/menu/info.svg",
@@ -300,7 +300,7 @@ void VLCMenuBar::ViewMenu(qt_intf_t *p_intf, QMenu *menu)
 
     action = menu->addAction(
 #ifndef __APPLE__
-            ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_playlist.svg", menu ),
+            ColorizedSvgIcon::colorizedIconForWidget( ":/menu/playlist.svg", menu ),
 #endif
             qtr( "Play &Queue" ));
     action->setShortcut(QString( "Ctrl+L" ));
@@ -588,33 +588,33 @@ void VLCMenuBar::PopupMenuPlaylistEntries( QMenu *menu, qt_intf_t *p_intf )
                 THEMPL->togglePlayPause();
         });
 #ifndef __APPLE__ /* No icons in menus in Mac */
-        action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( QStringLiteral(":/menu/ic_fluent_play_filled.svg"), menu ) );
+        action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( QStringLiteral(":/menu/play_filled.svg"), menu ) );
 #endif
     }
     else
     {
         action = addMPLStaticEntry( menu, qtr( "Pause" ),
-                ":/menu/ic_pause_filled.svg", &PlaylistController::togglePlayPause );
+                ":/menu/pause_filled.svg", &PlaylistController::togglePlayPause );
     }
 
     /* Stop */
     action = addMPLStaticEntry( menu, qtr( "&Stop" ),
-            ":/menu/ic_fluent_stop.svg", &PlaylistController::stop );
+            ":/menu/stop.svg", &PlaylistController::stop );
     if( !hasInput )
         action->setEnabled( false );
 
     /* Next / Previous */
     bool bPlaylistEmpty = THEMPL->isEmpty();
     QAction* previousAction = addMPLStaticEntry( menu, qtr( "Pre&vious" ),
-            ":/menu/ic_fluent_previous.svg", &PlaylistController::prev );
+            ":/menu/previous.svg", &PlaylistController::prev );
     previousAction->setEnabled( !bPlaylistEmpty );
     connect( THEMPL, &PlaylistController::isEmptyChanged, previousAction, &QAction::setDisabled);
 
     QAction* nextAction = addMPLStaticEntry( menu, qtr( "Ne&xt" ),
-            ":/menu/ic_fluent_next.svg", &PlaylistController::next );
+            ":/menu/next.svg", &PlaylistController::next );
     nextAction->setEnabled( !bPlaylistEmpty );
     connect( THEMPL, &PlaylistController::isEmptyChanged, nextAction, &QAction::setDisabled);
-    action = addMIMStaticEntry( menu, qtr( "Record" ), ":/menu/ic_fluent_record.svg", &PlayerController::toggleRecord );
+    action = addMIMStaticEntry( menu, qtr( "Record" ), ":/menu/record.svg", &PlayerController::toggleRecord );
     if( !hasInput )
         action->setEnabled( false );
     menu->addSeparator();
@@ -633,17 +633,17 @@ void VLCMenuBar::PopupMenuControlEntries( QMenu *menu,
         action = rateMenu->addAction( qtr( "&Faster" ), THEMIM,
                                   &PlayerController::faster );
 #ifndef __APPLE__ /* No icons in menus in Mac */
-        action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_fast_forward.svg", rateMenu ) );
+        action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/fast_forward.svg", rateMenu ) );
 #endif
     }
 
-    action = rateMenu->addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_fast_forward.svg", rateMenu ), qtr( "Faster (fine)" ), THEMIM,
+    action = rateMenu->addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/fast_forward.svg", rateMenu ), qtr( "Faster (fine)" ), THEMIM,
                               &PlayerController::littlefaster );
 
     action = rateMenu->addAction( qtr( "N&ormal Speed" ), THEMIM,
                               &PlayerController::normalRate );
 
-    action = rateMenu->addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_rewind.svg", rateMenu ), qtr( "Slower (fine)" ), THEMIM,
+    action = rateMenu->addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/rewind.svg", rateMenu ), qtr( "Slower (fine)" ), THEMIM,
                               &PlayerController::littleslower );
 
     if( b_normal )
@@ -651,7 +651,7 @@ void VLCMenuBar::PopupMenuControlEntries( QMenu *menu,
         action = rateMenu->addAction( qtr( "Slo&wer" ), THEMIM,
                                   &PlayerController::slower );
 #ifndef __APPLE__ /* No icons in menus in Mac */
-        action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_rewind.svg", rateMenu ) );
+        action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/rewind.svg", rateMenu ) );
 #endif
     }
 
@@ -664,13 +664,13 @@ void VLCMenuBar::PopupMenuControlEntries( QMenu *menu,
     action = menu->addAction( qtr( "&Jump Forward" ), THEMIM,
              &PlayerController::jumpFwd );
 #ifndef __APPLE__ /* No icons in menus in Mac */
-    action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_skip_forward_10.svg", menu ) );
+    action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/skip_forward_10.svg", menu ) );
 #endif
 
     action = menu->addAction( qtr( "Jump Bac&kward" ), THEMIM,
              &PlayerController::jumpBwd );
 #ifndef __APPLE__ /* No icons in menus in Mac */
-    action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_skip_back_10.svg", menu ) );
+    action->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/skip_back_10.svg", menu ) );
 #endif
 
     action = menu->addAction( qfut( I_MENU_GOTOTIME ), THEDP, &DialogsProvider::gotoTimeDialog );

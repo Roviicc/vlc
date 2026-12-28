@@ -190,7 +190,7 @@ Widgets.PageExt {
 
             canAddFolder: false
 
-            emptyIcon: VLCIcons.ic_fluent_plug_disconnected_24_regular
+            emptyIcon: VLCIcons.disconnected
             emptyText: qsTr("VLC can't reach the list of services.")
 
             Navigation.parentItem: root
@@ -200,7 +200,7 @@ Widgets.PageExt {
                 visible: !emptyPage.filtered
                 focus: visible
 
-                iconTxt: VLCIcons.ic_fluent_arrow_sync_24_regular
+                iconTxt: VLCIcons.sync
                 text: qsTr("Try again")
 
                 onClicked: discoveryModel.loadFromDefaultRepository()

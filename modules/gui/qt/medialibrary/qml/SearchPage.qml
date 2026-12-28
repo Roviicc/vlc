@@ -336,7 +336,7 @@ Widgets.PageExt {
 
             visible: !root._loading && !root._rows.some((row) => row.visible)
 
-            iconTxt: VLCIcons.ic_fluent_search_24_regular
+            iconTxt: VLCIcons.search
             text: qsTr("No results")
         }
     }

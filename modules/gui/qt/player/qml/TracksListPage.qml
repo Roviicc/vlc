@@ -108,13 +108,13 @@ Flickable {
             Navigation.downItem: root._stacked ? audioColumn : null
 
             TrackAction {
-                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+                iconTxt: VLCIcons.folder_open
                 text: qsTr("Open file")
                 onClicked: DialogsProvider.loadSubtitlesFile()
             }
 
             TrackAction {
-                iconTxt: VLCIcons.ic_fluent_timer_24_regular
+                iconTxt: VLCIcons.timer
                 text: qsTr("Synchronize")
                 onClicked: root.trackMenuController.requestSubtitlePage()
             }
@@ -128,7 +128,7 @@ Flickable {
             TrackAction {
                 id: multiSelect
 
-                iconTxt: VLCIcons.ic_fluent_multiselect_ltr_24_regular
+                iconTxt: VLCIcons.multiselect
                 text: qsTr("Select multiple")
 
                 checkable: true
@@ -152,13 +152,13 @@ Flickable {
             Navigation.downItem: root._stacked ? videoColumn : null
 
             TrackAction {
-                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+                iconTxt: VLCIcons.folder_open
                 text: qsTr("Open file")
                 onClicked: DialogsProvider.loadAudioFile()
             }
 
             TrackAction {
-                iconTxt: VLCIcons.ic_fluent_timer_24_regular
+                iconTxt: VLCIcons.timer
                 text: qsTr("Synchronize")
                 onClicked: root.trackMenuController.requestAudioPage()
             }
@@ -175,7 +175,7 @@ Flickable {
             Navigation.upItem: root._stacked ? audioColumn : null
 
             TrackAction {
-                iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+                iconTxt: VLCIcons.folder_open
                 text: qsTr("Open file")
                 onClicked: DialogsProvider.loadVideoFile()
             }

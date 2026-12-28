@@ -114,7 +114,7 @@ Widgets.PageExt {
 
         Widgets.EmptyPage {
             listModel: tracklistdisplay_id.model
-            emptyIcon: VLCIcons.ic_fluent_music_note_2_24_regular
+            emptyIcon: VLCIcons.music
 
             anchors.centerIn: parent
             visible: !tracklistdisplay_id.model.loading && (tracklistdisplay_id.model.count <= 0)

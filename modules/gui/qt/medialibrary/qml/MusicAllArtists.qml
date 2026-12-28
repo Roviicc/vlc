@@ -252,7 +252,7 @@ MainViewLoader {
 
         Widgets.EmptyPage {
             listModel: artistModel
-            emptyIcon: VLCIcons.ic_fluent_mic_24_regular
+            emptyIcon: VLCIcons.artist
 
             emptyText: qsTr("No artists found\nPlease try adding sources")
             Navigation.parentItem: root

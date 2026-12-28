@@ -514,7 +514,7 @@ MainViewLoader {
 
         Widgets.EmptyPage {
             listModel: root.model
-            emptyIcon: VLCIcons.ic_fluent_navigation_play_20_regular
+            emptyIcon: VLCIcons.playlist
 
             focus: true
 

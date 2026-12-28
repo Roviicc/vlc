@@ -337,12 +337,12 @@ Widgets.PageExt {
                 emptyIcon: {
                     switch (root.model.error) {
                     case NetworkMediaModel.ERROR_PERMISSION:
-                        return VLCIcons.ic_fluent_lock_closed_24_regular
+                        return VLCIcons.lock
                     case NetworkMediaModel.ERROR_NOT_FOUND:
                     case NetworkMediaModel.ERROR_UNREACHABLE:
-                        return VLCIcons.ic_fluent_plug_disconnected_24_regular
+                        return VLCIcons.disconnected
                     default:
-                        return VLCIcons.ic_fluent_folder_24_regular
+                        return VLCIcons.folder
                     }
                 }
 
@@ -365,7 +365,7 @@ Widgets.PageExt {
                     visible: !emptyPage.filtered && !History.previousEmpty
                     focus: visible && !retryButton.visible
 
-                    iconTxt: VLCIcons.ic_fluent_arrow_left_24_regular
+                    iconTxt: VLCIcons.back
                     text: qsTr("Back")
 
                     onClicked: History.previous(focusReason)
@@ -380,7 +380,7 @@ Widgets.PageExt {
                                  || root.model.error === NetworkMediaModel.ERROR_NOT_FOUND)
                     focus: visible
 
-                    iconTxt: VLCIcons.ic_fluent_arrow_sync_24_regular
+                    iconTxt: VLCIcons.sync
                     text: qsTr("Try again")
 
                     onClicked: root.model.retry()
@@ -392,7 +392,7 @@ Widgets.PageExt {
             id: slowLabelComponent
 
             Widgets.EmptyState {
-                iconTxt: VLCIcons.ic_fluent_hourglass_24_regular
+                iconTxt: VLCIcons.hourglass
                 text: qsTr("This folder is taking a long time.")
 
                 Navigation.parentItem: root

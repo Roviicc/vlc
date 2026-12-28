@@ -229,7 +229,7 @@ T.Pane {
     component PreviousSectionButton: Widgets.ActionButtonOverlay {
         required property MusicAlbumSectionDelegate delegate
 
-        iconTxt: VLCIcons.chevron_up
+        iconTxt: VLCIcons.expand_inverted
         text: qsTr("Prev")
         enabled: delegate.previousSectionButtonEnabled
 
@@ -241,7 +241,7 @@ T.Pane {
     component NextSectionButton: Widgets.ActionButtonOverlay {
         required property MusicAlbumSectionDelegate delegate
 
-        iconTxt: VLCIcons.chevron_down
+        iconTxt: VLCIcons.expand
         text: qsTr("Next")
         enabled: delegate.nextSectionButtonEnabled
 

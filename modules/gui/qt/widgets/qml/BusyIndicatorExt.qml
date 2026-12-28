@@ -30,7 +30,7 @@ T.BusyIndicator {
     running: false
 
     contentItem: IconLabel {
-        text: VLCIcons.ic_fluent_spinner_ios_20_regular
+        text: VLCIcons.spinner
 
         font.pixelSize: Math.min(control.availableWidth, control.availableHeight)
 

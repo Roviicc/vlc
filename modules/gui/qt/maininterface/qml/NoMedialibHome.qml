@@ -47,7 +47,7 @@ Widgets.PageExt {
 
             focus: true
 
-            iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+            iconTxt: VLCIcons.folder_open
             text: qsTr("Open File")
             hint: qsTr("The media library is off, so VLC only plays what you open.")
 

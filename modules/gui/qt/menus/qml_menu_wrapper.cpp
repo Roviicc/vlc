@@ -902,45 +902,45 @@ void QmlPlayerMenu::popup(const QPoint & position, bool above)
         return entry;
     };
 
-    add(qtr("Stop"), ":/menu/ic_fluent_stop.svg", "key-stop",
+    add(qtr("Stop"), ":/menu/stop.svg", "key-stop",
         [playlist]() { playlist->stop(); })->setEnabled(started);
 
-    addToggle(qtr("Record"), ":/menu/ic_fluent_record.svg", "key-record", player->isRecording(),
+    addToggle(qtr("Record"), ":/menu/record.svg", "key-record", player->isRecording(),
               [player]() { player->toggleRecord(); })->setEnabled(started);
 
-    add(qtr("Take &Snapshot"), ":/menu/ic_fluent_camera.svg", "key-snapshot",
+    add(qtr("Take &Snapshot"), ":/menu/snapshot.svg", "key-snapshot",
         [player]() { player->snapshot(); })->setEnabled(player->hasVideoOutput());
 
     addToggle(qtr("A to B Loop"), ":/menu/atob.svg", nullptr,
               player->getABloopState() != PlayerController::ABLOOP_STATE_NONE,
               [player]() { player->toggleABloopState(); })->setEnabled(started);
 
-    add(qtr("Next frame"), ":/menu/ic_fluent_next_frame.svg", "key-frame-next",
+    add(qtr("Next frame"), ":/menu/next_frame.svg", "key-frame-next",
         [player]() { player->frameNext(); })->setEnabled(player->hasVideoOutput());
 
-    add(qtr("Previous frame"), ":/menu/ic_fluent_previous_frame.svg", "key-frame-previous",
+    add(qtr("Previous frame"), ":/menu/previous_frame.svg", "key-frame-previous",
         [player]() { player->framePrev(); })->setEnabled(player->hasVideoOutput());
 
     menu->addSeparator();
 
-    addToggle(qtr("Random"), ":/menu/ic_fluent_arrow_shuffle.svg", "key-random", playlist->isRandom(),
+    addToggle(qtr("Random"), ":/menu/shuffle.svg", "key-random", playlist->isRandom(),
               [playlist]() { playlist->toggleRandom(); });
 
     const auto repeat = playlist->getRepeatMode();
 
-    addToggle(qtr("Repeat"), (repeat == vlc::playlist::PlaylistController::PLAYBACK_REPEAT_CURRENT) ? ":/menu/ic_fluent_arrow_repeat_1.svg"
-                                                                                      : ":/menu/ic_fluent_arrow_repeat_all.svg",
+    addToggle(qtr("Repeat"), (repeat == vlc::playlist::PlaylistController::PLAYBACK_REPEAT_CURRENT) ? ":/menu/repeat_one.svg"
+                                                                                      : ":/menu/repeat_all.svg",
               "key-loop", repeat != vlc::playlist::PlaylistController::PLAYBACK_REPEAT_NONE,
               [playlist]() { playlist->toggleRepeatMode(); });
 
-    QAction * action = menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_fluent_clock.svg", menu),
+    QAction * action = menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/clock.svg", menu),
                                        qfut(I_MENU_GOTOTIME), THEDP, &DialogsProvider::gotoTimeDialog);
     action->setShortcut(qfut("Ctrl+T"));
     action->setEnabled(started);
 
     menu->addSeparator();
 
-    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_fluent_options.svg", menu),
+    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/options.svg", menu),
                     qtr("&Effects and Filters"), THEDP, &DialogsProvider::extendedDialog)->setShortcut(qfut("Ctrl+E"));
 
     menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/info.svg", menu),
@@ -954,7 +954,7 @@ void QmlPlayerMenu::popup(const QPoint & position, bool above)
     AudioMenu(submenu);
     submenu->setEnabled(!submenu->isEmpty());
 
-    submenu = menu->addMenu(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_fluent_closed_caption.svg", menu), qtr("Subti&tle"));
+    submenu = menu->addMenu(ColorizedSvgIcon::colorizedIconForWidget(":/menu/closed_caption.svg", menu), qtr("Subti&tle"));
     SubtitleMenu(submenu, true);
 
     m_positioner.popup(menu, position, above);
@@ -1369,7 +1369,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
         }
 
         action = m_menu->addAction( qtr("Shuffle the play queue") );
-        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_fluent_arrow_shuffle.svg", m_menu.get()));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/shuffle.svg", m_menu.get()));
         connect(action, &QAction::triggered, this, [this]( ) {
             m_controler->shuffle();
         });

@@ -175,8 +175,8 @@ Item {
 
                 visible: timeHeadDel.sorted
 
-                text: (timeHeadDel.sortOrder === Qt.AscendingOrder) ? VLCIcons.ic_fluent_chevron_up_24
-                                                                    : VLCIcons.ic_fluent_chevron_down_24
+                text: (timeHeadDel.sortOrder === Qt.AscendingOrder) ? VLCIcons.expand_inverted
+                                                                    : VLCIcons.expand
                 font.pixelSize: VLCStyle.fontSize_small
                 color: timeHeadDel.Theme.fg.primary
             }

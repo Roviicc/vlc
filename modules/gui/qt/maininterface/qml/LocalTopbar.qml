@@ -101,7 +101,7 @@ T.ToolBar {
 
                     visible: !root.navigationVisible
 
-                    text: VLCIcons.ic_fluent_panel_left_24_regular
+                    text: VLCIcons.sidebar
                     description: qsTr("Sidebar")
 
                     AccessibleCompat.id: "sidebarToggleButton"
@@ -170,7 +170,7 @@ T.ToolBar {
                     // there is nothing to go back to when the application starts
                     visible: !History.previousEmpty
 
-                    text: VLCIcons.ic_fluent_arrow_left_24_regular
+                    text: VLCIcons.back
                     description: qsTr("Previous")
 
                     AccessibleCompat.id: "historyBackButton"
@@ -270,7 +270,7 @@ T.ToolBar {
 
                     visible: !MainCtx.hasToolbarMenu
                     font.pixelSize: VLCStyle.icon_toolbar
-                    text: VLCIcons.ic_fluent_more_vertical_24_regular
+                    text: VLCIcons.more
                     description: qsTr("Menu")
                     width: VLCStyle.bannerButton_width
                     height: VLCStyle.bannerButton_height

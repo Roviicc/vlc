@@ -111,9 +111,9 @@ T.Control {
             text: {
                 switch (Toaster.type) {
                 case Toaster.Success:
-                    return VLCIcons.ic_fluent_checkmark_circle_24_regular
+                    return VLCIcons.success
                 case Toaster.Error:
-                    return VLCIcons.ic_fluent_error_circle_24_regular
+                    return VLCIcons.error
                 default:
                     return VLCIcons.info
                 }

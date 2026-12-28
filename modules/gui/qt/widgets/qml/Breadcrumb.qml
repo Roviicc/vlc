@@ -127,7 +127,7 @@ T.Control {
     }
 
     component Separator: IconLabel {
-        text: VLCIcons.ic_fluent_chevron_right_24_regular
+        text: VLCIcons.chevron_right
         font.pixelSize: VLCStyle.icon_tableHeader
         color: root.Theme.fg.secondary
         verticalAlignment: Text.AlignVCenter

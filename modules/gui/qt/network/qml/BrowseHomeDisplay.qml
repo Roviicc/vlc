@@ -68,7 +68,7 @@ Widgets.PageExt {
 
     headerAction: Component {
         Widgets.ActionButtonPrimary {
-            iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+            iconTxt: VLCIcons.folder_open
             text: qsTr("Open Directory")
 
             showText: !VLCStyle.isScreenSmall
@@ -133,7 +133,7 @@ Widgets.PageExt {
 
         canAddFolder: false
 
-        emptyIcon: VLCIcons.ic_fluent_folder_24_regular
+        emptyIcon: VLCIcons.folder
         emptyText: qsTr("No network shares found")
 
         Navigation.parentItem: root

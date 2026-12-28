@@ -295,7 +295,7 @@ MainViewLoader {
 
         Widgets.EmptyPage {
             listModel: genreModel
-            emptyIcon: VLCIcons.ic_fluent_tag_24_regular
+            emptyIcon: VLCIcons.genre
 
             emptyText: qsTr("No genres found\nPlease try adding sources")
             Navigation.parentItem: root

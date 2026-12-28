@@ -31,7 +31,7 @@ Widgets.EmptyState {
     // the model that has nothing to give
     property var listModel: null
 
-    property string emptyIcon: VLCIcons.ic_fluent_library_24_regular
+    property string emptyIcon: VLCIcons.album
 
     // the first line is the title
     property string emptyText: ""
@@ -57,7 +57,7 @@ Widgets.EmptyState {
         Helpers.enforceFocus(root, reason)
     }
 
-    iconTxt: filtered ? VLCIcons.ic_fluent_search_24_regular : emptyIcon
+    iconTxt: filtered ? VLCIcons.search : emptyIcon
     text: filtered ? qsTr("No results") : _lines[0]
     hint: filtered ? "" : _lines.slice(1).join(" ")
 

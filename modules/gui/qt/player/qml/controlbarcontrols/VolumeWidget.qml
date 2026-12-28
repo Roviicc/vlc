@@ -84,7 +84,7 @@ T.Pane {
                 if (_player.muted)
                     return VLCIcons.volume_muted
                 else if (_player.volume === 0)
-                    return VLCIcons.volume_zero
+                    return VLCIcons.volume_low
                 else if (_player.volume < .33)
                     return VLCIcons.volume_low
                 else if (_player.volume <= .66)

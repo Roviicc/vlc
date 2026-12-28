@@ -320,7 +320,7 @@ Widgets.PageExt {
 
         Widgets.EmptyPage {
             listModel: model
-            emptyIcon: VLCIcons.ic_fluent_navigation_play_20_regular
+            emptyIcon: VLCIcons.playlist
 
             anchors.centerIn: parent
 
