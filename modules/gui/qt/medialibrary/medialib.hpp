@@ -174,6 +174,8 @@ public:
     void cancelMLTask(const QObject* object, quint64 taskId);
 
 signals:
+    /** The media library ends: nobody may use it, or its events, anymore */
+    void closing();
     void discoveryStarted();
     void discoveryCompleted();
     void parsingProgressChanged( quint32 percent );

@@ -56,6 +56,8 @@ MediaLib::MediaLib(qt_intf_t *_intf, vlc::playlist::PlaylistController* playlist
 
 MediaLib::~MediaLib()
 {
+    // models of a menu can live longer
+    emit closing();
     m_runner->destroy();
 }
 
