@@ -643,7 +643,6 @@ qml_modules += {
     'outdir' : 'VLC/MainInterface',
     'sources': files(
         'maininterface/qml/LocalTopbar.qml',
-        'maininterface/qml/MenuTopbar.qml',
         'maininterface/qml/MainInterface.qml',
         'maininterface/qml/MainViewLoader.qml',
         'maininterface/qml/MainDisplay.qml',
@@ -652,6 +651,7 @@ qml_modules += {
         qml_maininterface_extra_files,
         'maininterface/qml/SideNavigationPane.qml',
         'maininterface/qml/SideNavigationDelegate.qml',
+        'maininterface/qml/SideSearchField.qml',
     ),
 }
 qml_modules += {
@@ -676,7 +676,6 @@ qml_modules += {
         'medialibrary/qml/MusicDisplay.qml',
         'medialibrary/qml/MusicGenres.qml',
         'medialibrary/qml/MusicGenresDisplay.qml',
-        'medialibrary/qml/MusicPlaylistsDisplay.qml',
         'medialibrary/qml/MusicTrackListDisplay.qml',
         'medialibrary/qml/MusicTracksDisplay.qml',
         'medialibrary/qml/UrlListDisplay.qml',
@@ -687,7 +686,7 @@ qml_modules += {
         'medialibrary/qml/PlaylistMediaList.qml',
         'medialibrary/qml/PlaylistMedia.qml',
         'medialibrary/qml/PlaylistMediaDisplay.qml',
-        'medialibrary/qml/VideoPlaylistsDisplay.qml',
+        'medialibrary/qml/PlaylistsDisplay.qml',
         'medialibrary/qml/VideoGridItem.qml',
         'medialibrary/qml/VideoInfoExpandPanel.qml',
         'medialibrary/qml/VideoListDisplay.qml',
@@ -699,6 +698,8 @@ qml_modules += {
         'medialibrary/qml/MLDragItem.qml',
         'medialibrary/qml/MLTableColumns.qml',
         'medialibrary/qml/ScanProgressBar.qml',
+        'medialibrary/qml/SearchDisplay.qml',
+        'medialibrary/qml/SearchPage.qml',
     ),
 }
 
@@ -912,6 +913,7 @@ qml_modules += {
         'widgets/qml/EmptyLabel.qml',
         'widgets/qml/EmptyLabelButton.qml',
         'widgets/qml/EmptyLabelHint.qml',
+        'widgets/qml/EmptyState.qml',
         'widgets/qml/GridItem.qml',
         'widgets/qml/GridSortFilterControls.qml',
         'widgets/qml/HorizontalResizeHandle.qml',

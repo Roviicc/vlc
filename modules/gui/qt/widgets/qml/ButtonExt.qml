@@ -39,12 +39,13 @@ T.RoundButton {
 
     property string iconTxt: ""
 
-    property int iconSize: VLCStyle.icon_normal
+    property int iconSize: VLCStyle.icon_toolbar
 
     property color color: Theme.fg.primary
     property color colorFocus: Theme.visualFocus
 
-    radius: VLCStyle.button_radius
+    // fully rounded
+    radius: height / 2
 
     //set to true when user animates the background manually
     property bool extBackgroundAnimation: false
@@ -63,10 +64,11 @@ T.RoundButton {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: VLCStyle.margin_xsmall
+    padding: 0
+    horizontalPadding: VLCStyle.margin_normal
     spacing: VLCStyle.margin_xsmall
 
-    font.pixelSize: VLCStyle.fontSize_normal
+    font.pixelSize: VLCStyle.fontSize_large
 
     // Keys
 
@@ -96,30 +98,15 @@ T.RoundButton {
     Theme.pressed: root.down
 
     background: Widgets.AnimatedBackground {
+        implicitHeight: VLCStyle.bannerButton_height
+
         enabled: root.Theme.initialized && !root.extBackgroundAnimation
 
         color: root.Theme.bg.primary
         border.color: root.visualFocus ? root.colorFocus
-                                       : (root.Theme.border.a > 0.0 ? root.Theme.border : color)
+                                       : (root.Theme.border.a > 0.0 ? root.Theme.border : Qt.alpha(root.colorFocus, 0.0))
 
         radius: root.radius
-
-        Rectangle {
-            anchors {
-                bottom: parent.bottom
-                bottomMargin: VLCStyle.margin_xxxsmall
-                horizontalCenter: parent.horizontalCenter
-            }
-
-            implicitWidth: (parent.width - VLCStyle.margin_xsmall)
-            implicitHeight: VLCStyle.heightBar_xxxsmall
-
-            width: root.contentItem?.implicitWidth ?? implicitWidth
-
-            radius: parent.radius
-
-            visible: (width > 0 && root.checked)
-        }
     }
 
     component DefaultContentIconLabel : Widgets.IconLabel {
@@ -164,8 +151,8 @@ T.RoundButton {
 
         elide: Text.ElideRight
 
-        font.pixelSize: VLCStyle.fontSize_normal
-        font.weight: Font.DemiBold
+        font.pixelSize: VLCStyle.fontSize_large
+        font.weight: Font.Medium
 
         textFormat: Text.PlainText
 

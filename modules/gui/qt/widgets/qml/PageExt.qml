@@ -37,6 +37,9 @@ T.Page {
 
     property var sortModel: contentItem?.sortModel ?? null
 
+    //button displayed at the end of the header
+    property Component headerAction: null
+
     //property is *not* readOnly, a PageLoader may define a localMenuDelegate common for its subviews (music, video)
     property SortMenu sortMenu: null
 
@@ -45,6 +48,9 @@ T.Page {
 
     property bool enableBeginningFade: true
     property bool enableEndFade: true
+
+    // item to go back to when the page is loaded from the history
+    property int initialIndex: -1
 
     readonly property SearchCtx search: _searchCtx
     readonly property SortCtx sort: _sortCtx
@@ -66,8 +72,13 @@ T.Page {
         //save & restore setting of the page
         Component.onCompleted: {
             const criteria = MainCtx.settingValue(_sortCriteriaKey, undefined)
-            if (criteria !== undefined)
-                _sortCtx.criteria = criteria
+            if (!criteria) {
+                // the user has never sorted this page, the order that was saved is
+                // the default one of a previous version
+                return
+            }
+
+            _sortCtx.criteria = criteria
 
             const order = MainCtx.settingValue(_sortOrderKey, undefined)
             if (order !== undefined)
@@ -93,6 +104,11 @@ T.Page {
         contentItem.Navigation.upItem = root.header
     }
 
+    Component.onCompleted: {
+        if (initialIndex >= 0 && contentItem && contentItem.initialIndex !== undefined)
+            contentItem.initialIndex = initialIndex
+    }
+
     function positionContentAtBeginning() {
         contentItem?.positionContentAtBeginning?.()
     }
@@ -106,6 +122,7 @@ T.Page {
 
     header: DefaultPageHeader {
         text: root.title
+        action: root.headerAction
 
         leftPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_left_margin + root.leftPadding
         rightPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_right_margin + root.rightPadding
@@ -137,10 +154,12 @@ T.Page {
         property alias search: gridSortFilter.search
         property alias sort: gridSortFilter.sort
 
+        property alias action: actionLoader.sourceComponent
+
         position: T.ToolBar.Header
 
-        topPadding: VLCStyle.layoutTitle_top_padding
-        bottomPadding: VLCStyle.layoutTitle_bottom_padding
+        topPadding: VLCStyle.pageTitle_top_padding
+        bottomPadding: VLCStyle.margin_normal
 
         // FIXME: `GridItem`'s background extends beyond its
         //        bounding rect, violating the hypothetical
@@ -154,7 +173,7 @@ T.Page {
         implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                                  implicitContentHeight + topPadding + bottomPadding)
 
-        Navigation.navigable: gridSortFilter.enabled
+        Navigation.navigable: gridSortFilter.enabled || (actionLoader.item?.enabled ?? false)
 
         // Children
 
@@ -169,10 +188,16 @@ T.Page {
 
             anchors.fill: parent
 
+            spacing: VLCStyle.margin_small
+
             SubtitleLabel {
                 id: label
 
                 Layout.fillWidth: true
+
+                font.pixelSize: VLCStyle.fontSize_pageTitle
+
+                Accessible.role: Accessible.Heading
 
                 color: defaultPageHeader.Theme.fg.primary
             }
@@ -183,6 +208,18 @@ T.Page {
                 sort: _sortCtx
                 search: _searchCtx
                 Navigation.parentItem: defaultPageHeader
+                Navigation.rightItem: actionLoader.item
+            }
+
+            Loader {
+                id: actionLoader
+
+                visible: status === Loader.Ready
+
+                onLoaded: {
+                    item.Navigation.parentItem = defaultPageHeader
+                    item.Navigation.leftItem = gridSortFilter
+                }
             }
         }
     }

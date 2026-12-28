@@ -26,12 +26,12 @@ QtObject {
 
     readonly property real scale: MainCtx.intfScaleFactor
 
-    readonly property FontMetrics fontMetrics_xxsmall  : FontMetrics { font.pixelSize: MainCtx.dp(6, scale);  }
-    readonly property FontMetrics fontMetrics_xsmall   : FontMetrics { font.pixelSize: MainCtx.dp(8, scale);  }
-    readonly property FontMetrics fontMetrics_small    : FontMetrics { font.pixelSize: MainCtx.dp(10, scale); }
-    readonly property FontMetrics fontMetrics_normal   : FontMetrics { font.pixelSize: MainCtx.dp(12, scale); }
+    readonly property FontMetrics fontMetrics_xxsmall  : FontMetrics { font.pixelSize: MainCtx.dp(8, scale);  }
+    readonly property FontMetrics fontMetrics_xsmall   : FontMetrics { font.pixelSize: MainCtx.dp(10, scale);  }
+    readonly property FontMetrics fontMetrics_small    : FontMetrics { font.pixelSize: MainCtx.dp(12, scale); }
+    readonly property FontMetrics fontMetrics_normal   : FontMetrics { font.pixelSize: MainCtx.dp(13, scale); }
     readonly property FontMetrics fontMetrics_large    : FontMetrics { font.pixelSize: MainCtx.dp(14, scale); }
-    readonly property FontMetrics fontMetrics_xlarge   : FontMetrics { font.pixelSize: MainCtx.dp(16, scale); }
+    readonly property FontMetrics fontMetrics_xlarge   : FontMetrics { font.pixelSize: MainCtx.dp(17, scale); }
     readonly property FontMetrics fontMetrics_xxlarge  : FontMetrics { font.pixelSize: MainCtx.dp(20, scale); }
     readonly property FontMetrics fontMetrics_xxxlarge : FontMetrics { font.pixelSize: MainCtx.dp(24, scale); }
 
@@ -65,7 +65,7 @@ QtObject {
 
     // Borders
     readonly property int border: MainCtx.dp(1, scale)
-    readonly property int focus_border: border
+    readonly property int focus_border: MainCtx.dp(2, scale)
 
     readonly property int fontSize_xsmall: fontMetrics_xsmall.font.pixelSize
     readonly property int fontSize_small:  fontMetrics_small.font.pixelSize
@@ -74,6 +74,9 @@ QtObject {
     readonly property int fontSize_xlarge: fontMetrics_xlarge.font.pixelSize
     readonly property int fontSize_xxlarge: fontMetrics_xxlarge.font.pixelSize
     readonly property int fontSize_xxxlarge: fontMetrics_xxxlarge.font.pixelSize
+
+    //main title of a page
+    readonly property int fontSize_pageTitle: MainCtx.dp(isScreenSmall ? 20 : 36, scale)
 
     readonly property int fontHeight_xsmall: Math.ceil(fontMetrics_xsmall.lineSpacing)
     readonly property int fontHeight_small:  Math.ceil(fontMetrics_small.lineSpacing)
@@ -92,10 +95,10 @@ QtObject {
 
     readonly property int listAlbumCover_height: MainCtx.dp(32, scale)
     readonly property int listAlbumCover_width: listAlbumCover_height * 16.0/9
-    readonly property int listAlbumCover_radius: MainCtx.dp(3, scale)
+    readonly property int listAlbumCover_radius: MainCtx.dp(4, scale)
     readonly property int trackListAlbumCover_width: MainCtx.dp(32, scale)
     readonly property int trackListAlbumCover_heigth: MainCtx.dp(32, scale)
-    readonly property int trackListAlbumCover_radius: MainCtx.dp(3, scale)
+    readonly property int trackListAlbumCover_radius: MainCtx.dp(4, scale)
 
     readonly property int tableCoverRow_height: Math.max(listAlbumCover_height, fontHeight_normal) + margin_xsmall * 2
     readonly property int tableRow_height: fontHeight_normal + margin_small * 2
@@ -109,13 +112,14 @@ QtObject {
 
     readonly property int icon_dragItem: MainCtx.dp(32, scale);
     readonly property int icon_topbar: icon_normal
-    readonly property int icon_toolbar: icon_normal
+    readonly property int icon_toolbar: MainCtx.dp(20, scale)
     readonly property int icon_audioPlayerButton: MainCtx.dp(32, scale)
     readonly property int icon_playlist: icon_normal
     readonly property int icon_track: icon_normal
     readonly property int icon_tableHeader: icon_normal
     readonly property int icon_playlistHeader: icon_normal
-    readonly property int icon_banner: MainCtx.dp(28, scale)
+    readonly property int icon_banner: icon_toolbar
+    readonly property int icon_logo: MainCtx.dp(28, scale)
     readonly property int icon_play: MainCtx.dp(28, scale)
     readonly property int icon_addressBar: icon_normal
     readonly property int icon_actionButton: icon_normal
@@ -148,8 +152,8 @@ QtObject {
     readonly property int defaultWidthPlaylist: MainCtx.dp(300, scale);
     readonly property int closedWidthPlaylist: MainCtx.dp(20, scale);
 
-    readonly property int expandNavigationPaneWidth: MainCtx.dp(160, scale);
-    readonly property int buttonHeightNavigationPane: MainCtx.dp(35, scale);
+    readonly property int navigationPaneWidth: MainCtx.dp(240, scale);
+    readonly property int buttonHeightNavigationPane: MainCtx.dp(36, scale);
 
     readonly property int widthSearchInput: MainCtx.dp(200, scale);
     readonly property int widthSortBox: MainCtx.dp(150, scale);
@@ -175,7 +179,8 @@ QtObject {
     readonly property int button_width_normal: MainCtx.dp(96, scale)
     readonly property int button_width_large: MainCtx.dp(128, scale)
 
-    readonly property real button_radius: MainCtx.dp(4, scale)
+    readonly property real button_radius: MainCtx.dp(8, scale)
+    readonly property real panel_radius: MainCtx.dp(16, scale)
 
     readonly property int contextButton_width: icon_normal
     readonly property int contextButton_margin: margin_xxsmall
@@ -199,11 +204,11 @@ QtObject {
     readonly property int gridCover_music_height: gridCover_music_width
     readonly property int gridCover_music_border: MainCtx.dp(3, scale)
 
-    readonly property int gridCover_video_width: colWidth(2)
-    readonly property int gridCover_video_height: ( gridCover_video_width * 10.0 ) / 16
+    readonly property int gridCover_video_width: MainCtx.dp(224, scale)
+    readonly property int gridCover_video_height: ( gridCover_video_width * 9.0 ) / 16
     readonly property int gridCover_video_border: MainCtx.dp(4, scale)
 
-    readonly property int gridCover_radius: MainCtx.dp(4, scale)
+    readonly property int gridCover_radius: MainCtx.dp(8, scale)
 
     readonly property int expandCover_music_height: MainCtx.dp(171, scale)
     readonly property int expandCover_music_width: MainCtx.dp(171, scale)
@@ -212,25 +217,23 @@ QtObject {
 
     readonly property int artistGridCover_radius: MainCtx.dp(90, scale)
 
-    readonly property real mainView_topLeftRadius: MainCtx.dp(8, scale)
-
     //GridItem
-    readonly property int gridItemTitle_topMargin: margin_xsmall + margin_xxxsmall
-    readonly property int gridItemTitle_height: fontHeight_normal
+    readonly property int gridItemTitle_topMargin: margin_xsmall
+    readonly property int gridItemTitle_height: fontHeight_large
 
-    readonly property int gridItemSubtitle_topMargin: margin_xsmall - margin_xxxsmall
-    readonly property int gridItemSubtitle_height: fontHeight_normal
+    readonly property int gridItemSubtitle_topMargin: margin_xxxsmall
+    readonly property int gridItemSubtitle_height: fontHeight_small
 
     readonly property int gridItemSelectedBorder: MainCtx.dp(8, scale)
 
     readonly property int gridItem_newIndicator: MainCtx.dp(8, scale)
 
-    readonly property int column_width: MainCtx.dp(114, scale)
+    readonly property int column_width: MainCtx.dp(isScreenSmall ? 128 : 144, scale)
 
     // NOTE: This property should be applied on ExpandGridView and TableView. We should provision
     //       enough space to fit the TableView section labels and 'contextButton'.
     readonly property int column_margin: MainCtx.dp(32, scale)
-    readonly property int column_spacing: column_margin
+    readonly property int column_spacing: MainCtx.dp(20, scale)
 
     // NOTE: For the grid layout, there is an additional spacing, defined by the verticalSpacing of the ExpandGridView
     readonly property int gridView_spacing: margin_small + margin_xxxsmall
@@ -238,6 +241,8 @@ QtObject {
 
     readonly property int gridView_maxNbItemPerRow_wide: 6
     readonly property int gridView_maxNbItemPerRow_square: 10
+
+    readonly property int pageTitle_top_padding: MainCtx.dp(isScreenSmall ? 4 : 10, scale)
 
     readonly property int layoutTitle_top_padding: margin_large
     readonly property int layoutTitle_bottom_padding: margin_normal + margin_xxxsmall
@@ -258,6 +263,9 @@ QtObject {
     readonly property int smallWidth: MainCtx.dp(600, scale)
     readonly property int mediumWidth: MainCtx.dp(1000, scale)
 
+    //below this width the sidebar is displayed above the page
+    readonly property bool isSidebarOverlay: appWidth < mediumWidth
+
     readonly property bool isScreenSmall: appWidth <= smallWidth
     readonly property bool isScreenReallySmall: appWidth <= MainCtx.dp(380, scale)
 
@@ -265,32 +273,43 @@ QtObject {
     readonly property int applicationHorizontalMargin: MainCtx.safeArea * appWidth / 100
     readonly property int applicationVerticalMargin: MainCtx.safeArea * appHeight / 100
 
-    readonly property int globalToolbar_height: MainCtx.dp(40, scale)
+    readonly property int globalToolbar_height: MainCtx.dp(56, scale)
     readonly property int localToolbar_height: MainCtx.dp(48, scale)
 
     readonly property int bannerTabButton_width_small: icon_banner
     readonly property int bannerTabButton_width_large: column_width
 
-    readonly property int bannerButton_height: icon_banner
-    readonly property int bannerButton_width: icon_banner
+    readonly property int bannerButton_height: MainCtx.dp(36, scale)
+    readonly property int bannerButton_width: bannerButton_height
 
     // Drag and drop
 
     readonly property int dragDelta: MainCtx.dp(12, scale)
 
-    // durations. Values are aligned on Kirigami
+    // durations
+
+    // the user asked the system to reduce the animations, requires Qt 6.12
+    readonly property bool reducedMotion: (Application?.styleHints?.accessibility?.motionPreference ?? 0) !== 0
 
     //should be used for animation that benefits from a longer animation than duration_long
-    readonly property int duration_veryLong: 400
+    readonly property int duration_veryLong: reducedMotion ? 0 : 400
+
+    //should be used for the panes & dialogs that arrive, use duration_long when they leave
+    readonly property int duration_enter: reducedMotion ? 0 : 300
 
     //should be used for longer animation (opening/closing panes & dialogs)
-    readonly property int duration_long: 200
+    readonly property int duration_long: reducedMotion ? 0 : 200
 
     //should be used for short animations (hovering, accuenting UI event)
-    readonly property int duration_short: 100
+    readonly property int duration_short: reducedMotion ? 0 : 150
 
     //should be used for near instant animations
-    readonly property int duration_veryShort: 50
+    readonly property int duration_veryShort: reducedMotion ? 0 : 100
+
+    // easing curves, for `Easing.BezierSpline`
+    readonly property var easing_enter: [0.22, 1.0, 0.36, 1.0, 1.0, 1.0]
+    readonly property var easing_exit: [0.55, 0.0, 1.0, 0.45, 1.0, 1.0]
+    readonly property var easing_move: [0.65, 0.0, 0.35, 1.0, 1.0, 1.0]
 
     /* human time reaction, how much time before the user should be informed that something
      * is going on, or before something should be automatically automated,
@@ -315,9 +334,10 @@ QtObject {
     readonly property url noArtAlbum: "qrc:///placeholder/noart_album.svg";
     readonly property url noArtArtist: "qrc:///placeholder/noart_artist.svg";
     readonly property url noArtArtistSmall: "qrc:///placeholder/noart_artist_small.svg";
-    readonly property url noArtAlbumCover: "qrc:///placeholder/noart_albumCover.svg";
-    readonly property url noArtArtistCover: "qrc:///placeholder/noart_artistCover.svg";
-    readonly property url noArtVideoCover: "qrc:///placeholder/noart_videoCover.svg";
+    readonly property string _noArtSuffix: palette.isDark ? "_dark.svg" : ".svg"
+    readonly property url noArtAlbumCover: "qrc:///placeholder/noart_albumCover" + _noArtSuffix
+    readonly property url noArtArtistCover: "qrc:///placeholder/noart_artistCover" + _noArtSuffix
+    readonly property url noArtVideoCover: "qrc:///placeholder/noart_videoCover" + _noArtSuffix
 
     // New indicator
     readonly property url newIndicator: "qrc:///misc/new_indicator.svg";
@@ -344,14 +364,14 @@ QtObject {
       return nb * VLCStyle.column_width + ( nb - 1 ) * VLCStyle.column_spacing;
     }
 
-    //dynamic margins based on screen width
+    //dynamic margins based on screen width, added to `layout_left_margin`
     function dynamicAppMargins(width : int) : int {
         if (width < smallWidth)
-            return margin_normal;
-        else if(width > mediumWidth)
-            return margin_large;
+            return 0;
+        else if (width > mediumWidth)
+            return margin_xlarge;
         else
-            return margin_normal + (width - smallWidth) * (margin_large - margin_normal) /
+            return margin_normal + (width - smallWidth) * (margin_xlarge - margin_normal) /
                     (mediumWidth - smallWidth);
     }
 }

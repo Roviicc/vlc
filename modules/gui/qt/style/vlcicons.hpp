@@ -111,6 +111,32 @@ class VLCIcons : public QObject {
     Q_PROPERTY(QChar medialibrary_remove MEMBER medialibrary_remove CONSTANT FINAL)
     Q_PROPERTY(QChar regex MEMBER regex CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_text_change_case_24_regular MEMBER ic_fluent_text_change_case_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_home_24_regular MEMBER ic_fluent_home_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_home_24_filled MEMBER ic_fluent_home_24_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_video_24_regular MEMBER ic_fluent_video_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_video_24_filled MEMBER ic_fluent_video_24_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_navigation_play_20_regular MEMBER ic_fluent_navigation_play_20_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_navigation_play_20_filled MEMBER ic_fluent_navigation_play_20_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_folder_24_regular MEMBER ic_fluent_folder_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_folder_24_filled MEMBER ic_fluent_folder_24_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_mic_24_regular MEMBER ic_fluent_mic_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_mic_24_filled MEMBER ic_fluent_mic_24_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_library_24_regular MEMBER ic_fluent_library_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_library_24_filled MEMBER ic_fluent_library_24_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_music_note_2_24_regular MEMBER ic_fluent_music_note_2_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_music_note_2_24_filled MEMBER ic_fluent_music_note_2_24_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_tag_24_regular MEMBER ic_fluent_tag_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_tag_24_filled MEMBER ic_fluent_tag_24_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_live_24_regular MEMBER ic_fluent_live_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_live_24_filled MEMBER ic_fluent_live_24_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_link_24_regular MEMBER ic_fluent_link_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_link_24_filled MEMBER ic_fluent_link_24_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_settings_24_regular MEMBER ic_fluent_settings_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_search_24_regular MEMBER ic_fluent_search_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_panel_left_24_regular MEMBER ic_fluent_panel_left_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_more_vertical_24_regular MEMBER ic_fluent_more_vertical_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_chevron_right_24_regular MEMBER ic_fluent_chevron_right_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_arrow_left_24_regular MEMBER ic_fluent_arrow_left_24_regular CONSTANT FINAL)
 
 
 public:
@@ -218,6 +244,32 @@ public:
     static constexpr inline QChar medialibrary_remove{ u'\ue05e' };
     static constexpr inline QChar regex{ u'\ue05f' };
     static constexpr inline QChar ic_fluent_text_change_case_24_regular{ u'\ue060' };
+    static constexpr inline QChar ic_fluent_home_24_regular{ u'\ue061' };
+    static constexpr inline QChar ic_fluent_home_24_filled{ u'\ue062' };
+    static constexpr inline QChar ic_fluent_video_24_regular{ u'\ue063' };
+    static constexpr inline QChar ic_fluent_video_24_filled{ u'\ue064' };
+    static constexpr inline QChar ic_fluent_navigation_play_20_regular{ u'\ue065' };
+    static constexpr inline QChar ic_fluent_navigation_play_20_filled{ u'\ue066' };
+    static constexpr inline QChar ic_fluent_folder_24_regular{ u'\ue067' };
+    static constexpr inline QChar ic_fluent_folder_24_filled{ u'\ue068' };
+    static constexpr inline QChar ic_fluent_mic_24_regular{ u'\ue069' };
+    static constexpr inline QChar ic_fluent_mic_24_filled{ u'\ue06a' };
+    static constexpr inline QChar ic_fluent_library_24_regular{ u'\ue06b' };
+    static constexpr inline QChar ic_fluent_library_24_filled{ u'\ue06c' };
+    static constexpr inline QChar ic_fluent_music_note_2_24_regular{ u'\ue06d' };
+    static constexpr inline QChar ic_fluent_music_note_2_24_filled{ u'\ue06e' };
+    static constexpr inline QChar ic_fluent_tag_24_regular{ u'\ue06f' };
+    static constexpr inline QChar ic_fluent_tag_24_filled{ u'\ue070' };
+    static constexpr inline QChar ic_fluent_live_24_regular{ u'\ue071' };
+    static constexpr inline QChar ic_fluent_live_24_filled{ u'\ue072' };
+    static constexpr inline QChar ic_fluent_link_24_regular{ u'\ue073' };
+    static constexpr inline QChar ic_fluent_link_24_filled{ u'\ue074' };
+    static constexpr inline QChar ic_fluent_settings_24_regular{ u'\ue075' };
+    static constexpr inline QChar ic_fluent_search_24_regular{ u'\ue076' };
+    static constexpr inline QChar ic_fluent_panel_left_24_regular{ u'\ue077' };
+    static constexpr inline QChar ic_fluent_more_vertical_24_regular{ u'\ue078' };
+    static constexpr inline QChar ic_fluent_chevron_right_24_regular{ u'\ue079' };
+    static constexpr inline QChar ic_fluent_arrow_left_24_regular{ u'\ue07a' };
 
 };
 

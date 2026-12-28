@@ -156,7 +156,6 @@ MainViewLoader {
                 }
 
                 selectedShadow.anchors.margins: VLCStyle.dp(1, VLCStyle.scale) // outside border
-                unselectedShadow.anchors.margins: VLCStyle.dp(1, VLCStyle.scale) // outside border
             }
         }
     }

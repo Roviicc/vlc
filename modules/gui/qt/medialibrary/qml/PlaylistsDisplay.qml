@@ -25,12 +25,18 @@ import VLC.MediaLibrary
 
 import VLC.Widgets as Widgets
 import VLC.Style
+import VLC.Util
 
 Widgets.PageLoader {
     id: root
 
+    Accessible.role: Accessible.Client
+    Accessible.name: qsTr("Playlists")
+    AccessibleCompat.id: "playlistsDisplay"
+
     property int displayMarginBeginning: 0
     property int displayMarginEnd: 0
+
     property bool enableBeginningFade: true
     property bool enableEndFade: true
 
@@ -59,12 +65,25 @@ Widgets.PageLoader {
 
             title: qsTr("Playlists")
 
+            headerAction: Component {
+                Widgets.ButtonExt {
+                    Theme.colorSet: Theme.ButtonAccent
+
+                    text: qsTr("New Playlist")
+                    iconTxt: VLCIcons.add
+
+                    AccessibleCompat.id: "newPlaylistButton"
+
+                    onClicked: playlistList.model.showDialogCreate()
+                }
+            }
+
             contentItem: PlaylistMediaList {
-                id: playlistView
+                id: playlistList
 
                 focus: true
 
-                isMusic: false
+                showAll: true
 
                 searchPattern: playlistPage.search.pattern
                 sortOrder: playlistPage.sort.order
@@ -83,7 +102,6 @@ Widgets.PageLoader {
                 }
             }
         }
-
     }
 
     Component {
@@ -92,7 +110,7 @@ Widgets.PageLoader {
         PlaylistMediaDisplay {
             id: playlist
 
-            isMusic: false
+            isMusic: true
 
             searchPattern: playlist.search.pattern
             sortOrder: playlist.sort.order

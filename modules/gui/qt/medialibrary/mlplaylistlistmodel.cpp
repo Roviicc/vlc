@@ -108,7 +108,7 @@ void appendMediaIntoPlaylist(vlc_medialibrary_t* ml, int64_t playlistId, const s
     [this, initialItems](quint64, const Ctx& ctx) {
         endTransaction(); // this is intentionally called here and not after `append()`
 
-        if (ctx.createdPlaylistId.id)
+        if (ctx.createdPlaylistId.id && !initialItems.isEmpty())
         {
             append(ctx.createdPlaylistId, initialItems);
         }
@@ -205,6 +205,26 @@ void appendMediaIntoPlaylist(vlc_medialibrary_t* ml, int64_t playlistId, const s
     [this](){
         endTransaction();
     });
+
+    return true;
+}
+
+//-------------------------------------------------------------------------------------------------
+
+/* Q_INVOKABLE */ bool MLPlaylistListModel::showDialogCreate()
+{
+    DialogsProvider * provider = DialogsProvider::getInstance();
+
+    bool ok = false;
+
+    const QString name = provider->getTextDialog(NULL, qtr("New Playlist"),
+                                                 qtr("Please enter the new playlist name:"),
+                                                 QString(), &ok).toString().trimmed();
+
+    if (!ok || name.isEmpty())
+        return false;
+
+    create(name, {});
 
     return true;
 }

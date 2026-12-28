@@ -780,7 +780,7 @@ modules/gui/qt/maininterface/mainctx.cpp
 modules/gui/qt/maininterface/mainctx.hpp
 modules/gui/qt/maininterface/mainctx_win32.cpp
 modules/gui/qt/maininterface/mainctx_win32.hpp
-modules/gui/qt/maininterface/qml/MenuTopbar.qml
+modules/gui/qt/maininterface/navigationmodel.cpp
 modules/gui/qt/maininterface/qml/LocalTopbar.qml
 modules/gui/qt/maininterface/qml/MainDisplay.qml
 modules/gui/qt/maininterface/qml/MainInterface.qml
@@ -788,6 +788,7 @@ modules/gui/qt/maininterface/qml/NoMedialibHome.qml
 modules/gui/qt/maininterface/qml/OpenFileSplitButton.qml
 modules/gui/qt/maininterface/qml/UpdatePane.qml
 modules/gui/qt/maininterface/qml/SideNavigationPane.qml
+modules/gui/qt/maininterface/qml/SideSearchField.qml
 modules/gui/qt/widgets/qml/EmptyLabelButton.qml
 modules/gui/qt/widgets/qml/EmptyLabel.qml
 modules/gui/qt/medialibrary/mlbookmarkmodel.cpp
@@ -825,7 +826,9 @@ modules/gui/qt/medialibrary/qml/MusicArtistsDisplay.qml
 modules/gui/qt/medialibrary/qml/MusicDisplay.qml
 modules/gui/qt/medialibrary/qml/MusicGenres.qml
 modules/gui/qt/medialibrary/qml/MusicGenresDisplay.qml
-modules/gui/qt/medialibrary/qml/MusicPlaylistsDisplay.qml
+modules/gui/qt/medialibrary/qml/PlaylistsDisplay.qml
+modules/gui/qt/medialibrary/qml/SearchDisplay.qml
+modules/gui/qt/medialibrary/qml/SearchPage.qml
 modules/gui/qt/medialibrary/qml/MusicTrackListDisplay.qml
 modules/gui/qt/medialibrary/qml/MusicTracksDisplay.qml
 modules/gui/qt/medialibrary/qml/PlaylistMedia.qml
@@ -839,7 +842,6 @@ modules/gui/qt/medialibrary/qml/VideoDisplay.qml
 modules/gui/qt/medialibrary/qml/VideoGridItem.qml
 modules/gui/qt/medialibrary/qml/VideoInfoExpandPanel.qml
 modules/gui/qt/medialibrary/qml/VideoListDisplay.qml
-modules/gui/qt/medialibrary/qml/VideoPlaylistsDisplay.qml
 modules/gui/qt/medialibrary/qml/VideoGridDisplay.qml
 modules/gui/qt/medialibrary/qml/MusicAlbumSectionDelegate.qml
 modules/gui/qt/medialibrary/qml/MLContextMenu.qml

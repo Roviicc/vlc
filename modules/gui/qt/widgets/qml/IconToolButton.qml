@@ -37,7 +37,8 @@ T.ToolButton {
 
     property color backgroundColor: Theme.bg.primary
 
-    property real radius: VLCStyle.button_radius
+    // round, or fully rounded when the button is not square
+    property real radius: Math.min(width, height) / 2
 
     // Settings
 

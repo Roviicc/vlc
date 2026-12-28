@@ -36,9 +36,7 @@ ButtonExt {
 
     signal menuIndicatorClicked()
 
-    rightPadding: leftPadding + implicitIndicatorWidth
-
-    spacing: VLCStyle.margin_xxsmall
+    rightPadding: VLCStyle.margin_small + implicitIndicatorWidth
 
     onKeyPressedFunc: function(event) {
         if (KeyHelper.matchRight(event) && contentItem?.menuIndicatorButton) {
@@ -126,6 +124,8 @@ ButtonExt {
                                      implicitContentHeight + topPadding + bottomPadding)
 
             padding: VLCStyle.margin_xsmall
+            leftPadding: VLCStyle.margin_small
+            rightPadding: VLCStyle.margin_small
 
             topInset: (background.border.width > 0 && background.border.color.a > 0) ? 0
                                                                                      : (root.background?.border.width ?? 0)
@@ -175,7 +175,8 @@ ButtonExt {
                 border.width: root.background?.border.width ?? 0
                 border.color: menuIndicator.visualFocus ? menuIndicator.Theme.visualFocus
                                                         : Qt.alpha(menuIndicator.Theme.visualFocus, 0.0)
-                radius: root.radius - menuIndicator.topInset
+                topRightRadius: root.radius - menuIndicator.topInset
+                bottomRightRadius: root.radius - menuIndicator.topInset
             }
 
             Theme.colorSet: Theme.ButtonAccent

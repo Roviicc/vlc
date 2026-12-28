@@ -78,6 +78,9 @@ public: // Interface
 
     Q_INVOKABLE bool deletePlaylists(const QVariantList & ids);
 
+    // asks for a name and creates an empty playlist
+    Q_INVOKABLE bool showDialogCreate();
+
     Q_INVOKABLE bool showDialogRename(const QModelIndex & index);
 
     Q_INVOKABLE MLItemId getItemId(int index) const;

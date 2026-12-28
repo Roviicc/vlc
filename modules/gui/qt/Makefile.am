@@ -807,6 +807,12 @@ ui_%.h: %.ui
 
 libqt_plugin_la_RES = \
 	pixmaps/VLCIcons.ttf \
+	fonts/Inter-Regular.otf \
+	fonts/Inter-Medium.otf \
+	fonts/Inter-SemiBold.otf \
+	fonts/Inter-Bold.otf \
+	fonts/OFL.txt \
+	fonts/README.md \
 	pixmaps/addons/addon_default.svg \
 	pixmaps/addons/addon_broken.svg \
 	pixmaps/addons/addon_blue.svg \
@@ -910,6 +916,32 @@ libqt_plugin_la_RES = \
 	pixmaps/icons/ic_fluent_arrow_sync_24_regular.svg \
 	pixmaps/icons/regex.svg \
 	pixmaps/icons/ic_fluent_text_change_case_24_regular.svg \
+	pixmaps/icons/ic_fluent_arrow_left_24_regular.svg \
+	pixmaps/icons/ic_fluent_chevron_right_24_regular.svg \
+	pixmaps/icons/ic_fluent_folder_24_filled.svg \
+	pixmaps/icons/ic_fluent_folder_24_regular.svg \
+	pixmaps/icons/ic_fluent_home_24_filled.svg \
+	pixmaps/icons/ic_fluent_home_24_regular.svg \
+	pixmaps/icons/ic_fluent_library_24_filled.svg \
+	pixmaps/icons/ic_fluent_library_24_regular.svg \
+	pixmaps/icons/ic_fluent_link_24_filled.svg \
+	pixmaps/icons/ic_fluent_link_24_regular.svg \
+	pixmaps/icons/ic_fluent_live_24_filled.svg \
+	pixmaps/icons/ic_fluent_live_24_regular.svg \
+	pixmaps/icons/ic_fluent_mic_24_filled.svg \
+	pixmaps/icons/ic_fluent_mic_24_regular.svg \
+	pixmaps/icons/ic_fluent_more_vertical_24_regular.svg \
+	pixmaps/icons/ic_fluent_music_note_2_24_filled.svg \
+	pixmaps/icons/ic_fluent_music_note_2_24_regular.svg \
+	pixmaps/icons/ic_fluent_navigation_play_20_filled.svg \
+	pixmaps/icons/ic_fluent_navigation_play_20_regular.svg \
+	pixmaps/icons/ic_fluent_panel_left_24_regular.svg \
+	pixmaps/icons/ic_fluent_search_24_regular.svg \
+	pixmaps/icons/ic_fluent_settings_24_regular.svg \
+	pixmaps/icons/ic_fluent_tag_24_filled.svg \
+	pixmaps/icons/ic_fluent_tag_24_regular.svg \
+	pixmaps/icons/ic_fluent_video_24_filled.svg \
+	pixmaps/icons/ic_fluent_video_24_regular.svg \
 	pixmaps/menu/add.svg \
 	pixmaps/menu/capture-card.svg \
 	pixmaps/menu/clear.svg \
@@ -967,10 +999,13 @@ libqt_plugin_la_RES = \
 	pixmaps/placeholder/noart.png \
 	pixmaps/placeholder/noart_album.svg \
 	pixmaps/placeholder/noart_albumCover.svg \
+	pixmaps/placeholder/noart_albumCover_dark.svg \
 	pixmaps/placeholder/noart_artist.svg \
 	pixmaps/placeholder/noart_artistCover.svg \
+	pixmaps/placeholder/noart_artistCover_dark.svg \
 	pixmaps/placeholder/noart_artist_small.svg \
 	pixmaps/placeholder/noart_videoCover.svg \
+	pixmaps/placeholder/noart_videoCover_dark.svg \
 	pixmaps/prefs/advprefs_audio.svg \
 	pixmaps/prefs/advprefs_codec.svg \
 	pixmaps/prefs/advprefs_extended.svg \
@@ -1077,13 +1112,13 @@ libqml_module_maininterface_a_ModulePath = VLC/MainInterface
 libqml_module_maininterface_a_CXXFLAGS = $(libqt_plugin_la_CXXFLAGS)
 libqml_module_maininterface_a_CPPFLAGS = $(libqt_plugin_la_CPPFLAGS)
 libqml_module_maininterface_a_QML = \
-	maininterface/qml/MenuTopbar.qml \
 	maininterface/qml/LocalTopbar.qml \
 	maininterface/qml/MainInterface.qml \
 	maininterface/qml/MainViewLoader.qml \
 	maininterface/qml/MainDisplay.qml \
 	maininterface/qml/SideNavigationPane.qml \
 	maininterface/qml/SideNavigationDelegate.qml \
+	maininterface/qml/SideSearchField.qml \
 	maininterface/qml/NoMedialibHome.qml \
 	maininterface/qml/OpenFileSplitButton.qml
 
@@ -1118,7 +1153,6 @@ libqml_module_medialibrary_a_QML = \
 	medialibrary/qml/MusicDisplay.qml \
 	medialibrary/qml/MusicGenres.qml \
 	medialibrary/qml/MusicGenresDisplay.qml \
-	medialibrary/qml/MusicPlaylistsDisplay.qml \
 	medialibrary/qml/MusicTrackListDisplay.qml \
 	medialibrary/qml/MusicTracksDisplay.qml \
 	medialibrary/qml/UrlListDisplay.qml \
@@ -1129,7 +1163,9 @@ libqml_module_medialibrary_a_QML = \
 	medialibrary/qml/PlaylistMediaList.qml \
 	medialibrary/qml/PlaylistMedia.qml \
 	medialibrary/qml/PlaylistMediaDisplay.qml \
-	medialibrary/qml/VideoPlaylistsDisplay.qml \
+	medialibrary/qml/PlaylistsDisplay.qml \
+	medialibrary/qml/SearchDisplay.qml \
+	medialibrary/qml/SearchPage.qml \
 	medialibrary/qml/VideoGridItem.qml \
 	medialibrary/qml/VideoInfoExpandPanel.qml \
 	medialibrary/qml/VideoListDisplay.qml \
@@ -1351,6 +1387,7 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/EmptyLabel.qml \
 	widgets/qml/EmptyLabelButton.qml \
 	widgets/qml/EmptyLabelHint.qml \
+	widgets/qml/EmptyState.qml \
 	widgets/qml/GridItem.qml \
 	widgets/qml/GridSortFilterControls.qml \
 	widgets/qml/HorizontalResizeHandle.qml \

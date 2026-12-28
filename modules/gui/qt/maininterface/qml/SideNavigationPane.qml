@@ -18,6 +18,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
+import QtQuick.Window
 import QtQml.Models
 
 import VLC.Style
@@ -30,30 +31,35 @@ import VLC.Util
 T.Pane {
     id: root
 
-    signal itemClicked(uri : var, item : Item)
+    signal itemClicked(uri : var)
 
-    //safe area margins for delegate content,
-    //so the background of the delegates fills the available space
-    //but the content remains within the safe area
-    property int safeAreaLeftMargin: 0
-    property int safeAreaRightMargin: 0
+    signal hideRequested()
 
-    property bool useAcrylic: true
+    // the user wants to see the results of the search
+    signal resultsRequested(int reason)
 
-    property bool delegateShowText: true
+    //whether the pane is displayed above the page
+    property bool overlay: false
 
     property alias model: navigationModel
 
     property alias view: listView
 
-    readonly property int minimumWidth: VLCStyle.expandNavigationPaneWidth + safeAreaLeftMargin + safeAreaRightMargin
+    property alias search: searchField
+
+    property alias hideButton: hideButton
+
+    readonly property int minimumWidth: VLCStyle.navigationPaneWidth
+
+    readonly property bool _showCSD: MainCtx.clientSideDecoration
+                                     && !(MainCtx.intfMainWindow.visibility === Window.FullScreen)
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: VLCStyle.margin_normal
+    padding: VLCStyle.margin_xsmall
 
     Theme.colorSet: Theme.Window
 
@@ -66,32 +72,48 @@ T.Pane {
         hasMedialib: MainCtx.mediaLibraryAvailable
     }
 
-    Connections {
-        target: History
+    function _updateCurrentIndex() {
+        for (let i = 0; i < listView.count; ++i) {
+            const uri = navigationModel.data(navigationModel.index(i, 0), NavigationModel.URI)
 
-        // NOTE: handles cases where the path changes not by clicking in the sidebar
-        function onViewPathChanged(viewPath) {
-            for (let i = 0; i < listView.count; ++i) {
-                const rowIndex = navigationModel.index(i, 0)
-                const uri = navigationModel.data(rowIndex, NavigationModel.URI)
-
-                if (uri && History.match(viewPath, uri)) {
-                    // handle back button
-                    listView.currentIndex = i
-
-                    // handle keyboard navigation
-                    if (!navigationModel.data(rowIndex, NavigationModel.EXPANDED))
-                        navigationModel.setData(rowIndex, true, NavigationModel.EXPANDED)
-
-                    return
-                }
+            if (uri && History.match(History.viewPath, uri)) {
+                listView.currentIndex = i
+                return
             }
         }
     }
 
-    background: Widgets.AcrylicBackground {
-        enabled: root.useAcrylic
-        tintColor: root.Theme.bg.primary
+    Connections {
+        target: History
+
+        // NOTE: handles cases where the path changes not by clicking in the sidebar
+        function onViewPathChanged() {
+            root._updateCurrentIndex()
+        }
+    }
+
+    background: Rectangle {
+        color: root.Theme.bg.primary
+
+        radius: VLCStyle.panel_radius
+
+        border.width: VLCStyle.border
+        border.color: root.Theme.border
+
+        Widgets.RoundedRectangleShadow {
+            visible: root.overlay
+            color: Qt.rgba(0, 0, 0, 0.24)
+            blurRadius: VLCStyle.dp(24, VLCStyle.scale)
+            yOffset: VLCStyle.dp(8, VLCStyle.scale)
+        }
+
+        // Don't let the page below react to the mouse
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: undefined
+            onWheel: (wheel) => { wheel.accepted = true }
+        }
     }
 
     contentItem:  Item {
@@ -103,6 +125,76 @@ T.Pane {
             anchors.fill: parent
             spacing: VLCStyle.margin_xsmall
 
+            Item {
+                id: nameRow
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: VLCStyle.dp(44, VLCStyle.scale)
+
+                Loader {
+                    anchors.fill: parent
+
+                    active: root._showCSD
+                    sourceComponent: Widgets.CSDTitlebarTapNDrapHandler {}
+                }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: VLCStyle.margin_xxsmall
+
+                    spacing: VLCStyle.margin_xsmall
+
+                    Widgets.BannerCone {
+                        sourceSize: Qt.size(VLCStyle.icon_logo, VLCStyle.icon_logo)
+                        color: root.Theme.accent
+                    }
+
+                    Widgets.LabelExt {
+                        Layout.fillWidth: true
+
+                        text: "VLC"
+
+                        color: root.Theme.fg.primary
+
+                        font.pixelSize: VLCStyle.fontSize_xlarge
+                        font.weight: Font.Bold
+                    }
+
+                    Widgets.IconToolButton {
+                        id: hideButton
+
+                        Layout.preferredWidth: VLCStyle.bannerButton_width
+                        Layout.preferredHeight: VLCStyle.bannerButton_height
+
+                        text: VLCIcons.ic_fluent_panel_left_24_regular
+                        description: qsTr("Sidebar")
+
+                        AccessibleCompat.id: "sidebarHideButton"
+
+                        Navigation.parentItem: root
+                        Navigation.downItem: searchField.visible ? searchField : listView
+
+                        onClicked: root.hideRequested()
+                    }
+                }
+            }
+
+            SideSearchField {
+                id: searchField
+
+                Layout.fillWidth: true
+                Layout.bottomMargin: VLCStyle.margin_xsmall
+
+                // there is nothing to search in without the media library
+                visible: MainCtx.mediaLibraryAvailable
+
+                Navigation.parentItem: root
+                Navigation.upItem: hideButton
+                Navigation.downItem: listView
+
+                onResultsRequested: (reason) => root.resultsRequested(reason)
+            }
+
             Widgets.ListViewExt {
                 id: listView
 
@@ -111,6 +203,8 @@ T.Pane {
 
                 clip: !fadingEdge.implicitClipping && (height < contentHeight)
                 focus: true
+
+                spacing: VLCStyle.margin_xxsmall
 
                 model: navigationModel
 
@@ -123,115 +217,84 @@ T.Pane {
 
                 Theme.colorSet: Theme.Window
 
-                fadingEdge.backgroundColor:  (root.background && root.background.visible && (root.background.color.a >= 1.0 || fadingEdge.uniformBackdrop)) ? root.background.color
-                                                                                                                                                            : "transparent"
-
-                component DelegateAnimation : NumberAnimation {
-                    easing.type: Easing.InOutSine
-                    duration: VLCStyle.duration_long
-                }
-
-                reuseItems: false // Not relevant here, we disable it because of QTBUG-131106 when transition is involved.
-
-                // As the docs note, `ListView` transitions do not seem to handle height animation. For that reason,
-                // we animate the height directly in the delegate (Qt's recommended workaround). Because of this, we
-                // do not need to have `addDisplaced` transition here, but we can have `removeDisplaced` here:
-                removeDisplaced: Transition {
-                    DelegateAnimation { property: "y" }
-                }
-
-                onCurrentIndexChanged: {
-                    const rowIndex = navigationModel.index(currentIndex, 0)
-
-                    if (rowIndex.valid && !navigationModel.data(rowIndex, NavigationModel.EXPANDED)
-                            && History.match(History.viewPath, navigationModel.data(rowIndex, NavigationModel.URI)))
-                        navigationModel.setData(rowIndex, true, NavigationModel.EXPANDED)
-                }
-
-                property bool readyForAnimations: false
-
-                onModelChanged: {
-                    if (!listView.readyForAnimations)
-                        Qt.callLater(() => { listView.readyForAnimations = true })
-                }
+                fadingEdge.backgroundColor: root.Theme.bg.primary
 
                 Navigation.parentItem: root
+                Navigation.upItem: searchField.visible ? searchField : hideButton
                 Navigation.downItem: loaderUpdateButton
+
+                onCountChanged: root._updateCurrentIndex()
+
+                // enter or space on the current item
+                onActionAtIndex: (index) => {
+                    const uri = itemAtIndex(index)?.uri
+                    if (uri)
+                        root.itemClicked(uri)
+                }
+
+                section.property: "section"
+                section.delegate: Widgets.LabelExt {
+                    required property string section
+
+                    width: ListView.view.width
+
+                    // the main pages are not in a group
+                    visible: section.length > 0
+                    height: visible ? (topPadding + VLCStyle.dp(28, VLCStyle.scale) + bottomPadding) : 0
+
+                    topPadding: VLCStyle.margin_small
+                    bottomPadding: VLCStyle.margin_xxsmall
+                    leftPadding: VLCStyle.margin_xsmall
+
+                    text: section
+                    elide: Text.ElideRight
+                    verticalAlignment: Text.AlignVCenter
+
+                    color: root.Theme.fg.secondary
+
+                    font.pixelSize: VLCStyle.fontSize_small
+                    font.weight: Font.DemiBold
+
+                    Accessible.role: Accessible.Heading
+                }
 
                 delegate: SideNavigationDelegate {
                     id: delegate
 
-                    width: ListView.view.contentWidth
-                    height: preferredHeight
-
-                    property real preferredHeight: shouldShow ? VLCStyle.buttonHeightNavigationPane : 0.0
-
-                    leftPadding: root.safeAreaLeftMargin + VLCStyle.margin_xsmall
-                    rightPadding: root.safeAreaRightMargin
-
-                    leftInset: root.safeAreaLeftMargin + implicitLeftInset
-                    rightInset: root.safeAreaRightMargin + implicitRightInset
-
-                    iconTxt: icon_alias
-                    text: title
-
-                    showText: root.delegateShowText
-
                     required property string title
                     required property var uri
-                    required property int depth
-                    // TODO: Qt 6.2 has property `icon` marked final, so we can't override it:
                     required property string icon_alias
-                    required property bool expandable
-                    required property bool expanded
-
+                    required property string icon_selected
                     required property int index
 
-                    visible: (height > 0.0)
+                    width: ListView.view.width
 
-                    property bool shouldShow: showText || (iconTxt.length > 0)
+                    iconTxt: icon_alias
+                    iconCheckedTxt: icon_selected
+                    text: title
 
-                    onShouldShowChanged: {
-                        if (listView.readyForAnimations)
-                            heightBehavior.enabled = true // At this point, it can keep being enabled for good.
+                    checked: !!uri && History.match(History.viewPath, uri)
+
+                    AccessibleCompat.id: {
+                        switch (uri?.join("/")) {
+                        case "home": return "homeNavBar"
+                        case "video": return "videoNavBar"
+                        case "playlists": return "playlistsNavBar"
+                        case "network": return "browseNavBar"
+                        case "music/artists": return "artistsNavBar"
+                        case "music/albums": return "albumsNavBar"
+                        case "music/tracks": return "tracksNavBar"
+                        case "music/genres": return "genresNavBar"
+                        case "discover/services": return "servicesNavBar"
+                        case "discover/url": return "urlNavBar"
+                        default: return ""
+                        }
                     }
-
-                    Binding on highlighted {
-                        when: !!uri && History.match(History.viewPath, uri)
-                        value: true
-                    }
-                    checked: (!showText || !expanded) && highlighted
 
                     onClicked: {
-                        itemClicked(uri, this)
                         listView.currentIndex = index
                         listView.forceActiveFocus(focusReason)
-                    }
-
-                    Behavior on height {
-                        id: heightBehavior
-
-                        enabled: false
-
-                        DelegateAnimation {
-                            onRunningChanged: {
-                                if (running) {
-                                    delegate.clip = true
-                                } else {
-                                    delegate.clip = false
-                                }
-                            }
-                        }
-                    }
-
-                    ListView.onAdd: {
-                        if (listView.readyForAnimations && delegate.showText) {
-                            heightBehavior.enabled = false
-                            delegate.height = 0.0
-                            heightBehavior.enabled = true
-                            delegate.height = Qt.binding(() => delegate.preferredHeight)
-                            heightBehavior.enabled = false
-                        }
+                        root.itemClicked(uri)
                     }
                 }
             }
@@ -247,16 +310,10 @@ T.Pane {
                 source: "qrc:///qt/qml/VLC/MediaLibrary/ScanProgressBar.qml"
 
                 onLoaded: {
-                    if (item.background) {
-                        item.background.opacity = 0.6
-                        item.background.radius = Qt.binding(() => VLCStyle.dp(4, VLCStyle.scale))
-                    }
+                    if (item.background)
+                        item.background.visible = false
 
-                    item.leftPadding = Qt.binding(function() { return root.safeAreaLeftMargin + VLCStyle.margin_small })
-                    item.rightPadding = Qt.binding(function() { return root.safeAreaRightMargin + VLCStyle.margin_small })
-
-                    item.leftInset = Qt.binding(() => { return VLCStyle.margin_xxsmall + root.safeAreaLeftMargin })
-                    item.rightInset = Qt.binding(() => { return VLCStyle.margin_xxsmall + root.safeAreaRightMargin })
+                    item.horizontalPadding = Qt.binding(() => VLCStyle.margin_xsmall)
                 }
             }
 
@@ -363,25 +420,13 @@ T.Pane {
 
                     verticalPadding: VLCStyle.margin_xxsmall
 
-                    leftPadding: root.safeAreaLeftMargin + VLCStyle.margin_xsmall
-                    rightPadding: root.safeAreaRightMargin + VLCStyle.margin_xsmall
-
-                    leftInset: root.safeAreaLeftMargin + VLCStyle.margin_xxsmall
-                    rightInset: root.safeAreaRightMargin + VLCStyle.margin_xxsmall
-
-                    topInset: VLCStyle.margin_xxxsmall
-                    bottomInset: VLCStyle.margin_xxxsmall
-
-                    topPadding: VLCStyle.margin_xxsmall
-                    bottomPadding: VLCStyle.margin_xxsmall
+                    horizontalPadding: VLCStyle.margin_xsmall
 
                     spacing: VLCStyle.margin_xsmall
 
-                    showText: root.delegateShowText
-
                     iconSize: VLCStyle.icon_banner
 
-                    font.pixelSize: VLCStyle.fontSize_normal
+                    font.pixelSize: VLCStyle.fontSize_large
 
                     text: {
                         switch (UpdateModel.updateStatus) {
@@ -502,26 +547,27 @@ T.Pane {
                 }
             }
 
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.leftMargin: VLCStyle.margin_xsmall
+                Layout.rightMargin: VLCStyle.margin_xsmall
+
+                implicitHeight: VLCStyle.border
+
+                color: root.Theme.border
+            }
+
             SideNavigationDelegate {
                 id: preferenceButton
 
                 AccessibleCompat.id: "preferencesButton"
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: VLCStyle.buttonHeightNavigationPane
 
-                leftPadding: root.safeAreaLeftMargin + VLCStyle.margin_xsmall
-                rightPadding: root.safeAreaRightMargin
-
-                leftInset: root.safeAreaLeftMargin + implicitLeftInset
-                rightInset: root.safeAreaRightMargin + implicitRightInset
-
-                iconTxt: VLCIcons.settings
+                iconTxt: VLCIcons.ic_fluent_settings_24_regular
                 text: qsTr("Preferences")
 
                 checked: DialogsProvider.prefsDialogVisible
-
-                showText: root.delegateShowText
 
                 onClicked: DialogsProvider.prefsDialog()
 
@@ -535,7 +581,6 @@ T.Pane {
                 Keys.onPressed: (e) => Navigation.defaultKeyAction(e)
                 Keys.onReleased: (e) => Navigation.defaultKeyReleaseAction(e)
             }
-
         }
     }
 }

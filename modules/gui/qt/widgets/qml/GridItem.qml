@@ -69,7 +69,6 @@ T.ItemDelegate {
     property alias pictureOverlay: picture.imageOverlay
 
     property alias selectedShadow: selectedShadow
-    property alias unselectedShadow: unselectedShadow
 
     property alias artworkTextureProvider: picture.textureProvider
 
@@ -113,7 +112,6 @@ T.ItemDelegate {
 
             PropertyChanges {
                 selectedShadow.opacity: 1.0
-                unselectedShadow.opacity: 0
                 picture.implicitPlayCoverShowPlay: true
             }
         }
@@ -248,6 +246,8 @@ T.ItemDelegate {
         //don't show the backgroud unless selected
         color: root.selected ?  root.Theme.bg.highlight : root.Theme.bg.primary
         border.color: visualFocus ? root.Theme.visualFocus : Qt.alpha(root.Theme.visualFocus, 0.0)
+
+        radius: root.pictureRadius + selectedBorderWidth
     }
 
     contentItem: ColumnLayout {
@@ -287,23 +287,20 @@ T.ItemDelegate {
                 }
              }
 
-            DefaultShadow {
-                id: unselectedShadow
-
-                visible: opacity > 0
-            }
-
+            // only visible when the item is hovered or focused
             DoubleShadow {
                 id: selectedShadow
 
                 visible: opacity > 0
                 opacity: 0
 
-                primaryVerticalOffset: VLCStyle.dp(6, VLCStyle.scale)
-                primaryBlurRadius: VLCStyle.dp(18, VLCStyle.scale)
+                primaryColor: Qt.rgba(0, 0, 0, .08)
+                primaryVerticalOffset: VLCStyle.dp(1, VLCStyle.scale)
+                primaryBlurRadius: VLCStyle.dp(3, VLCStyle.scale)
 
-                secondaryVerticalOffset: VLCStyle.dp(32, VLCStyle.scale)
-                secondaryBlurRadius: VLCStyle.dp(72, VLCStyle.scale)
+                secondaryColor: Qt.rgba(0, 0, 0, .24)
+                secondaryVerticalOffset: VLCStyle.dp(8, VLCStyle.scale)
+                secondaryBlurRadius: VLCStyle.dp(24, VLCStyle.scale)
 
                 z: -1
             }

@@ -36,7 +36,7 @@ T.Pane {
     rightPadding: view?.contentRightMargin ?? 0
 
     bottomPadding: VLCStyle.layoutTitle_bottom_padding
-    topPadding: VLCStyle.layoutTitle_top_padding
+    topPadding: VLCStyle.margin_large
 
     // Aliases
 
@@ -84,7 +84,11 @@ T.Pane {
 
             Layout.fillWidth: true
 
+            font.pixelSize: VLCStyle.fontSize_xlarge
+
             color: root.Theme.fg.primary
+
+            Accessible.role: Accessible.Heading
         }
 
         TextToolButton {
@@ -106,6 +110,30 @@ T.Pane {
             underlineOnHover: true
 
             font.pixelSize: VLCStyle.fontSize_large
+            font.weight: Font.Medium
+
+            contentItem: Row {
+                spacing: VLCStyle.margin_xxxsmall
+
+                T.Label {
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    text: button.text
+                    font: button.font
+                    color: root.Theme.accent
+
+                    //button text is already exposed
+                    Accessible.ignored: true
+                }
+
+                IconLabel {
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    text: VLCIcons.ic_fluent_chevron_right_24_regular
+                    font.pixelSize: VLCStyle.fontSize_large
+                    color: root.Theme.accent
+                }
+            }
 
             Navigation.parentItem: root
 

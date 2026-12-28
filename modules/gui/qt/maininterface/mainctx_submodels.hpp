@@ -103,7 +103,7 @@ signals:
 private:
     QJSValue m_model;
     QString m_criteria;
-    Qt::SortOrder m_order = Qt::DescendingOrder;
+    Qt::SortOrder m_order = Qt::AscendingOrder;
     bool m_available = false;
 };
 

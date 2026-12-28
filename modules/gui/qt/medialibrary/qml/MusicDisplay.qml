@@ -50,10 +50,6 @@ Widgets.PageLoader {
             displayText: qsTr("Genres"),
             name: "genres" ,
             url: "qrc:///qt/qml/VLC/MediaLibrary/MusicGenresDisplay.qml"
-        }, {
-            displayText: qsTr("Playlists"),
-            name: "playlists" ,
-            url: "qrc:///qt/qml/VLC/MediaLibrary/MusicPlaylistsDisplay.qml"
         }
     ]
 

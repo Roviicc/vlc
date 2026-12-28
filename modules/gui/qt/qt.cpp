@@ -52,6 +52,7 @@ extern "C" char **environ;
 #endif
 
 #include <QApplication>
+#include <QFontDatabase>
 #include <QDate>
 #include <QMutex>
 #include <QtQuickControls2/QQuickStyle>
@@ -797,6 +798,27 @@ static inline void registerMetaTypes()
     qRegisterMetaType<VLCDialog::QuestionType>();
 }
 
+/* Use Inter for the interface, and the fonts of the system for the scripts that
+ * Inter does not cover. */
+static void setInterfaceFont()
+{
+    for (const QString& file : { QStringLiteral(":/fonts/Inter-Regular.otf"),
+                                 QStringLiteral(":/fonts/Inter-Medium.otf"),
+                                 QStringLiteral(":/fonts/Inter-SemiBold.otf"),
+                                 QStringLiteral(":/fonts/Inter-Bold.otf") })
+    {
+        if (QFontDatabase::addApplicationFont(file) < 0)
+        {
+            qWarning() << "can't load the interface font" << file;
+            return;
+        }
+    }
+
+    QFont font = QApplication::font();
+    font.setFamilies(QStringList{QStringLiteral("Inter")} + font.families());
+    QApplication::setFont(font);
+}
+
 static void *Thread( void *obj )
 {
     qt_intf_t *p_intf = (qt_intf_t *)obj;
@@ -913,6 +935,7 @@ static void *Thread( void *obj )
     /* Start the QApplication here */
     QApplication app( argc, argv );
     app.setProperty("initialStyle", app.style()->name());
+    setInterfaceFont();
 
     {
         // Install custom translator:

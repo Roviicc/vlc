@@ -41,6 +41,9 @@ Loader {
     required property Component grid
     required property Component list
 
+    // always use the grid, for the views that are displayed as a row
+    property bool gridOnly: false
+
     // component to load when provided model is empty
     required property Component emptyLabel
 
@@ -122,7 +125,7 @@ Loader {
 
     // NOTE: We have to use a Component here. When using a var the onCurrentComponentChanged event
     //       gets called multiple times even when the currentComponent stays the same.
-    property Component currentComponent: MainCtx.gridView ? grid : list
+    property Component currentComponent: (gridOnly || MainCtx.gridView) ? grid : list
 
     // ### StackView compat:
     property alias initialItem: root.sourceComponent

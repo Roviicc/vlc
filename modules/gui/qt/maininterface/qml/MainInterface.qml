@@ -39,7 +39,8 @@ import VLC.Menus
 import VLC.Network
 import VLC.PlayerControls
 
-Item {
+// NOTE: The compositors give the focus to this item, it has to forward it to the view.
+FocusScope {
     id: root
 
     Accessible.role: Accessible.Client

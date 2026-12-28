@@ -164,7 +164,7 @@ FocusScope {
                 leftPadding: padding + VLCStyle.dp(4, VLCStyle.scale)
                 rightPadding: leftPadding + (insideRow.visible ? insideRow.width : 0.0)
 
-                radius: clearButton.radius
+                radius: VLCStyle.button_radius
 
                 selectByMouse: true
 

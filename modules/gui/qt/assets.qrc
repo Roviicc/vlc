@@ -95,13 +95,22 @@
         <file alias="noart.png">pixmaps/placeholder/noart.png</file>
         <file alias="noart_album.svg">pixmaps/placeholder/noart_album.svg</file>
         <file alias="noart_albumCover.svg">pixmaps/placeholder/noart_albumCover.svg</file>
+        <file alias="noart_albumCover_dark.svg">pixmaps/placeholder/noart_albumCover_dark.svg</file>
         <file alias="noart_artist.svg">pixmaps/placeholder/noart_artist.svg</file>
         <file alias="noart_artist_small.svg">pixmaps/placeholder/noart_artist_small.svg</file>
         <file alias="noart_artistCover.svg">pixmaps/placeholder/noart_artistCover.svg</file>
+        <file alias="noart_artistCover_dark.svg">pixmaps/placeholder/noart_artistCover_dark.svg</file>
         <file alias="noart_videoCover.svg">pixmaps/placeholder/noart_videoCover.svg</file>
+        <file alias="noart_videoCover_dark.svg">pixmaps/placeholder/noart_videoCover_dark.svg</file>
     </qresource>
     <qresource prefix="/">
         <file alias="VLCIcons.ttf">pixmaps/VLCIcons.ttf</file>
+    </qresource>
+    <qresource prefix="/fonts">
+        <file alias="Inter-Regular.otf">fonts/Inter-Regular.otf</file>
+        <file alias="Inter-Medium.otf">fonts/Inter-Medium.otf</file>
+        <file alias="Inter-SemiBold.otf">fonts/Inter-SemiBold.otf</file>
+        <file alias="Inter-Bold.otf">fonts/Inter-Bold.otf</file>
     </qresource>
     <qresource prefix="/prefsmenu">
         <file alias="advprefs_audio.svg">pixmaps/prefs/advprefs_audio.svg</file>
