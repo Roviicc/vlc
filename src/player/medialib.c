@@ -35,6 +35,16 @@ vlc_player_IsNearEnd(const vlc_ml_media_t *media, float pos)
     return media->i_duration <= 0 && pos > .95f;
 }
 
+/* A file that is converted or streamed is not watched: it has to start at its
+ * beginning, and its progress stays the one of the last time it was played. */
+static bool
+vlc_player_IsStreamOutput(const struct vlc_player_input *input)
+{
+    char *sout = var_GetNonEmptyString(input->thread, "sout");
+    free(sout);
+    return sout != NULL;
+}
+
 void
 vlc_player_input_RestoreMlStates(struct vlc_player_input* input, bool force_pos)
 {
@@ -46,6 +56,9 @@ vlc_player_input_RestoreMlStates(struct vlc_player_input* input, bool force_pos)
         restore_pos = VLC_PLAYER_RESTORE_PLAYBACK_POS_ALWAYS;
     else
         restore_pos = var_InheritInteger(input->thread, "restore-playback-pos");
+
+    if (!force_pos && vlc_player_IsStreamOutput(input))
+        return;
 
     const bool restore_states = var_InheritBool(input->thread, "restore-playback-states");
 
@@ -200,6 +213,9 @@ vlc_player_UpdateMLStates(vlc_player_t *player, struct vlc_player_input* input)
     /* Do not save states for any secondary player. If this player's parent is
        the main vlc object, then it's the main player */
     if (player->obj.priv->parent != (vlc_object_t*)vlc_object_instance(player))
+        return;
+
+    if (vlc_player_IsStreamOutput(input))
         return;
 
     vlc_medialibrary_t* ml = vlc_ml_instance_get(player);

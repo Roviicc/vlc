@@ -24,6 +24,7 @@
 
 #include "player/player_controller.hpp"
 #include "playlist/playlist_controller.hpp"
+#include "dialogs/dialogs/dialogmodel.hpp"
 
 #include <QBoxLayout>
 #include <QDialogButtonBox>
@@ -91,6 +92,9 @@ ConvertProgressDialog::ConvertProgressDialog( QWindow *parent, qt_intf_t *_p_int
     connect( THEMIM, &PlayerController::positionChanged, this, &ConvertProgressDialog::onPositionChanged );
     connect( THEMIM, &PlayerController::currentMediaStopping, this, &ConvertProgressDialog::onStopping );
 
+    if( const auto errors = DialogErrorModel::getInstance() )
+        connect( errors, &DialogErrorModel::countChanged, this, &ConvertProgressDialog::onError );
+
     updateButton();
     resize( 504, 320 );
 }
@@ -118,6 +122,12 @@ void ConvertProgressDialog::addFile( const SharedInputItem &item, const QString 
     file.progress->setProperty( "thin", true );
     file.progress->setAccessibleName( name );
 
+    file.reason = new QLabel;
+    file.reason->setProperty( "small", true );
+    file.reason->setTextFormat( Qt::PlainText );
+    file.reason->setWordWrap( true );
+    file.reason->hide();
+
     const auto texts = new QHBoxLayout;
     texts->addWidget( title, 1 );
     texts->addWidget( file.status );
@@ -127,6 +137,7 @@ void ConvertProgressDialog::addFile( const SharedInputItem &item, const QString 
     rowLayout->setSpacing( 8 );
     rowLayout->addLayout( texts );
     rowLayout->addWidget( file.progress );
+    rowLayout->addWidget( file.reason );
 
     // the last one is the stretch
     m_layout->insertWidget( m_layout->count() - 1, file.row );
@@ -205,12 +216,47 @@ void ConvertProgressDialog::onStopping( const SharedInputItem &item, bool comple
         if( file.item != item || file.state == Done || file.state == Failed )
             continue;
 
-        file.state = completed ? Done : Failed;
+        file.state = completed && file.error.isEmpty() ? Done : Failed;
         updateFile( file );
         // playing it again would convert it again
         removeFromQueue( item );
     }
     updateButton();
+}
+
+void ConvertProgressDialog::onError()
+{
+    const auto errors = DialogErrorModel::getInstance();
+    const QModelIndex index = errors->index( errors->count() - 1, 0 );
+    if( !index.isValid() )
+        return;
+
+    // the errors of other things don't matter for the file
+    if( errors->data( index, DialogErrorModel::DIALOG_TITLE ).toString() != qtr( "Streaming / Transcoding failed" ) )
+        return;
+
+    const auto file = std::find_if( m_files.begin(), m_files.end(), []( const File &f ) {
+        return f.state == Running;
+    } );
+    if( file == m_files.end() || !file->error.isEmpty() )
+        return;
+
+    file->error = errors->data( index, DialogErrorModel::DIALOG_TEXT ).toString();
+
+    // The file can't be written, for example because the disk is full: the rest would be lost.
+    // Other errors can be about the subtitles alone, so the conversion goes on.
+    if( file->error.startsWith( file->name + QLatin1Char( ':' ) ) )
+    {
+        file->state = Failed;
+        const SharedInputItem item = file->item;
+        const bool last = !isRunning();
+        if( last )
+            THEMPL->stop();
+        // the next file starts when the current one is removed
+        removeFromQueue( item );
+        updateButton();
+    }
+    updateFile( *file );
 }
 
 void ConvertProgressDialog::cancel()
@@ -291,6 +337,10 @@ void ConvertProgressDialog::updateFile( File &file )
     file.progress->setRange( 0, unknown ? 0 : PROGRESS_STEPS );
     file.progress->setValue( value );
     file.status->setText( unknown ? QString() : status );
+    // the name is above it already
+    const QString name = file.name + QLatin1String( ": " );
+    file.reason->setText( file.error.startsWith( name ) ? file.error.mid( name.size() ) : file.error );
+    file.reason->setVisible( !file.error.isEmpty() );
 
     const auto setProperty = [&file]( const char *name, bool enabled )
     {

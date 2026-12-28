@@ -58,6 +58,36 @@
 
 #define SOUT_CFG_PREFIX "sout-file-"
 
+struct sout_file_sys
+{
+    int fd; /* first, the functions below only need this one */
+    bool error_shown;
+};
+
+/* Tell the user why the file can't be written, but only once: when the disk is
+ * full, each of the thousands of writes fails. */
+static void ShowError( sout_access_out_t *access, bool *shown,
+                       const char *path, int err )
+{
+    if( *shown )
+        return;
+    *shown = true;
+
+    const char *name = strrchr( path, DIR_SEP_CHAR );
+    vlc_dialog_display_error( access, _("Streaming / Transcoding failed"),
+                              "%s: %s", name ? name + 1 : path,
+                              vlc_strerror( err ) );
+}
+
+static void WriteError( sout_access_out_t *access, int err )
+{
+    struct sout_file_sys *sys = access->p_sys;
+
+    if( !sys->error_shown )
+        msg_Err( access, "cannot write: %s", vlc_strerror_c(err) );
+    ShowError( access, &sys->error_shown, access->psz_path, err );
+}
+
 /*****************************************************************************
  * Read: standard read on a file descriptor.
  *****************************************************************************/
@@ -87,8 +117,9 @@ static ssize_t Write( sout_access_out_t *p_access, block_t *p_buffer )
         {
             if (errno == EINTR)
                 continue;
+            const int err = errno;
             block_ChainRelease (p_buffer);
-            msg_Err( p_access, "cannot write: %s", vlc_strerror_c(errno) );
+            WriteError( p_access, err );
             return -1;
         }
 
@@ -130,8 +161,9 @@ static ssize_t WritePipe(sout_access_out_t *access, block_t *block)
             if (errno == EINTR)
                 continue;
 
+            const int err = errno;
             block_ChainRelease(block);
-            msg_Err(access, "cannot write: %s", vlc_strerror_c(errno));
+            WriteError(access, err);
             total = -1;
             break;
         }
@@ -168,8 +200,9 @@ static ssize_t Send(sout_access_out_t *access, block_t *block)
         {   /* FIXME: errno is meaningless if val is zero */
             if (errno == EINTR)
                 continue;
+            const int err = errno;
             block_ChainRelease(block);
-            msg_Err(access, "cannot write: %s", vlc_strerror_c(errno));
+            WriteError(access, err);
             return -1;
         }
 
@@ -234,10 +267,12 @@ static int Open( vlc_object_t *p_this )
 {
     sout_access_out_t   *p_access = (sout_access_out_t*)p_this;
     int fd;
-    int *fdp = vlc_obj_malloc(p_this, sizeof (*fdp));
+    struct sout_file_sys *sys = vlc_obj_malloc(p_this, sizeof (*sys));
 
-    if (unlikely(fdp == NULL))
+    if (unlikely(sys == NULL))
         return VLC_ENOMEM;
+
+    sys->error_shown = false;
 
     config_ChainParse( p_access, SOUT_CFG_PREFIX, ppsz_sout_options, p_access->p_cfg );
 
@@ -303,11 +338,14 @@ static int Open( vlc_object_t *p_this )
             fd = vlc_open (path, flags, 0666);
             if (fd != -1)
                 break;
-            if (fd == -1)
-                msg_Err (p_access, "cannot create %s: %s", path,
-                         vlc_strerror_c(errno));
-            if (overwrite || errno != EEXIST)
+            const int err = errno;
+            msg_Err (p_access, "cannot create %s: %s", path,
+                     vlc_strerror_c(err));
+            if (overwrite || err != EEXIST)
+            {
+                ShowError (p_access, &sys->error_shown, path, err);
                 break;
+            }
             flags &= ~O_EXCL;
         }
         while (vlc_dialog_wait_question (p_access, VLC_DIALOG_QUESTION_NORMAL,
@@ -321,8 +359,8 @@ static int Open( vlc_object_t *p_this )
             return VLC_EGENERIC;
     }
 
-    *fdp = fd;
-    p_access->p_sys = fdp;
+    sys->fd = fd;
+    p_access->p_sys = sys;
 
     struct stat st;
 
