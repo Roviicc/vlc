@@ -1408,6 +1408,8 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/ExpandGridItemView.qml \
 	widgets/qml/EmptyPage.qml \
 	widgets/qml/EmptyState.qml \
+	widgets/qml/LoadingShapes.qml \
+	widgets/qml/MissingCover.qml \
 	widgets/qml/GridItem.qml \
 	widgets/qml/GridListSwitch.qml \
 	widgets/qml/GridSortFilterControls.qml \
@@ -1435,7 +1437,7 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/PlayCover.qml \
 	widgets/qml/RoundButtonExt.qml \
 	widgets/qml/ScaledImage.qml \
-	widgets/qml/TextAutoScroller.qml \
+	widgets/qml/ElidedText.qml \
 	widgets/qml/SearchBox.qml \
 	widgets/qml/SliderExt.qml \
 	widgets/qml/SortControl.qml \

@@ -162,8 +162,10 @@ MainViewLoader {
                 image: model.small_cover ?? ""
                 fallbackImage: model.isVideo ? VLCStyle.noArtVideoCover : VLCStyle.noArtAlbumCover
 
-                title: model.title || qsTr("Unknown Title")
-                subtitle: model.duration?.formatHMS() ?? "--:--"
+                title: model.title || qsTr("Unknown title")
+                missing: model.isMissing ?? false
+
+                subtitle: missing ? qsTr("File not found") : (model.duration?.formatHMS() ?? "--:--")
 
                 opacity: gridView.expandIndex !== -1 && gridView.expandIndex !== index ? 0.7 : 1
 

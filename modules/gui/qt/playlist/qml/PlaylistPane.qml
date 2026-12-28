@@ -190,6 +190,9 @@ T.Pane {
                         if (listView.count <= 0)
                             return "" // Not visible otherwise
 
+                        if (listView.count !== root.model.count)
+                            return qsTr("%1 of %2 elements").arg(listView.count).arg(root.model.count)
+
                         let duration
                         const model = listView.model
                         if (model instanceof PlaylistListModel) {
@@ -294,6 +297,9 @@ T.Pane {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
+
+            // the filter field must not hide the first items
+            Layout.topMargin: searchBox.expanded ? searchBox.popup.height : 0
 
             selectionModel: ListSelectionModel {
                 model: listView.model
@@ -537,6 +543,14 @@ T.Pane {
                 iconTxt: filtered ? VLCIcons.search : VLCIcons.playlist
                 text: filtered ? qsTr("No results") : qsTr("No content yet")
                 hint: filtered ? "" : qsTr("Drag & Drop some content here!")
+
+                Navigation.parentItem: listView
+                Navigation.upItem: sort
+
+                OpenFileSplitButton {
+                    visible: !noContentInfo.filtered
+                    focus: true
+                }
 
                 Binding on visible {
                     delayed: true

@@ -61,7 +61,11 @@ public:
 
 signals:
     void mediaAdded(SharedInputItem media);
-    void mediaRemoved(SharedInputItem media);
+    /**
+     * @param gone the media is no longer available, for instance the device was unplugged.
+     *             It is false when the list is only cleared, before it is filled again
+     */
+    void mediaRemoved(SharedInputItem media, bool gone);
 
 private:
     void addItems(const std::vector<SharedInputItem>& inputList,

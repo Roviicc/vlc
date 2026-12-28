@@ -96,13 +96,12 @@ T.Control {
 
     property Component defaultDelegate: TableRowDelegate {
         id: defaultDelId
-        Widgets.TextAutoScroller {
+        Widgets.ElidedText {
 
             anchors.fill: parent
 
             label: text
-            forceScroll: defaultDelId.currentlyFocused
-            clip: scrolling
+            showFullText: defaultDelId.currentlyFocused
 
             Widgets.ListLabel {
                 id: text

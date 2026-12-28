@@ -56,6 +56,7 @@ Widgets.TableViewExt {
 
         text: qsTr("Album"),
 
+        colDelegate: tableColumns.albumDelegate,
     })
 
     property var _lineArtist: ({
@@ -189,6 +190,7 @@ Widgets.TableViewExt {
         id: tableColumns
 
         showCriterias: (root.sortModel === root._modelSmall)
+        hasAlbumColumn: !showCriterias
     }
 
     MLAudioModel {
@@ -198,10 +200,7 @@ Widgets.TableViewExt {
         onLoadingChanged: {
             if (loading) {
                 MainCtx.setCursor(root, Qt.BusyCursor)
-                visibilityTimer.start()
             } else {
-                visibilityTimer.stop()
-                progressIndicator.visible = false
                 MainCtx.unsetCursor(root)
             }
         }
@@ -217,24 +216,13 @@ Widgets.TableViewExt {
         model: rootmodel
     }
 
-    Widgets.ProgressIndicator {
-        id: progressIndicator
+    Widgets.LoadingShapes {
+        parent: root // not in the content item
 
-        anchors.centerIn: parent
+        anchors.fill: parent
         z: 99
 
-        visible: false
-
-        text: ""
-
-        Timer {
-            id: visibilityTimer
-
-            interval: VLCStyle.duration_humanMoment
-
-            onTriggered: {
-                progressIndicator.visible = true
-            }
-        }
+        view: root
+        loading: rootmodel.loading && rootmodel.count === 0
     }
 }

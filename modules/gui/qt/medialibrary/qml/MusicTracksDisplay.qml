@@ -87,8 +87,9 @@ Widgets.PageExt {
 
             anchors.fill: parent
 
-            visible: model.count > 0
-            focus: model.count > 0
+            // grey shapes are displayed while loading
+            visible: model.loading || model.count > 0
+            focus: visible
 
             searchPattern: root.search.pattern
             sortOrder: root.sort.order

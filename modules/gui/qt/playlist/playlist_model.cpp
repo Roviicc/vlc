@@ -120,7 +120,13 @@ on_playlist_items_updated(vlc_playlist_t *playlist, size_t index,
             return;
         int count = updated.size();
         for (int i = 0; i < count; ++i)
+        {
+            // the length is often known after the item is added
+            that->m_duration -= that->m_items[index + i].getDuration();
+            that->m_duration += updated[i].getDuration();
             that->m_items[index + i] = updated[i]; /* sync metadata */
+        }
+        emit that->q_func()->durationChanged();
         that->notifyItemsChanged(index, count);
     });
 }
@@ -188,6 +194,7 @@ void PlaylistListModelPrivate::onItemsReset(const QVector<PlaylistItem>&& newCon
         }
     }
 
+    emit q->durationChanged();
     emit q->countChanged(m_items.size());
 }
 
@@ -205,6 +212,7 @@ void PlaylistListModelPrivate::onItemsAdded(const QVector<PlaylistItem>&& added,
         m_duration += i.getDuration();
     }
 
+    emit q->durationChanged();
     emit q->countChanged(m_items.size());
 }
 
@@ -251,6 +259,7 @@ void PlaylistListModelPrivate::onItemsRemoved(size_t index, size_t count)
             m_duration += i.getDuration();
     }
 
+    emit q->durationChanged();
     emit q->countChanged(m_items.size());
 }
 

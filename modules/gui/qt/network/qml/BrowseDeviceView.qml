@@ -322,15 +322,14 @@ FocusScope {
                 Widgets.TableRowDelegate {
                     id: itemText
 
-                    Widgets.TextAutoScroller {
+                    Widgets.ElidedText {
 
                         anchors.fill: parent
 
-                        clip: scrolling
 
                         label: itemLabel
 
-                        forceScroll: itemText.currentlyFocused
+                        showFullText: itemText.currentlyFocused
 
                         Widgets.ListLabel {
                             id: itemLabel

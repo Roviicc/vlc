@@ -133,7 +133,7 @@ Widgets.TableRowDelegate {
 
             width: Math.max(0, parent.width - x)
 
-            Widgets.TextAutoScroller {
+            Widgets.ElidedText {
                 id: itemText
 
                 anchors.left: parent.left
@@ -144,11 +144,10 @@ Widgets.TableRowDelegate {
 
                 visible: (listLabel.text)
 
-                clip: scrolling
 
                 label: listLabel
 
-                forceScroll: root.currentlyFocused
+                showFullText: root.currentlyFocused
 
                 Widgets.ListLabel {
                     id: listLabel

@@ -251,7 +251,7 @@ T.Control {
 
                 Layout.fillWidth: true
 
-                text: delegate.title || qsTr("Unknown Title")
+                text: delegate.title || qsTr("Unknown title")
                 color: delegate.isCurrent ? delegate.Theme.accent : delegate.Theme.fg.primary
             }
 

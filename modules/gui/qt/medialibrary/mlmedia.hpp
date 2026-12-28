@@ -31,6 +31,7 @@
 
 #include <QObject>
 #include <QDateTime>
+#include <QFileInfo>
 #include <QTimeZone>
 
 class MLMedia : public MLItem
@@ -58,6 +59,22 @@ public:
             return QUrl();
         };
 
+        // The library learns that a file was removed when the folder is scanned again.
+        // NOTE: The media are created on the media library thread.
+        const auto isMissing = [&media]
+        {
+            for (const vlc_ml_file_t &file: ml_range_iterate<vlc_ml_file_t>(media->p_files))
+            {
+                if (file.i_type != VLC_ML_FILE_TYPE_MAIN)
+                    continue;
+                if (!file.b_present)
+                    return true;
+                const QUrl url = QUrl::fromEncoded(file.psz_mrl);
+                return url.isLocalFile() && !QFileInfo::exists(url.toLocalFile());
+            }
+            return false;
+        };
+
         m_title = qfu(media->psz_title);
         m_fileName = qfu(media->psz_filename);
         m_smallThumbnail = getThumbnail(media->thumbnails[VLC_ML_THUMBNAIL_SMALL]);
@@ -67,6 +84,7 @@ public:
         m_progress = media->f_progress;
         m_playCount = media->i_playcount;
         m_mrl = getMRL();
+        m_isMissing = isMissing();
         m_type = media->i_type;
         m_isFavorite = media->b_is_favorite;
         m_lastPlayedDate = QDateTime::fromSecsSinceEpoch(media->i_last_played_date, QTimeZone::systemTimeZone());
@@ -78,6 +96,7 @@ public:
     qreal progress() const { return m_progress; }
     int playCount() const { return m_playCount; }
     QString mrl() const { return m_mrl.toEncoded(); }
+    bool isMissing() const { return m_isMissing; }
     vlc_ml_media_type_t type() const { return m_type; }
     bool isFavorite() const { return m_isFavorite; }
     void setIsFavorite(const bool isFavorite) { m_isFavorite = isFavorite; }
@@ -111,10 +130,11 @@ protected:
     MLThumbnail m_smallThumbnail;
     MLThumbnail m_bannerThumbnail;
     VLCDuration m_duration;
-    qreal m_progress;
-    int m_playCount;
+    qreal m_progress = 0;
+    int m_playCount = 0;
     QUrl m_mrl;
     vlc_ml_media_type_t m_type;
-    bool m_isFavorite;
+    bool m_isFavorite = false;
+    bool m_isMissing = false;
     QDateTime m_lastPlayedDate;
 };

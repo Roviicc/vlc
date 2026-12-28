@@ -43,7 +43,12 @@ Widgets.GridItem {
     fillMode: Image.Stretch
 
     title: model.title || qsTr("Unknown title")
+    missing: model.isMissing ?? false
+
     subtitle: {
+        if (missing)
+            return qsTr("File not found")
+
         const duration = model?.duration
         // the length is not known until the file is analyzed
         if (!duration?.valid())

@@ -138,6 +138,7 @@ QHash<int, QByteArray> MLMediaModel::roleNames() const
         {MEDIA_PLAYCOUNT, QByteArrayLiteral("playcount")},
         {MEDIA_LAST_PLAYED_DATE, QByteArrayLiteral("last_played_date")},
         {MEDIA_IS_DELETABLE_FILE, QByteArrayLiteral("isDeletableFile")},
+        {MEDIA_IS_MISSING, QByteArrayLiteral("isMissing")},
     };
 }
 
@@ -190,6 +191,8 @@ QVariant MLMediaModel::itemRoleData(const MLItem *item, int role) const
         return QVariant::fromValue( media->lastPlayedDate().toString( QLocale::system().dateFormat( QLocale::ShortFormat ) ) );
     case MEDIA_IS_DELETABLE_FILE:
         return QVariant::fromValue(getPermissions(media));
+    case MEDIA_IS_MISSING:
+        return QVariant::fromValue(media->isMissing());
     }
     return {};
 }

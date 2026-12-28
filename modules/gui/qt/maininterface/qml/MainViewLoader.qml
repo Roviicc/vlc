@@ -53,16 +53,6 @@ Loader {
     // behave like a Page
     property var pagePrefix: []
 
-    // default `loadingComponent` which is instantiated as `_loadingItem`
-    // only once, i.e., when the model is loading for the first time
-    property Component loadingComponent: Component {
-        Widgets.ProgressIndicator {
-            text: ""
-        }
-    }
-
-    property Item _loadingItem: null
-
     // component to load when the model takes a very long time
     property Component slowLabel: null
 
@@ -83,14 +73,6 @@ Loader {
         } else {
             MainCtx.unsetCursor(root)
         }
-
-        if (isLoading && !_loadingItem && loadingComponent)
-            _loadingItem = loadingComponent.createObject(this, {
-                "anchors.centerIn": root,
-                "visible": false,
-                "z": 1
-            })
-        else if (!isLoading && _loadingItem) _loadingItem.visible = false
 
         _slow = false
     }
@@ -253,14 +235,13 @@ Loader {
             setCurrentItemFocus(reason)
     }
 
-    Timer {
-        running: isLoading && _loadingItem
+    Widgets.LoadingShapes {
+        anchors.fill: parent
 
-        interval: VLCStyle.duration_humanMoment
+        z: 1
 
-        onTriggered: {
-            _loadingItem.visible = Qt.binding(() => !root._slow)
-        }
+        view: root.currentItem
+        loading: root.isLoading && root.count === 0 && !root._slow
     }
 
     Timer {
@@ -278,9 +259,7 @@ Loader {
 
         z: 1
 
-        // We can not depend on the existence of loading indicator here, unless we want this to be a delayed binding.
-        // Instead, use the condition where loading indicator is created (either shown, or pending to be shown):
-        active: (root.count === 0) && (root._slow || (root.emptyLabel && (!root.isLoading || !root.loadingComponent)))
+        active: (root.count === 0) && (root._slow || (root.emptyLabel && !root.isLoading))
 
         sourceComponent: root._slow ? root.slowLabel : root.emptyLabel
 

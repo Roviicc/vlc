@@ -304,6 +304,8 @@ Widgets.PageExt {
 
                     sd_source: NetworkDeviceModel.CAT_DEVICES
                     source_name: "*"
+
+                    onDisconnected: (name) => root._onDisconnected(name)
                 }
             }
 
@@ -328,6 +330,8 @@ Widgets.PageExt {
                     sd_source: NetworkDeviceModel.CAT_LAN
                     source_name: "*"
 
+                    onDisconnected: (name) => root._onDisconnected(name)
+
                     limit: lanSection.maximumCount
 
                     sortOrder: root.sort.order
@@ -336,6 +340,10 @@ Widgets.PageExt {
                 }
             }
         }
+    }
+
+    function _onDisconnected(name) {
+        Toaster.showInfo(qsTr("%1 was disconnected").arg(name))
     }
 
     function resetFocus() {

@@ -120,13 +120,16 @@ MainViewLoader {
                                   : (root.isMusic ? "playlist-music" : "playlist-video")
 
         function onBusynessChanged() {
-            if (transactionPending || loading) {
+            if (transactionPending || loading)
                 MainCtx.setCursor(root, Qt.BusyCursor)
+            else
+                MainCtx.unsetCursor(root)
+
+            if (transactionPending) {
                 visibilityTimer.start()
             } else {
                 visibilityTimer.stop()
                 progressIndicator.visible = false
-                MainCtx.unsetCursor(root)
             }
         }
 
@@ -229,7 +232,7 @@ MainViewLoader {
 
         z: 99
 
-        text: root.model?.transactionPending ? qsTr("Processing...") : ""
+        text: qsTr("Processing...")
 
         Timer {
             id: visibilityTimer

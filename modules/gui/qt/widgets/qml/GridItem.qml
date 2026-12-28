@@ -48,6 +48,9 @@ T.ItemDelegate {
     // if the item is selected
     property bool selected: false
 
+    // if the file was moved or deleted
+    property bool missing: false
+
     // Aliases
 
     property alias mediaCover: picture
@@ -288,6 +291,17 @@ T.ItemDelegate {
                 }
              }
 
+            Loader {
+                anchors.fill: parent
+
+                active: root.missing
+
+                sourceComponent: Widgets.MissingCover {
+                    radius: picture.radius
+                    iconSize: VLCStyle.icon_normal
+                }
+            }
+
             // only visible when the item is hovered or focused
             Item {
                 id: scrim
@@ -343,13 +357,12 @@ T.ItemDelegate {
             }
         }
 
-        Widgets.TextAutoScroller {
+        Widgets.ElidedText {
             id: titleTextRect
 
             label: titleLabel
-            forceScroll: root.visualFocus
+            showFullText: root.visualFocus
             visible: root.title !== ""
-            clip: scrolling
 
             Layout.preferredWidth: Math.min(titleLabel.implicitWidth, root.width)
             Layout.preferredHeight: titleLabel.height

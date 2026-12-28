@@ -161,11 +161,10 @@ T.ItemDelegate {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
 
-            Widgets.TextAutoScroller {
+            Widgets.ElidedText {
                 label: artistName
 
-                forceScroll: root.visualFocus
-                clip: scrolling
+                showFullText: root.visualFocus
 
                 width: parent.width
                 height: artistName.implicitHeight

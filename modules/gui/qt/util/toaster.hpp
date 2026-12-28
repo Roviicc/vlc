@@ -74,6 +74,7 @@ public:
     bool canUndo() const { return static_cast<bool>(m_undo); }
     bool hasDetails() const { return m_hasDetails; }
 
+    Q_INVOKABLE void showInfo(const QString &title) { show(Info, title); }
     Q_INVOKABLE void showError(const QString &title, const QString &text = {});
 
     /// close the error about this file or folder, if it is displayed: the page tells it already

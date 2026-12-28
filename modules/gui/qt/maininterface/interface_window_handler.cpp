@@ -506,7 +506,10 @@ bool InterfaceWindowHandler::applyKeyEvent(QKeyEvent * event) const
 
     // NOTE: We have to make sure tab and backtab are never used as hotkeys. When browsing the
     //       MediaLibrary, we let the view handle the navigation keys.
-    if (key == Qt::Key_Tab || key == Qt::Key_Backtab || m_mainCtx->preferHotkeys() == false)
+    //       Delete removes the items selected in the queue. If the focused item does not want it,
+    //       the player sends it as a hotkey.
+    if (key == Qt::Key_Tab || key == Qt::Key_Backtab || key == Qt::Key_Delete
+        || m_mainCtx->preferHotkeys() == false)
     {
         return false;
     }

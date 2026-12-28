@@ -31,6 +31,9 @@ Item {
     property bool showTitleText: true
     property bool showCriterias: false
 
+    // The files that are not found are told in the album column, or else under the title
+    property bool hasAlbumColumn: false
+
     // NOTE: That's useful when we want to enforce a cover criteria for the titleDelegate.
     property string criteriaCover: "cover"
 
@@ -44,7 +47,7 @@ Item {
     // implement this function for providing custom text for title column
     property var _titleTextProvider: function (rowModel, colModel) {
         const text = rowModel?.[colModel.criteria]
-        return text || qsTr("Unknown Title")
+        return text || qsTr("Unknown title")
     }
 
     // this is called in reponse to user request to play
@@ -120,6 +123,16 @@ Item {
                     }
                     function onPooled() {
                         cover.releaseResources()
+                    }
+                }
+
+                Loader {
+                    anchors.fill: parent
+
+                    active: titleDel.rowModel?.isMissing ?? false
+
+                    sourceComponent: Widgets.MissingCover {
+                        radius: root.titleCover_radius
                     }
                 }
 
@@ -233,26 +246,55 @@ Item {
         }
     }
 
+    property Component albumDelegate: TableRowDelegate {
+        id: albumDel
+
+        readonly property bool _missing: rowModel?.isMissing ?? false
+
+        Widgets.ElidedText {
+            anchors.fill: parent
+
+            label: albumLabel
+            showFullText: albumDel.currentlyFocused
+
+            Widgets.ListLabel {
+                id: albumLabel
+
+                anchors.verticalCenter: parent.verticalCenter
+
+                text: albumDel._missing ? qsTr("File not found")
+                                        : (albumDel.rowModel?.[albumDel.colModel.criteria] ?? "")
+
+                font.weight: Font.Normal
+
+                color: albumDel.delegate?.isCurrent ? albumDel.Theme.accent
+                                                    : albumDel.Theme.fg.secondary
+            }
+        }
+    }
+
     component TitleText: Column {
         required property var source
 
-        Widgets.TextAutoScroller {
+        readonly property bool _missing: source.rowModel?.isMissing ?? false
+        readonly property bool _hasCaption: root.showCriterias || (_missing && !root.hasAlbumColumn)
+
+        Widgets.ElidedText {
             id: textRect
 
             anchors.left: parent.left
             anchors.right: parent.right
 
-            height: (root.showCriterias) ? Math.round(parent.height / 2)
+            height: _hasCaption ? Math.round(parent.height / 2)
                                          : parent.height
 
             visible: root.showTitleText
             enabled: visible
 
-            clip: scrolling
 
             label: text
 
-            forceScroll: source.currentlyFocused
+            showFullText: source.currentlyFocused
 
             Widgets.ListLabel {
                 id: text
@@ -263,7 +305,8 @@ Item {
                       : ""
 
                 color: source.delegate?.isCurrent ? source.Theme.accent
-                                                  : source.Theme.fg.primary
+                                                  : (_missing ? source.Theme.fg.secondary
+                                                              : source.Theme.fg.primary)
             }
         }
 
@@ -273,10 +316,14 @@ Item {
 
             height: textRect.height
 
-            visible: root.showCriterias
+            visible: _hasCaption
             enabled: visible
 
-            text: (visible) ? root.getCriterias(source.colModel, source.rowModel) : ""
+            text: {
+                if (_missing)
+                    return qsTr("File not found")
+                return visible ? root.getCriterias(source.colModel, source.rowModel) : ""
+            }
 
             color: source.Theme.fg.secondary
         }

@@ -208,13 +208,16 @@ Widgets.PageExt {
             }
 
             function onBusynessChanged() {
-                if (transactionPending || loading) {
+                if (transactionPending || loading)
                     MainCtx.setCursor(root, Qt.BusyCursor)
+                else
+                    MainCtx.unsetCursor(root)
+
+                if (transactionPending) {
                     visibilityTimer.start()
                 } else {
                     visibilityTimer.stop()
                     progressIndicator.visible = false
-                    MainCtx.unsetCursor(root)
                 }
             }
         }
@@ -235,12 +238,14 @@ Widgets.PageExt {
 
             z: 99
 
-            text: root.model?.transactionPending ? qsTr("Processing...") : ""
+            text: qsTr("Processing...")
 
             Timer {
                 id: visibilityTimer
 
                 interval: VLCStyle.duration_humanMoment
+
+                onTriggered: progressIndicator.visible = true
             }
         }
 
