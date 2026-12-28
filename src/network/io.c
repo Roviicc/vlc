@@ -224,9 +224,11 @@ int *net_Listen (vlc_object_t *p_this, const char *psz_host,
         msg_Err (p_this, "Cannot resolve %s port %u : %s",
                  (psz_host != NULL) ? psz_host : "", i_port,
                  gai_strerror (i_val));
+        errno = EADDRNOTAVAIL;
         return NULL;
     }
 
+    int last_error = EADDRNOTAVAIL;
     int *sockv = NULL;
     unsigned sockc = 0;
 
@@ -257,6 +259,7 @@ int *net_Listen (vlc_object_t *p_this, const char *psz_host,
 #endif
             {
                 msg_Err (p_this, "socket bind error: %s", vlc_strerror_c(err));
+                last_error = err;
                 continue;
             }
         }
@@ -264,8 +267,9 @@ int *net_Listen (vlc_object_t *p_this, const char *psz_host,
         /* Listen */
         if (listen(fd, INT_MAX))
         {
+            last_error = net_errno;
             msg_Err(p_this, "socket listen error: %s",
-                    vlc_strerror_c(net_errno));
+                    vlc_strerror_c(last_error));
             net_Close(fd);
             continue;
         }
@@ -284,6 +288,8 @@ int *net_Listen (vlc_object_t *p_this, const char *psz_host,
 
     if (sockv != NULL)
         sockv[sockc] = -1;
+    else
+        errno = last_error; /* the caller can tell why */
 
     return sockv;
 }
