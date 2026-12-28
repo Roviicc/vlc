@@ -120,7 +120,7 @@ QPushButton:disabled { background: @quiet@; color: @textDisabled@; }
 QPushButton[main="true"], QToolButton[main="true"] { background: @fill@; color: @onFill@; }
 QPushButton[main="true"]:hover, QToolButton[main="true"]:hover { background: @fillHover@; }
 QPushButton[main="true"]:pressed, QToolButton[main="true"]:pressed { background: @fillPressed@; }
-QPushButton[main="true"]:disabled { background: @quiet@; color: @textDisabled@; }
+QPushButton[main="true"]:disabled, QToolButton[main="true"]:disabled { background: @quiet@; color: @textDisabled@; }
 
 QPushButton[danger="true"] { background: #e7000b; color: #ffffff; }
 QPushButton[danger="true"]:hover { background: #c10007; }
@@ -162,6 +162,8 @@ QToolButton::menu-button {
 QToolButton[main="true"]::menu-button { border-left-color: @onFillLine@; }
 QToolButton::menu-arrow { image: url(:/style/chevron_down_@variant@.svg); width: 12px; height: 12px; }
 QToolButton[main="true"]::menu-arrow { image: url(:/style/chevron_down_@onFillVariant@.svg); }
+QToolButton[main="true"]::menu-arrow:disabled { image: url(:/style/chevron_down_disabled.svg); }
+QToolButton[main="true"]::menu-button:disabled { border-left-color: @border@; }
 
 /* fields */
 

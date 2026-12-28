@@ -41,12 +41,16 @@ TextField {
 
     property real radius: VLCStyle.button_radius
 
+    // what is written can't be used, there is a message below the field
+    property bool error: false
+
     background: Rectangle {
         implicitWidth: 200
         implicitHeight: VLCStyle.bannerButton_height
         border.width: control.activeFocus ? VLCStyle.focus_border : VLCStyle.border
         color: control.Theme.bg.primary
-        border.color: control.Theme.border
+        border.color: (control.error && !control.activeFocus) ? control.Theme.fg.negative
+                                                              : control.Theme.border
         border.pixelAligned: (radius < Number.EPSILON)
         radius: control.radius
     }

@@ -32,6 +32,8 @@
 #include "util/singleton.hpp"
 
 class QLineEdit;
+class QLabel;
+class QPushButton;
 
 class OpenUrlDialog : public QVLCDialog
 {
@@ -41,6 +43,9 @@ private:
     QString lastUrl;
     bool bClipboard, bShouldEnqueue;
     QLineEdit *edit;
+    QLabel *errorLabel;
+    QPushButton *playButton;
+    QPushButton *enqueueButton;
 
 private slots:
     void enqueue();

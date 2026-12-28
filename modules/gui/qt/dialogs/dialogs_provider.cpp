@@ -73,6 +73,11 @@
 #include <QInputDialog>
 #include <QPointer>
 #include <QMessageBox>
+#include <QVBoxLayout>
+#include <QPushButton>
+#include <QDialogButtonBox>
+#include <QLabel>
+#include <QLineEdit>
 
 #define I_OP_DIR_WINTITLE I_DIR_OR_FOLDER( N_("Open Directory"), \
                                            N_("Open Folder") )
@@ -153,6 +158,50 @@ QVariant DialogsProvider::getTextDialog(QWidget *parent,
     {
         return ret;
     }
+}
+
+QString DialogsProvider::getNewName(const QString &title, const QString &label,
+                                    const QString &name, const NameCheck &isUsed)
+{
+    QDialog dialog;
+    dialog.setWindowTitle(title);
+
+    auto edit = new QLineEdit(name);
+    edit->selectAll();
+
+    auto fieldLabel = new QLabel(label);
+    fieldLabel->setBuddy(edit);
+
+    auto error = new QLabel(qtr("This name is already used"));
+    error->setProperty("error", true);
+    error->hide();
+
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    auto layout = new QVBoxLayout(&dialog);
+    layout->addWidget(fieldLabel);
+    layout->addWidget(edit);
+    layout->addWidget(error);
+    layout->addStretch();
+    layout->addWidget(buttons);
+
+    const auto update = [&]()
+    {
+        const QString text = edit->text().trimmed();
+        const bool used = !text.isEmpty() && isUsed && isUsed(text);
+        error->setVisible(used);
+        buttons->button(QDialogButtonBox::Ok)->setEnabled(!used && !text.isEmpty());
+    };
+    connect(edit, &QLineEdit::textChanged, &dialog, update);
+    update();
+
+    dialog.setMinimumWidth(400);
+
+    if (dialog.exec() != QDialog::Accepted)
+        return {};
+    return edit->text().trimmed();
 }
 
 void DialogsProvider::quit()

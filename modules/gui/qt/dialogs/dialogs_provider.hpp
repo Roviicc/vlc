@@ -29,6 +29,7 @@
 #endif
 
 #include <cassert>
+#include <functional>
 
 #include "qt.hpp"
 
@@ -147,6 +148,17 @@ public:
                                               const QString& label,
                                               const QString& placeholder,
                                               bool* ok = nullptr);
+
+    using NameCheck = std::function<bool(const QString&)>;
+
+    /**
+     * Ask a name that is not used yet
+     *
+     * @param isUsed called each time the name changes
+     * @return the name without spaces around, empty if it was cancelled
+     */
+    static QString getNewName(const QString& title, const QString& label,
+                              const QString& name, const NameCheck& isUsed);
 
 protected:
     void customEvent( QEvent *) override;

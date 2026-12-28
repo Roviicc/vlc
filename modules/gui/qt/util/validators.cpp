@@ -25,6 +25,9 @@
 #include "validators.hpp"
 
 #include <QUrl>
+#include <QFileInfo>
+#include <QRegularExpression>
+#include <QSet>
 
 QValidator::State UrlValidator::validate( QString& str, int& ) const
 {
@@ -46,4 +49,61 @@ void UrlValidator::fixup( QString & input ) const
     input = input.trimmed();
     QUrl fixed( input, QUrl::TolerantMode );
     input = fixed.toString();
+}
+
+namespace
+{
+
+/// what comes before "://", empty if there is none
+QString schemeOf( const QString& address )
+{
+    const auto end = address.indexOf( QLatin1String( "://" ) );
+    return end > 0 ? address.left( end ).toLower() : QString();
+}
+
+/// These ones don't need anything after the scheme
+bool isDevice( const QString& scheme )
+{
+    static const QSet<QString> devices {
+        "atsc", "bluray", "cdda", "cqam", "decklink", "dshow", "dv", "dvb", "dvb-c", "dvb-s",
+        "dvb-s2", "dvb-t", "dvb-t2", "dvd", "dvda", "dvdnav", "dvdread", "dvdsimple", "fd",
+        "jack", "linsys-sdi", "pulse", "alsa", "oss", "qtsound", "avcapture", "screen", "sdi",
+        "shm", "v4l2", "vcd", "vcdx", "vlc", "window", "rtp", "udp", "usdigital", "isdbt"
+    };
+    return devices.contains( scheme );
+}
+
+}
+
+bool UrlValidator::canOpen( const QString& address )
+{
+    const QString text = address.trimmed();
+    if ( text.isEmpty() )
+        return false;
+
+    const QString scheme = schemeOf( text );
+    if ( scheme.isEmpty() )
+        return QFileInfo::exists( text ) || QUrl( text ).isLocalFile();
+
+    return isDevice( scheme ) || text.length() > scheme.length() + 3;
+}
+
+QString UrlValidator::error( const QString& address )
+{
+    const QString text = address.trimmed();
+    if ( text.isEmpty() )
+        return {};
+
+    const QString scheme = schemeOf( text );
+    if ( !canOpen( text ) )
+        return scheme.isEmpty() ? qtr( "An address starts with http://, https:// or rtsp://" )
+                                : qtr( "Write the rest of the address" );
+
+    // The modules are free to handle anything, only warn about the usual typing mistakes
+    static const QRegularExpression typo( QStringLiteral( "^(h?t{0,3}ps?|h+t{1,3}p*s*|rt?s?p)$" ) );
+    static const QSet<QString> known { "http", "https", "rtsp", "rtp", "tcp", "ftp", "ftps", "httplive" };
+    if ( !scheme.isEmpty() && !known.contains( scheme ) && typo.match( scheme ).hasMatch() )
+        return qtr( "An address starts with http://, https:// or rtsp://" );
+
+    return {};
 }

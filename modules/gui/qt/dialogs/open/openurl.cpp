@@ -35,6 +35,7 @@
 #include <QLabel>
 #include <QVBoxLayout>
 #include <QLineEdit>
+#include <QTimer>
 
 #include <cassert>
 
@@ -49,10 +50,10 @@ OpenUrlDialog::OpenUrlDialog( qt_intf_t *_p_intf,
     QPushButton *but;
 
     QDialogButtonBox *box = new QDialogButtonBox( this );
-    but = box->addButton( qtr( "&Play" ), QDialogButtonBox::AcceptRole );
+    but = playButton = box->addButton( qtr( "&Play" ), QDialogButtonBox::AcceptRole );
     connect( but, &QPushButton::clicked, this, &OpenUrlDialog::play );
 
-    but = box->addButton( qtr( "&Enqueue" ), QDialogButtonBox::AcceptRole );
+    but = enqueueButton = box->addButton( qtr( "&Enqueue" ), QDialogButtonBox::AcceptRole );
     but->setProperty( "main", false );
     connect( but, &QPushButton::clicked, this, &OpenUrlDialog::enqueue );
 
@@ -63,6 +64,33 @@ OpenUrlDialog::OpenUrlDialog( qt_intf_t *_p_intf,
     edit = new QLineEdit( this );
     edit->setPlaceholderText( qtr( "Enter URL here..." ) );
     edit->setValidator( new UrlValidator( edit ) );
+
+    errorLabel = new QLabel( this );
+    errorLabel->setProperty( "error", true );
+    errorLabel->setWordWrap( true );
+    errorLabel->hide();
+
+    // let the time to write the address
+    QTimer *errorTimer = new QTimer( this );
+    errorTimer->setSingleShot( true );
+    errorTimer->setInterval( 800 );
+    connect( errorTimer, &QTimer::timeout, this, [this]()
+    {
+        const QString error = UrlValidator::error( edit->text() );
+        errorLabel->setText( error );
+        errorLabel->setVisible( !error.isEmpty() );
+    } );
+
+    const auto onTextChanged = [this, errorTimer]()
+    {
+        const bool valid = UrlValidator::canOpen( edit->text() );
+        playButton->setEnabled( valid );
+        enqueueButton->setEnabled( valid );
+        errorLabel->hide();
+        errorTimer->start();
+    };
+    connect( edit, &QLineEdit::textChanged, this, onTextChanged );
+    onTextChanged();
 
     QLabel *info = new QLabel( qtr( "Please enter the URL or path "
                                     "to the media you want to play."),
@@ -77,6 +105,7 @@ OpenUrlDialog::OpenUrlDialog( qt_intf_t *_p_intf,
 
     vlay->addWidget( info );
     vlay->addWidget( edit );
+    vlay->addWidget( errorLabel );
     vlay->addWidget( box );
 }
 

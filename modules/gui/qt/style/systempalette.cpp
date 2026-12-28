@@ -688,6 +688,7 @@ void SystemPalette::makePalette()
     //TextField, SpinBox
     for (const auto CS : { C::TextField, C::SpinBox })
     {
+        setColor(CS, C::Fg, C::Negative, C::Normal, t.textDanger);
         setFieldBorder(CS);
         setColor(CS, C::Bg, C::Highlight, C::Normal, t.borderFocus);
         setColor(CS, C::Fg, C::Highlight, C::Normal, m_isDark ? Qt::black : Qt::white);

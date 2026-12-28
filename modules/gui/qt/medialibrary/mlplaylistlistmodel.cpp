@@ -35,6 +35,9 @@
 #include "mlcustomcover.hpp"
 #include "mlplaylist.hpp"
 
+#include <memory>
+#include <QSet>
+
 //-------------------------------------------------------------------------------------------------
 // Static variables
 
@@ -293,17 +296,45 @@ void appendMediaIntoPlaylist(vlc_medialibrary_t* ml, int64_t playlistId, const s
 
 //-------------------------------------------------------------------------------------------------
 
+std::function<bool(const QString &)> MLPlaylistListModel::nameCheck(const QString & current)
+{
+    // The names arrive while the window is open: the model itself may be filtered or not loaded
+    struct Ctx { QSet<QString> names; };
+
+    const auto names = std::make_shared<QSet<QString>>();
+
+    m_mediaLib->runOnMLThread<Ctx>(this,
+    //ML thread
+    [](vlc_medialibrary_t * ml, Ctx & ctx)
+    {
+        const vlc_ml_query_params_t query = vlc_ml_query_params_create();
+        const ml_unique_ptr<vlc_ml_playlist_list_t> list(vlc_ml_list_playlists(ml, &query, VLC_ML_PLAYLIST_TYPE_ALL));
+        if (!list)
+            return;
+
+        for (const vlc_ml_playlist_t & playlist : ml_range_iterate<vlc_ml_playlist_t>(list))
+            ctx.names.insert(qfu(playlist.psz_name).toCaseFolded());
+    },
+    //UI thread
+    [names](quint64, Ctx & ctx)
+    {
+        *names = std::move(ctx.names);
+    });
+
+    return [names, own = current.toCaseFolded()](const QString & name)
+    {
+        const QString key = name.toCaseFolded();
+        return key != own && names->contains(key);
+    };
+}
+
 /* Q_INVOKABLE */ bool MLPlaylistListModel::showDialogCreate()
 {
-    DialogsProvider * provider = DialogsProvider::getInstance();
+    const QString name = DialogsProvider::getNewName(qtr("New Playlist"),
+                                                     qtr("Please enter the new playlist name:"),
+                                                     QString(), nameCheck());
 
-    bool ok = false;
-
-    const QString name = provider->getTextDialog(NULL, qtr("New Playlist"),
-                                                 qtr("Please enter the new playlist name:"),
-                                                 QString(), &ok).toString().trimmed();
-
-    if (!ok || name.isEmpty())
+    if (name.isEmpty())
         return false;
 
     create(name, {});
@@ -324,15 +355,11 @@ void appendMediaIntoPlaylist(vlc_medialibrary_t* ml, int64_t playlistId, const s
 
     QString name = playlist->getName();
 
-    DialogsProvider * provider = DialogsProvider::getInstance();
+    const QString result = DialogsProvider::getNewName(qtr("Rename playlist"),
+                                                       qtr("Please enter the new playlist name:"),
+                                                       name, nameCheck(name));
 
-    bool ok = false;
-
-    QString result = provider->getTextDialog(NULL, qtr("Rename playlist"),
-                                             qtr("Please enter the new playlist name:"),
-                                             name, &ok).toString();
-
-    if (ok == false || result.isEmpty() || result == name)
+    if (result.isEmpty() || result == name)
         return false;
 
     int64_t id = playlist->getId().id;

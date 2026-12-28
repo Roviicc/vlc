@@ -64,8 +64,12 @@ Widgets.PageExt {
 
                 readonly property real _margin: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_left_margin
 
+                readonly property bool _canOpen: MainCtx.canOpenUrl(searchField.text)
+
                 function play() {
-                    if (searchField.text.length === 0)
+                    errorTimer.stop()
+                    errorLabel.text = MainCtx.urlError(searchField.text)
+                    if (!_canOpen)
                         return
 
                     if (urlListDisplay.status === Loader.Ready)
@@ -75,7 +79,7 @@ Widgets.PageExt {
                 }
 
                 function enqueue() {
-                    if (searchField.text.length === 0)
+                    if (!_canOpen)
                         return
 
                     MainPlaylistController.append([searchField.text], false)
@@ -123,6 +127,22 @@ Widgets.PageExt {
 
                             onAccepted: searchFieldContainer.play()
 
+                            error: errorLabel.text.length > 0
+                            Accessible.description: errorLabel.text
+
+                            onTextChanged: {
+                                errorLabel.text = ""
+                                errorTimer.restart()
+                            }
+
+                            // let the time to write the address
+                            Timer {
+                                id: errorTimer
+
+                                interval: 800
+                                onTriggered: errorLabel.text = MainCtx.urlError(searchField.text)
+                            }
+
                             Navigation.parentItem: root
                             Navigation.rightItem: enqueueButton
                             Navigation.downItem: urlListDisplay.item ?? null
@@ -146,7 +166,7 @@ Widgets.PageExt {
                             text: qsTr("Enqueue")
                             iconTxt: VLCIcons.enqueue
 
-                            enabled: searchField.text.length > 0
+                            enabled: searchFieldContainer._canOpen
                             showText: !VLCStyle.isScreenSmall
 
                             Navigation.parentItem: root
@@ -163,7 +183,7 @@ Widgets.PageExt {
                             text: qsTr("Play")
                             iconTxt: VLCIcons.play_filled
 
-                            enabled: searchField.text.length > 0
+                            enabled: searchFieldContainer._canOpen
                             showText: !VLCStyle.isScreenSmall
 
                             Navigation.parentItem: root
@@ -172,6 +192,20 @@ Widgets.PageExt {
 
                             onClicked: searchFieldContainer.play()
                         }
+                    }
+
+                    Widgets.CaptionLabel {
+                        id: errorLabel
+
+                        Layout.fillWidth: true
+
+                        visible: text.length > 0
+
+                        color: root.Theme.fg.negative
+                        wrapMode: Text.Wrap
+
+                        // it is the description of the field
+                        Accessible.ignored: true
                     }
                 }
             }

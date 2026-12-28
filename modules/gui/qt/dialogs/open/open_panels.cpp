@@ -43,6 +43,13 @@
 #include <vlc_modules.h>
 #include <vlc_plugin.h>
 #include <vlc_url.h>
+#include <vlc_fs.h>
+
+#ifdef __linux__
+# include <fcntl.h>
+# include <sys/ioctl.h>
+# include <linux/cdrom.h>
+#endif
 
 #include <QFileDialog>
 #include <QDialogButtonBox>
@@ -55,6 +62,10 @@
 #include <QDropEvent>
 #include <QRegularExpression>
 #include <QPushButton>
+#include <QLabel>
+#include <QPointer>
+#include <QFileInfo>
+#include <QThreadPool>
 
 #define I_DEVICE_TOOLTIP \
     I_DIR_OR_FOLDER( N_("Select a device or a VIDEO_TS directory"), \
@@ -360,6 +371,19 @@ DiscOpenPanel::DiscOpenPanel( QWidget *_parent, qt_intf_t *_p_intf ) :
         ui.deviceCombo->setCurrentIndex( temp );
 #endif
 
+    noDiscLabel = new QLabel( qtr( "No disc in this drive" ) );
+    noDiscLabel->setProperty( "warningBox", true );
+    // keep its place, the window doesn't grow
+    QSizePolicy labelPolicy = noDiscLabel->sizePolicy();
+    labelPolicy.setRetainSizeWhenHidden( true );
+    noDiscLabel->setSizePolicy( labelPolicy );
+    noDiscLabel->hide();
+    ui.gridLayout->addWidget( noDiscLabel, ui.gridLayout->rowCount(), 0, 1, -1 );
+
+    // the disc can be inserted while the window is open
+    checkTimer.setInterval( 2000 );
+    connect( &checkTimer, &QTimer::timeout, this, &DiscOpenPanel::checkDisc );
+
     ui.ejectButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/ic_fluent_arrow_eject.svg", ui.ejectButton ) );
 
     /* CONNECTs */
@@ -471,6 +495,103 @@ void DiscOpenPanel::onFocus()
     DosClose( hcd2 );
 }
 #endif
+
+/// Can take some time, the drive may need to start
+static bool isDriveEmpty( const QString& path )
+{
+#ifdef _WIN32
+    // anything else than a drive is a folder with the content of a disc
+    if ( !QRegularExpression( QStringLiteral( "^[A-Za-z]:\\\\?$" ) ).match( path ).hasMatch() )
+        return false;
+
+    const QString root = path.left( 2 ) + QLatin1Char( '\\' );
+    if ( GetDriveTypeW( reinterpret_cast<LPCWSTR>( root.utf16() ) ) != DRIVE_CDROM )
+        return false;
+
+    DWORD oldMode;
+    SetThreadErrorMode( SEM_FAILCRITICALERRORS, &oldMode );
+    const bool ready = GetVolumeInformationW( reinterpret_cast<LPCWSTR>( root.utf16() ),
+                                              NULL, 0, NULL, NULL, NULL, NULL, 0 );
+    const bool empty = !ready && GetLastError() == ERROR_NOT_READY;
+    SetThreadErrorMode( oldMode, NULL );
+    return empty;
+#elif defined( __linux__ )
+    const QFileInfo info( path );
+    if ( !info.exists() )
+        return true;
+    if ( !info.isSymLink() && ( info.isDir() || info.isFile() ) )
+        return false;
+
+    // O_NONBLOCK: don't close the tray, and don't fail without a disc
+    const int fd = vlc_open( qtu( path ), O_RDONLY | O_NONBLOCK );
+    if ( fd == -1 )
+        return false;
+    const int status = ioctl( fd, CDROM_DRIVE_STATUS, CDSL_CURRENT );
+    vlc_close( fd );
+    return status == CDS_NO_DISC || status == CDS_TRAY_OPEN;
+#else
+    return !QFileInfo::exists( path );
+#endif
+}
+
+void DiscOpenPanel::checkDisc()
+{
+    const QString device = currentDevice();
+    if ( checking || !isVisible() || device.isEmpty() )
+        return;
+
+    checking = true;
+
+    QPointer<DiscOpenPanel> self( this );
+    QThreadPool::globalInstance()->start( [self, device]()
+    {
+        const bool empty = isDriveEmpty( device );
+        QMetaObject::invokeMethod( qApp, [self, device, empty]()
+        {
+            if ( !self )
+                return;
+
+            self->checking = false;
+
+            // another one was selected in the meantime
+            if ( self->currentDevice() != device )
+            {
+                self->checkDisc();
+                return;
+            }
+
+            const QString emptyDevice = empty ? device : QString();
+            if ( self->emptyDevice == emptyDevice )
+                return;
+
+            self->emptyDevice = emptyDevice;
+            if ( self->isVisible() )
+                self->updateMRL();
+        } );
+    } );
+}
+
+void DiscOpenPanel::showEvent( QShowEvent *event )
+{
+    OpenPanel::showEvent( event );
+    checkDisc();
+    checkTimer.start();
+}
+
+void DiscOpenPanel::hideEvent( QHideEvent *event )
+{
+    checkTimer.stop();
+    OpenPanel::hideEvent( event );
+}
+
+QString DiscOpenPanel::currentDevice() const
+{
+    const QString text = ui.deviceCombo->currentText();
+    const int index = ui.deviceCombo->findText( text );
+    if ( index != -1 && ui.deviceCombo->itemData( index ).isValid() )
+        return ui.deviceCombo->itemData( index ).toString();
+    return text;
+}
 
 void DiscOpenPanel::updateContext(int c)
 {
@@ -591,14 +712,18 @@ void DiscOpenPanel::updateButtons()
 /* Update the current MRL */
 void DiscOpenPanel::updateMRL()
 {
-    QString discPath;
     QStringList fileList;
 
-    discPath = ui.deviceCombo->currentText();
+    const QString discPath = currentDevice();
 
-    int tmp = ui.deviceCombo->findText( discPath );
-    if( tmp != -1 &&  ui.deviceCombo->itemData( tmp ).isValid() )
-        discPath = ui.deviceCombo->itemData( tmp ).toString();
+    const bool noDisc = !emptyDevice.isEmpty() && emptyDevice == discPath;
+    noDiscLabel->setVisible( noDisc );
+    if ( noDisc )
+    {
+        emit mrlUpdated( {}, {} );
+        return;
+    }
+    checkDisc();
 
     /* MRL scheme */
     const char *scheme;
@@ -699,6 +824,23 @@ NetOpenPanel::NetOpenPanel( QWidget *_parent, qt_intf_t *_p_intf ) :
     connect( ui.urlComboBox, &QComboBox::editTextChanged, this, &NetOpenPanel::updateMRL );
     connect( ui.clearHistoryButton, &QPushButton::clicked, this, &NetOpenPanel::clearHistory );
 
+    errorLabel = new QLabel;
+    errorLabel->setProperty( "error", true );
+    errorLabel->setWordWrap( true );
+    errorLabel->hide();
+    if ( auto grid = qobject_cast<QGridLayout*>( ui.groupBox->layout() ) )
+    {
+        // below the field, above the examples
+        grid->removeWidget( ui.examples );
+        grid->addWidget( errorLabel, 2, 0 );
+        grid->addWidget( ui.examples, 3, 0 );
+    }
+
+    // let the time to write the address
+    errorTimer.setSingleShot( true );
+    errorTimer.setInterval( 800 );
+    connect( &errorTimer, &QTimer::timeout, this, &NetOpenPanel::updateError );
+
     /* */
     if( var_InheritBool( p_intf, "save-recentplay" ) )
     {
@@ -766,6 +908,12 @@ void NetOpenPanel::updateMRL()
 
     emit methodChanged( qfu( "network-caching" ) );
 
+    errorLabel->hide();
+    errorTimer.start();
+
+    if ( !UrlValidator::canOpen( url ) )
+        url.clear();
+
     if( url.contains( QLatin1String( "://" ) ) )
     {
         char *uri = vlc_uri_fixup( qtu( url ) );
@@ -777,6 +925,13 @@ void NetOpenPanel::updateMRL()
     }
 
     emit mrlUpdated( url.isEmpty() ? QStringList{} : QStringList{ url }, "" );
+}
+
+void NetOpenPanel::updateError()
+{
+    const QString error = UrlValidator::error( ui.urlComboBox->lineEdit()->text() );
+    errorLabel->setText( error );
+    errorLabel->setVisible( !error.isEmpty() );
 }
 
 void NetOpenPanel::clearHistory()
@@ -810,6 +965,12 @@ void CaptureOpenPanel::initialize()
     isInitialized = true;
 
     ui.setupUi( this );
+
+    noDeviceLabel = new QLabel( qtr( "No capture device found" ) );
+    noDeviceLabel->setProperty( "warningBox", true );
+    noDeviceLabel->hide();
+    if ( auto grid = qobject_cast<QGridLayout*>( layout() ) )
+        grid->addWidget( noDeviceLabel, grid->rowCount(), 0, 1, -1 );
 
     BUTTONACT( ui.advancedButton, &CaptureOpenPanel::advancedDialog );
     connect( ui.deviceCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -1300,7 +1461,33 @@ void CaptureOpenPanel::updateMRL()
 
     if( !advMRL.isEmpty() ) mrl += " " + advMRL;
 
+    const bool available = hasDevice();
+    noDeviceLabel->setVisible( !available );
+    if( !available )
+        fileList.clear();
+
     emit mrlUpdated( fileList, mrl );
+}
+
+bool CaptureOpenPanel::hasDevice() const
+{
+#ifndef _WIN32
+    switch( ui.deviceCombo->currentData().toInt() )
+    {
+    case V4L2_DEVICE:
+        return v4l2VideoDevice->count() > 0 || !v4l2VideoDevice->currentText().isEmpty()
+            || !v4l2AudioDevice->currentText().isEmpty();
+    case PVR_DEVICE:
+        return pvrDevice->count() > 0 || !pvrDevice->currentText().isEmpty();
+# ifdef __linux__
+    case DTV_DEVICE:
+        return QFileInfo::exists( QStringLiteral( "/dev/dvb/adapter%1" ).arg( dvbCard->value() ) );
+# endif
+    default:
+        break;
+    }
+#endif
+    return true;
 }
 
 /**

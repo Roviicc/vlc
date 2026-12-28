@@ -31,6 +31,7 @@
 
 #include <QRegularExpression>
 #include <QMenu>
+#include <QLabel>
 
 #include <vlc_url.h>
 
@@ -99,6 +100,12 @@ OpenDialog::OpenDialog(qt_intf_t *_p_intf, QWindow* parent )
 
     /* At creation time, modify the default buttons */
     setMenuAction();
+
+    stopTimeError = new QLabel( qtr( "Stop Time must be later than Start Time" ) );
+    stopTimeError->setProperty( "error", true );
+    stopTimeError->setAlignment( Qt::AlignRight );
+    stopTimeError->hide();
+    ui.gridLayout_2->addWidget( stopTimeError, 2, 0, 1, 6 );
 
     /* Force MRL update on tab change */
     connect( ui.Tab, &QTabWidget::currentChanged, this, &OpenDialog::signalCurrent );
@@ -258,6 +265,7 @@ void OpenDialog::toggleAdvancedPanel()
             resize( size().width(), size().height()
                     + ui.advancedFrame->height() );
     }
+    updateMRL();
 }
 
 void OpenDialog::browseInputSlave()
@@ -428,11 +436,19 @@ void OpenDialog::updateMRL() {
     if( ui.stopTimeTimeEdit->time() > ui.startTimeTimeEdit->time() ) {
         mrl += " :stop-time=" + TimeToMilliseconds( ui.stopTimeTimeEdit );
     }
+    // nothing to say about the values that are not visible
+    const bool wrongStop = ui.advancedFrame->isEnabled()
+                           && ui.stopTimeTimeEdit->time() != ui.stopTimeTimeEdit->minimumTime()
+                           && ui.stopTimeTimeEdit->time() <= ui.startTimeTimeEdit->time();
+    stopTimeError->setVisible( wrongStop );
+
     ui.advancedLineInput->setText( mrl );
     ui.mrlLine->setText( itemsMRL.join( " " ) );
     /* Only allow action without valid items */
-    playButton->setEnabled( !itemsMRL.isEmpty() );
-    selectButton->setEnabled( !itemsMRL.isEmpty() );
+    const bool valid = !itemsMRL.isEmpty() && !wrongStop;
+    playButton->setEnabled( valid );
+    ui.enqueueButton->setEnabled( valid );
+    selectButton->setEnabled( valid );
 }
 
 /* Change the caching combobox */

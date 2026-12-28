@@ -20,6 +20,8 @@
 #define MLPLAYLISTLISTMODEL_HPP
 
 // MediaLibrary includes
+#include <functional>
+
 #include "mlbasemodel.hpp"
 #include <QQmlEngine>
 
@@ -99,7 +101,11 @@ protected: // MLBaseModel implementation
 
     std::unique_ptr<MLListCacheLoader> createMLLoader() const override;
 
-private: // Functions
+private:
+    /// tells if a playlist has this name already, except the current one
+    std::function<bool(const QString &)> nameCheck(const QString & current = {});
+
+// Functions
     QString getCover(const MLPlaylist* playlist) const;
 
     void endTransaction();
