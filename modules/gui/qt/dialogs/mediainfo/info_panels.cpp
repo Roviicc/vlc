@@ -55,6 +55,8 @@
 #include <QHBoxLayout>
 #include <QRegularExpression>
 #include <QMessageBox>
+#include <QFileInfo>
+#include <QUrl>
 
 /************************************************************************
  * Single panels
@@ -287,14 +289,29 @@ bool MetaPanel::saveMeta()
     if( !currentURL.isEmpty() )
         input_item_SetArtURL( input, qtu( currentURL ) );
 
+    int vlcret = input_item_WriteMeta( VLC_OBJECT(p_intf), input );
+    if (vlcret != VLC_SUCCESS) {
+        /* the panel stays in edit mode, what was typed can be saved again */
+        char* const uri = input_item_GetURI( input );
+        const QUrl url = QUrl::fromEncoded( uri );
+        free( uri );
+        const QFileInfo file( url.toLocalFile() );
+        const QString name = url.isLocalFile() ? file.fileName() : title_text->text();
+
+        QMessageBox box( QMessageBox::Warning, qtr("Metadata"),
+                         qtr("VLC can't save the changes to %1").arg( name ),
+                         QMessageBox::Ok, this );
+        if( url.isLocalFile() && !file.exists() )
+            box.setInformativeText( qtr("File not found") );
+        else if( url.isLocalFile() && !file.isWritable() )
+            box.setInformativeText( qtr("The file can only be read.") );
+        box.exec();
+        return false;
+    }
+
     /* Reset the status of the mode. No need to emit any signal because parent
        is the only caller */
     b_inEditMode = false;
-    int vlcret = input_item_WriteMeta( VLC_OBJECT(p_intf), input );
-    if (vlcret != VLC_SUCCESS) {
-        QMessageBox::warning( this, qtr("Metadata"), qtr("Failed to save metadata") );
-        return false;
-    }
     art_cover->setItem( p_input );
     /* Refresh the player controller caches for the currently playing item so
      * the Qt UI sees the new artwork and metadata without reopening. */

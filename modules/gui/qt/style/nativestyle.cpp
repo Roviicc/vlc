@@ -17,6 +17,7 @@
  *****************************************************************************/
 #include "nativestyle.hpp"
 #include "designtokens.hpp"
+#include "util/colorizedsvgicon.hpp"
 
 #include <QAbstractItemView>
 #include <QApplication>
@@ -531,6 +532,8 @@ int NativeStyle::pixelMetric(PixelMetric metric, const QStyleOption* option, con
 {
     switch (metric)
     {
+    case PM_MessageBoxIconSize:
+        return 24;
     case PM_LayoutLeftMargin:
     case PM_LayoutTopMargin:
     case PM_LayoutRightMargin:
@@ -577,6 +580,24 @@ int NativeStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWi
         return Qt::AlignLeft | Qt::AlignVCenter;
     default:
         return QProxyStyle::styleHint(hint, option, widget, returnData);
+    }
+}
+
+QIcon NativeStyle::standardIcon(StandardPixmap standardIcon, const QStyleOption* option,
+                                const QWidget* widget) const
+{
+    switch (standardIcon)
+    {
+    case SP_MessageBoxInformation:
+        return ColorizedSvgIcon(QStringLiteral(":/menu/info.svg"), tokens().textSecondary);
+    case SP_MessageBoxQuestion:
+        return ColorizedSvgIcon(QStringLiteral(":/menu/help.svg"), tokens().textSecondary);
+    case SP_MessageBoxWarning:
+        return ColorizedSvgIcon(QStringLiteral(":/menu/warning.svg"), tokens().textWarning);
+    case SP_MessageBoxCritical:
+        return ColorizedSvgIcon(QStringLiteral(":/menu/error.svg"), tokens().textDanger);
+    default:
+        return QProxyStyle::standardIcon(standardIcon, option, widget);
     }
 }
 

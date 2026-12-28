@@ -976,6 +976,8 @@ libqt_plugin_la_RES = \
 	pixmaps/menu/help.svg \
 	pixmaps/menu/history.svg \
 	pixmaps/menu/info.svg \
+	pixmaps/menu/error.svg \
+	pixmaps/menu/warning.svg \
 	pixmaps/menu/link.svg \
 	pixmaps/menu/media_library.svg \
 	pixmaps/menu/messages.svg \
