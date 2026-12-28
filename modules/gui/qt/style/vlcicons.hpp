@@ -147,6 +147,7 @@ class VLCIcons : public QObject {
     Q_PROPERTY(QChar ic_fluent_heart_24_filled MEMBER ic_fluent_heart_24_filled CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_open_24_regular MEMBER ic_fluent_open_24_regular CONSTANT FINAL)
     Q_PROPERTY(QChar ic_fluent_edit_24_regular MEMBER ic_fluent_edit_24_regular CONSTANT FINAL)
+    Q_PROPERTY(QChar ic_fluent_spinner_ios_20_regular MEMBER ic_fluent_spinner_ios_20_regular CONSTANT FINAL)
 
 
 public:
@@ -290,6 +291,7 @@ public:
     static constexpr inline QChar ic_fluent_heart_24_filled{ u'\ue082' };
     static constexpr inline QChar ic_fluent_open_24_regular{ u'\ue083' };
     static constexpr inline QChar ic_fluent_edit_24_regular{ u'\ue084' };
+    static constexpr inline QChar ic_fluent_spinner_ios_20_regular{ u'\ue085' };
 
 };
 

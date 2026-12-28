@@ -125,16 +125,12 @@ T.RoundButton {
 
         font.pixelSize: control.iconSize
 
-        // FIXME: use `BusyIndicatorExt` when it is ready (!7180)
-        BusyIndicator {
+        BusyIndicatorExt {
             anchors.fill: parent
-
-            padding: 0
 
             running: control.busy
 
-            palette.text: control.color
-            palette.dark: control.color
+            color: control.color
         }
     }
 

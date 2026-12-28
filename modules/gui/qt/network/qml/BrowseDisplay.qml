@@ -103,6 +103,10 @@ Widgets.PageLoader {
 
             title: folderModel.name
 
+            breadcrumb: [{ text: qsTr("Browse") }, { text: title }]
+
+            onBreadcrumbSelected: (_, reason) => root._showHome(reason)
+
             defaultSortCriteria: "name"
 
             contentItem: BrowseDeviceView {
@@ -142,6 +146,10 @@ Widgets.PageLoader {
             required property int sd_source
 
             title: deviceModel.name
+
+            breadcrumb: [{ text: qsTr("Browse") }, { text: title }]
+
+            onBreadcrumbSelected: (_, reason) => root._showHome(reason)
 
             defaultSortCriteria: "name"
 
@@ -188,6 +196,8 @@ Widgets.PageLoader {
             id: browseTreePage
 
             property alias tree: mediaModel.tree
+
+            homeText: qsTr("Browse")
 
             displayMarginBeginning: root.displayMarginBeginning
             displayMarginEnd: root.displayMarginEnd

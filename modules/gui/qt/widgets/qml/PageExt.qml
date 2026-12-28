@@ -43,6 +43,14 @@ T.Page {
     //button displayed at the end of the header
     property Component headerAction: null
 
+    //the way to this page, see Breadcrumb
+    property var breadcrumb: []
+
+    //text displayed under the title
+    property string subtitle: ""
+
+    signal breadcrumbSelected(int index, int reason)
+
     //property is *not* readOnly, a PageLoader may define a localMenuDelegate common for its subviews (music, video)
     property SortMenu sortMenu: null
 
@@ -128,6 +136,11 @@ T.Page {
         text: root.title
         action: root.headerAction
 
+        subtitle: root.subtitle
+        breadcrumb: root.breadcrumb
+
+        onBreadcrumbSelected: (index, reason) => root.breadcrumbSelected(index, reason)
+
         leftPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_left_margin + root.leftPadding
         rightPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_right_margin + root.rightPadding
 
@@ -160,6 +173,11 @@ T.Page {
 
         property alias action: actionLoader.sourceComponent
 
+        property alias subtitle: subtitleLabel.text
+        property alias breadcrumb: breadcrumbItem.path
+
+        signal breadcrumbSelected(int index, int reason)
+
         position: T.ToolBar.Header
 
         topPadding: VLCStyle.pageTitle_top_padding
@@ -177,7 +195,7 @@ T.Page {
         implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                                  implicitContentHeight + topPadding + bottomPadding)
 
-        Navigation.navigable: gridSortFilter.enabled || (actionLoader.item?.enabled ?? false)
+        Navigation.navigable: breadcrumbItem.visible || gridSortFilter.enabled || (actionLoader.item?.enabled ?? false)
 
         // Children
 
@@ -187,42 +205,107 @@ T.Page {
             color: defaultPageHeader.Theme.bg.primary
         }
 
-        RowLayout {
-            id: row
-
+        ColumnLayout {
             anchors.fill: parent
 
-            spacing: VLCStyle.margin_small
+            spacing: 0
 
-            SubtitleLabel {
-                id: label
+            Breadcrumb {
+                id: breadcrumbItem
 
                 Layout.fillWidth: true
 
-                font.pixelSize: VLCStyle.fontSize_pageTitle
+                visible: path.length > 1
 
-                Accessible.role: Accessible.Heading
+                focus: visible && !gridSortFilter.enabled && !(actionLoader.item?.enabled ?? false)
 
-                color: defaultPageHeader.Theme.fg.primary
-            }
+                onItemSelected: (index, reason) => defaultPageHeader.breadcrumbSelected(index, reason)
 
-            GridSortFilterControls {
-                id: gridSortFilter
-                focus: true
-                sort: _sortCtx
-                search: _searchCtx
                 Navigation.parentItem: defaultPageHeader
-                Navigation.rightItem: actionLoader.item
+                Navigation.downAction: function() {
+                    if (gridSortFilter.enabled)
+                        gridSortFilter.forceActiveFocus(Qt.TabFocusReason)
+                    else if (actionLoader.item?.enabled)
+                        actionLoader.item.forceActiveFocus(Qt.TabFocusReason)
+                    else
+                        defaultPageHeader.Navigation.defaultNavigationDown()
+                }
             }
 
-            Loader {
-                id: actionLoader
+            GridLayout {
+                id: row
 
-                visible: status === Loader.Ready
+                // the controls go under a title that does not fit next to them
+                readonly property bool _wrap: (width < VLCStyle.dp(440, VLCStyle.scale))
+                                              && (width < (label.implicitWidth
+                                                           + gridSortFilter.implicitWidth
+                                                           + (actionLoader.visible ? actionLoader.implicitWidth : 0)
+                                                           + columnSpacing * 2))
 
-                onLoaded: {
-                    item.Navigation.parentItem = defaultPageHeader
-                    item.Navigation.leftItem = gridSortFilter
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                columns: 3
+                columnSpacing: VLCStyle.margin_small
+                rowSpacing: VLCStyle.margin_xsmall
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.columnSpan: row._wrap ? 3 : 1
+
+                    spacing: 0
+
+                    SubtitleLabel {
+                        id: label
+
+                        Layout.fillWidth: true
+
+                        font.pixelSize: VLCStyle.fontSize_pageTitle
+
+                        Accessible.role: Accessible.Heading
+
+                        color: defaultPageHeader.Theme.fg.primary
+                    }
+
+                    CaptionLabel {
+                        id: subtitleLabel
+
+                        Layout.fillWidth: true
+
+                        visible: text.length > 0
+
+                        font.pixelSize: VLCStyle.fontSize_normal
+
+                        color: defaultPageHeader.Theme.fg.secondary
+                    }
+                }
+
+                GridSortFilterControls {
+                    id: gridSortFilter
+
+                    Layout.alignment: Qt.AlignVCenter
+
+                    focus: true
+                    sort: _sortCtx
+                    search: _searchCtx
+                    Navigation.parentItem: defaultPageHeader
+                    Navigation.rightItem: actionLoader.item
+                    Navigation.upItem: breadcrumbItem.visible ? breadcrumbItem : null
+                }
+
+                Loader {
+                    id: actionLoader
+
+                    visible: status === Loader.Ready
+
+                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+
+                    onLoaded: {
+                        item.Navigation.parentItem = defaultPageHeader
+                        item.Navigation.leftItem = gridSortFilter
+                        item.Navigation.upItem = Qt.binding(() => breadcrumbItem.visible ? breadcrumbItem : null)
+                    }
                 }
             }
         }

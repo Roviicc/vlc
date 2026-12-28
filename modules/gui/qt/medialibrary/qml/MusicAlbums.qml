@@ -65,12 +65,16 @@ MainViewLoader {
 
     onParentIdChanged: resetFocus()
 
-    function _actionAtIndex(index) {
-        if (selectionModel.selectedIndexes.length > 1) {
-            model.addAndPlay( selectionModel.selectedIndexes )
-        } else {
-            model.addAndPlay( new Array(index) )
-        }
+    function _showAlbum(index, reason) {
+        History.push(["music", "albums", "album"], { album: model.getDataAt(index) }, reason)
+    }
+
+    // plays the selection when there are several albums, shows the album otherwise
+    function _openAtIndex(index) {
+        if (selectionModel.selectedIndexes.length > 1)
+            model.addAndPlay(selectionModel.selectedIndexes)
+        else
+            _showAlbum(index, Qt.TabFocusReason)
     }
 
     MLAlbumModel {
@@ -125,12 +129,11 @@ MainViewLoader {
                 pictureWidth: gridView_id.maxPictureWidth
                 pictureHeight: gridView_id.maxPictureHeight
 
-                opacity: gridView_id.expandIndex !== -1 && gridView_id.expandIndex !== audioGridItem.index ? .7 : 1
                 dragItem: albumDragItem
                 onItemClicked : (modifier, select) => { gridView_id.leftClickOnItem(modifier, index, select) }
 
                 onItemDoubleClicked: {
-                    gridView_id.switchExpandItem(index)
+                    root._showAlbum(index, Qt.MouseFocusReason)
                 }
 
                 onContextMenuButtonClicked: (_, globalMousePos) => {
@@ -139,50 +142,16 @@ MainViewLoader {
                         "information": index
                     })
                 }
-
-                Behavior on opacity {
-                    // NOTE: Do not use `OpacityAnimator` here, interrupting the fade stalls the UI (QTBUG-151700).
-                    NumberAnimation {
-                        duration: VLCStyle.duration_short
-                    }
-                }
             }
 
-            expandDelegate: MusicAlbumsGridExpandDelegate {
-                id: expandDelegateId
-
-                x: 0
-                width: gridView_id.width
-                onRetract: gridView_id.retract()
-                Navigation.parentItem: root
-
-                Navigation.cancelAction: function() {
-                    gridView_id.setCurrentItemFocus(Qt.TabFocusReason);
-                }
-
-                Navigation.upAction: function() {
-                    gridView_id.setCurrentItemFocus(Qt.TabFocusReason);
-                }
-
-                Navigation.downAction: function() {}
-            }
-
-            onActionAtIndex: (index) => {
-                if (selectionModel.selectedIndexes.length === 1) {
-                    switchExpandItem(index);
-
-                    expandItem.setCurrentItemFocus(Qt.TabFocusReason);
-                } else {
-                    _actionAtIndex(index);
-                }
-            }
+            onActionAtIndex: (index) => root._openAtIndex(index)
 
             Navigation.parentItem: root
 
             Connections {
                 target: contextMenu
                 function onShowMediaInformation(index) {
-                    gridView_id.switchExpandItem( index )
+                    root._showAlbum(index, Qt.OtherFocusReason)
                 }
             }
         }
@@ -247,7 +216,7 @@ MainViewLoader {
 
             model: albumModelId
             selectionModel: root.selectionModel
-            onActionForSelection: (selection) => _actionAtIndex(selection[0])
+            onActionForSelection: (selection) => root._openAtIndex(selection[0].row)
             Navigation.parentItem: root
             preferredHeader: root.header
             dragItem: albumDragItem
@@ -265,9 +234,18 @@ MainViewLoader {
             fadingEdge.enableEndFade: root.enableEndFade
 
             onRightClick: (_,_,globalMousePos) => {
-                contextMenu.popup(selectionModel.selectedIndexes, globalMousePos)
+                contextMenu.popup(selectionModel.selectedIndexes, globalMousePos, {
+                    "information": selectionModel.selectedIndexes[0]?.row
+                })
             }
-            onItemDoubleClicked: (index, model) => MediaLib.addAndPlay( model.id )
+
+            Connections {
+                target: contextMenu
+                function onShowMediaInformation(index) {
+                    root._showAlbum(index, Qt.OtherFocusReason)
+                }
+            }
+            onItemDoubleClicked: (index, model) => root._showAlbum(index, Qt.MouseFocusReason)
 
             MLTableColumns {
                 id: tableColumns

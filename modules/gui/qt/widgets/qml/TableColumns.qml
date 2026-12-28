@@ -71,7 +71,7 @@ Item {
 
             if (value.formatShort) {
                 string += value.formatShort()
-            } else if (criteria === "nb_tracks") {
+            } else if (criteria === "nb_tracks" || criteria === "count") {
                 string += qsTr("%1 track", "%1 tracks", value).arg(value)
             } else if (criteria === "nb_videos") {
                 string += qsTr("%1 video", "%1 videos", value).arg(value)

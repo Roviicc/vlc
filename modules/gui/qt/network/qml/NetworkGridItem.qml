@@ -50,6 +50,8 @@ Widgets.GridItem {
         return ""
     }
 
+    mediaCover.color: Theme.bg.highlight
+
     fillMode: Image.PreserveAspectCrop
     // the icons are square
     mediaCover.fallbackFillMode: Image.PreserveAspectFit

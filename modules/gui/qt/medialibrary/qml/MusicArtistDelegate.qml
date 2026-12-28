@@ -60,10 +60,10 @@ T.ItemDelegate {
                              implicitContentHeight + topPadding + bottomPadding,
                              implicitIndicatorHeight + topPadding + bottomPadding)
 
-    height: VLCStyle.play_cover_small + (VLCStyle.margin_xsmall * 2)
+    height: VLCStyle.dp(52, VLCStyle.scale)
 
     verticalPadding: VLCStyle.margin_xsmall
-    horizontalPadding: VLCStyle.margin_normal
+    horizontalPadding: VLCStyle.margin_xsmall
 
     hoverEnabled: true
 
@@ -134,31 +134,17 @@ T.ItemDelegate {
         enabled: root.Theme.initialized
         color: (root.isCurrent || root.selected) ? root.Theme.bg.highlight : root.Theme.bg.primary
         border.color: visualFocus ? root.Theme.visualFocus : Qt.alpha(root.Theme.visualFocus, 0.0)
-
-        Widgets.CurrentIndicator {
-            anchors {
-                left: parent.left
-                leftMargin: VLCStyle.margin_xxxsmall
-                verticalCenter: parent.verticalCenter
-            }
-
-            implicitHeight: parent.height * 3 / 4
-
-            visible: isCurrent
-        }
+        radius: VLCStyle.button_radius
     }
 
     contentItem: RowLayout {
-        spacing: VLCStyle.margin_xsmall
+        spacing: VLCStyle.margin_small
 
         Widgets.ImageExt {
-            id: roundImage
-
-            Layout.preferredHeight: VLCStyle.play_cover_small
-            Layout.fillHeight: true
+            Layout.preferredHeight: VLCStyle.dp(36, VLCStyle.scale)
             Layout.preferredWidth: height
 
-            radius: width / 2
+            radius: VLCStyle.margin_xxsmall
 
             source: (model.cover) ? model.cover
                                   : VLCStyle.noArtArtistSmall
@@ -168,41 +154,38 @@ T.ItemDelegate {
 
             readonly property real eDPR: MainCtx.effectiveDevicePixelRatio(Window.window)
 
-            borderColor: (isCurrent || _isHover) ? root.Theme.accent
-                                                 : root.Theme.border
-
-            borderWidth: VLCStyle.dp(1, VLCStyle.scale)
-
             fillMode: Image.PreserveAspectCrop
-
-            Widgets.DefaultShadow {
-
-            }
         }
 
-        Widgets.TextAutoScroller {
-            label: artistName
-
-            forceScroll: root.visualFocus
-            clip: scrolling
-
-            implicitHeight: artistName.implicitHeight
-            implicitWidth: artistName.implicitWidth
-
+        Column {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.alignment: Qt.AlignVCenter
 
-            Widgets.ListLabel {
-                id: artistName
+            Widgets.TextAutoScroller {
+                label: artistName
 
-                anchors {
-                    verticalCenter: parent.verticalCenter
+                forceScroll: root.visualFocus
+                clip: scrolling
+
+                width: parent.width
+                height: artistName.implicitHeight
+
+                Widgets.ListLabel {
+                    id: artistName
+
+                    text: (model.name) ? model.name
+                                       : qsTr("Unknown artist")
+
+                    color: root.Theme.fg.primary
                 }
+            }
 
-                text: (model.name) ? model.name
-                                   : qsTr("Unknown artist")
+            Widgets.CaptionLabel {
+                width: parent.width
 
-                color: root.Theme.fg.primary
+                text: qsTr("%1 Song", "%1 Songs", Number(model.nb_tracks)).arg(model.nb_tracks)
+
+                color: root.Theme.fg.secondary
             }
         }
     }

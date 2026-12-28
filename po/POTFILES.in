@@ -789,6 +789,7 @@ modules/gui/qt/maininterface/qml/OpenFileSplitButton.qml
 modules/gui/qt/maininterface/qml/UpdatePane.qml
 modules/gui/qt/maininterface/qml/SideNavigationPane.qml
 modules/gui/qt/maininterface/qml/SideSearchField.qml
+modules/gui/qt/widgets/qml/Breadcrumb.qml
 modules/gui/qt/widgets/qml/EmptyLabelButton.qml
 modules/gui/qt/widgets/qml/EmptyLabel.qml
 modules/gui/qt/medialibrary/mlbookmarkmodel.cpp
@@ -815,9 +816,9 @@ modules/gui/qt/medialibrary/qml/HomeDisplay.qml
 modules/gui/qt/medialibrary/qml/HomePage.qml
 modules/gui/qt/medialibrary/qml/MediaView.qml
 modules/gui/qt/medialibrary/qml/VideoGroupDisplay.qml
+modules/gui/qt/medialibrary/qml/MusicAlbumPage.qml
 modules/gui/qt/medialibrary/qml/MusicAlbums.qml
 modules/gui/qt/medialibrary/qml/MusicAlbumsDisplay.qml
-modules/gui/qt/medialibrary/qml/MusicAlbumsGridExpandDelegate.qml
 modules/gui/qt/medialibrary/qml/MusicAllArtists.qml
 modules/gui/qt/medialibrary/qml/MusicArtist.qml
 modules/gui/qt/medialibrary/qml/MusicArtistDelegate.qml
@@ -860,7 +861,6 @@ modules/gui/qt/network/qml/BrowseDeviceView.qml
 modules/gui/qt/network/qml/BrowseDisplay.qml
 modules/gui/qt/network/qml/BrowseHomeDisplay.qml
 modules/gui/qt/network/qml/BrowseTreeDisplay.qml
-modules/gui/qt/network/qml/BrowseTreeHeader.qml
 modules/gui/qt/network/qml/DiscoverDisplay.qml
 modules/gui/qt/network/qml/DiscoverUrlDisplay.qml
 modules/gui/qt/network/qml/NetworkGridItem.qml

@@ -74,6 +74,8 @@ Widgets.PageLoader {
                     text: qsTr("New Playlist")
                     iconTxt: VLCIcons.add
 
+                    showText: !VLCStyle.isScreenSmall
+
                     AccessibleCompat.id: "newPlaylistButton"
 
                     onClicked: playlistList.model.showDialogCreate()

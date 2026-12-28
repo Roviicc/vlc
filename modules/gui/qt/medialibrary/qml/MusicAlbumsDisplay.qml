@@ -24,27 +24,66 @@ import VLC.MainInterface
 import VLC.Style
 import VLC.Widgets as Widgets
 
-Widgets.PageExt {
+Widgets.PageLoader {
     id: root
 
-    title: qsTr("Albums")
+    pageModel: [{
+        name: "all",
+        default: true,
+        component: albumsComponent
+    }, {
+        name: "album",
+        component: albumComponent,
+        guard: function (prop) { return !!prop.album }
+    }]
 
-    defaultSortCriteria: "title"
+    property int displayMarginBeginning: 0
+    property int displayMarginEnd: 0
 
-    contentItem: MusicAlbums {
-        focus: true
+    property bool enableBeginningFade: true
+    property bool enableEndFade: true
 
-        searchPattern: root.search.pattern
-        sortCriteria: root.sort.criteria
-        sortOrder: root.sort.order
+    Component {
+        id: albumsComponent
 
-        displayMarginBeginning: root.displayMarginBeginning
-        displayMarginEnd: root.displayMarginEnd
+        Widgets.PageExt {
+            id: albumsPage
 
-        enableBeginningFade: root.enableBeginningFade
-        enableEndFade: root.enableEndFade
+            title: qsTr("Albums")
 
-        onCurrentIndexChanged: History.viewProp.initialIndex = currentIndex
+            defaultSortCriteria: "title"
+
+            displayMarginBeginning: root.displayMarginBeginning
+            displayMarginEnd: root.displayMarginEnd
+
+            contentItem: MusicAlbums {
+                focus: true
+
+                searchPattern: albumsPage.search.pattern
+                sortCriteria: albumsPage.sort.criteria
+                sortOrder: albumsPage.sort.order
+
+                displayMarginBeginning: root.displayMarginBeginning
+                displayMarginEnd: root.displayMarginEnd
+
+                enableBeginningFade: root.enableBeginningFade
+                enableEndFade: root.enableEndFade
+
+                onCurrentIndexChanged: History.viewProp.initialIndex = currentIndex
+            }
+
+        }
     }
 
+    Component {
+        id: albumComponent
+
+        MusicAlbumPage {
+            displayMarginBeginning: root.displayMarginBeginning
+            displayMarginEnd: root.displayMarginEnd
+
+            enableBeginningFade: root.enableBeginningFade
+            enableEndFade: root.enableEndFade
+        }
+    }
 }

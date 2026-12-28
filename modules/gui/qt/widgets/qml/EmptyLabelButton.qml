@@ -80,7 +80,7 @@ EmptyLabel {
         focus: true
 
         text: qsTr("Browse")
-        iconTxt: VLCIcons.topbar_network
+        iconTxt: VLCIcons.ic_fluent_folder_24_regular
 
         Navigation.parentItem: root
 

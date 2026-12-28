@@ -34,6 +34,9 @@ Widgets.PageExt {
     property alias model: loader.model
     property var headerPath: model.path ?? []
 
+    // first item of the breadcrumb
+    property string homeText: ""
+
     property var contextMenu
 
     readonly property var currentIndex: loader.currentItem?.currentIndex ?? -1
@@ -43,25 +46,38 @@ Widgets.PageExt {
 
     isSearchable: loader.isSearchable
 
-    header:  BrowseTreeHeader {
-        id: browseTreeHeader
+    breadcrumb: [{ text: homeText }].concat(headerPath.map(node => ({ text: node.display, tree: node.tree })))
 
-        path: root.headerPath
-        providerModel: root.model
+    onBreadcrumbSelected: (index, reason) => {
+        if (index === 0)
+            root.homeButtonClicked(reason)
+        else
+            root.browse(breadcrumb[index].tree, reason)
+    }
 
-        leftPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_left_margin + root.leftPadding
-        rightPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_right_margin + root.rightPadding
+    headerAction: (root.model.canBeIndexed ?? false) ? indexComponent : null
 
-        sort: root.sort
-        search: root.search
+    function setCurrentItemFocus(reason) {
+        loader.setCurrentItemFocus(reason)
+    }
 
-        Navigation.parentItem: root
-        Navigation.downAction: function() {
-            loader.setCurrentItemFocus(Qt.TabFocusReason)
+    Component {
+        id: indexComponent
+
+        Widgets.ButtonExt {
+            AccessibleCompat.id: "browseIndexButton"
+
+            Theme.colorSet: root.model.indexed ? Theme.ButtonStandard : Theme.ButtonAccent
+
+            iconTxt: root.model.indexed ? VLCIcons.medialibrary_remove : VLCIcons.medialibrary_add
+
+            text: root.model.indexed ? qsTr("Remove from Media Library")
+                                     : qsTr("Add to Media Library")
+
+            showText: !VLCStyle.isScreenSmall
+
+            onClicked: root.model.indexed = !root.model.indexed
         }
-
-        onBrowse: (tree, reason) => root.browse(tree, reason)
-        onHomeButtonClicked: (reason) => root.homeButtonClicked(reason)
     }
 
     contentItem: MainViewLoader {
@@ -201,7 +217,7 @@ Widgets.PageExt {
                 onActionAtIndex: (index) => { _actionAtIndex(index) }
 
                 Navigation.parentItem: root
-                Navigation.upItem: browseTreeHeader.networkAddressbar
+                Navigation.upItem: root.header
             }
         }
 
@@ -285,7 +301,7 @@ Widgets.PageExt {
                 focus: true
 
                 Navigation.parentItem: root
-                Navigation.upItem: browseTreeHeader.networkAddressbar
+                Navigation.upItem: root.header
 
                 rowHeight: VLCStyle.tableCoverRow_height
 
@@ -313,15 +329,6 @@ Widgets.PageExt {
             Widgets.EmptyLabelButton {
                 id: emptyLabel
 
-                background: Rectangle {
-                    // NOTE: This is necessary because MainViewLoader may position this indicator over the shown header when height is small.
-                    border.color: emptyLabel.Theme.border
-                    border.pixelAligned: (radius < Number.EPSILON)
-                    radius: VLCStyle.dp(6, VLCStyle.scale)
-                    color: emptyLabel.Theme.bg.primary
-                    opacity: 0.8
-                }
-
                 // FIXME: find better cover
                 cover: VLCStyle.noArtVideoCover
                 coverWidth : VLCStyle.dp(182, VLCStyle.scale)
@@ -339,7 +346,7 @@ Widgets.PageExt {
                 }
 
                 Navigation.parentItem: root
-                Navigation.upItem: browseTreeHeader.networkAddressbar
+                Navigation.upItem: root.header
             }
         }
     }

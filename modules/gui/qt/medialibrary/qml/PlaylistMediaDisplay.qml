@@ -28,6 +28,8 @@ import VLC.MediaLibrary
 import VLC.Widgets as Widgets
 import VLC.Util
 import VLC.Style
+import VLC.Dialogs
+import VLC.Menus
 
 Widgets.PageExt {
     id: root
@@ -47,12 +49,73 @@ Widgets.PageExt {
 
     property string _placeHolder: root.isMusic ? VLCStyle.noArtAlbumCover : VLCStyle.noArtVideoCover
 
+    // the data of the playlist, as given by MLPlaylistListModel
+    property var _playlist: null
+
+    breadcrumb: [{ text: qsTr("Playlists") }, { text: title }]
+
+    subtitle: {
+        const count = model.count
+        const tracks = qsTr("%1 Track", "%1 Tracks", count).arg(count)
+        return _playlist ? (tracks + ", " + _playlist.duration.formatHMS()) : tracks
+    }
+
+    onBreadcrumbSelected: (_, reason) => _showPlaylists(reason)
+
+    headerAction: Component {
+        Widgets.NavigableRow {
+            spacing: VLCStyle.margin_xsmall
+
+            Widgets.IconToolButton {
+                width: VLCStyle.bannerButton_width
+                height: VLCStyle.bannerButton_height
+
+                text: VLCIcons.ellipsis
+                description: qsTr("Menu")
+
+                font.pixelSize: VLCStyle.icon_toolbar
+
+                onClicked: {
+                    const position = mapToGlobal(0, height + VLCStyle.margin_xxsmall)
+
+                    playlistListModel.getIndexFromId(root.parentId).then((row) => {
+                        playlistMenu.popup([playlistListModel.index(row, 0)], position)
+                    })
+                }
+            }
+
+            Widgets.ButtonExt {
+                enabled: root.model.count > 0
+
+                iconTxt: VLCIcons.enqueue
+                text: qsTr("Enqueue")
+
+                showText: !VLCStyle.isScreenSmall
+
+                onClicked: MediaLib.addToPlaylist(root.parentId)
+            }
+
+            Widgets.ActionButtonPrimary {
+                enabled: root.model.count > 0
+
+                iconTxt: VLCIcons.play_filled
+                text: qsTr("Play")
+
+                showText: !VLCStyle.isScreenSmall
+
+                onClicked: MediaLib.addAndPlay(root.parentId)
+            }
+        }
+    }
+
     hasGridListMode: false
     isSearchable: true
 
     // Events
 
     onModelChanged: resetFocus()
+
+    onParentIdChanged: Qt.callLater(_updatePlaylist)
 
     onInitialIndexChanged: resetFocus()
 
@@ -78,6 +141,27 @@ Widgets.PageExt {
         view.setCurrentItem(index)
     }
 
+    function _showPlaylists(reason) {
+        History.push(["playlists"], reason)
+    }
+
+    function _updatePlaylist() {
+        playlistListModel.getDataById(root.parentId).then((playlist) => {
+            root._playlist = playlist
+            root.title = playlist.name
+        }).catch(() => {})
+    }
+
+    function _deletePlaylist() {
+        if (!DialogsProvider.questionDialog(qsTr("Do you really want to delete the selected playlist?",
+                                                 "Do you really want to delete the selected playlists?", 1),
+                                            qsTr("Delete playlist", "Delete playlists", 1)))
+            return
+
+        playlistListModel.deletePlaylists([root.parentId])
+        _showPlaylists(Qt.OtherFocusReason)
+    }
+
     function onDelete()
     {
         const indexes = view.selectionModel.selectedIndexes;
@@ -88,6 +172,25 @@ Widgets.PageExt {
         model.remove(indexes);
     }
 
+
+    // only used for the details and for the menu of the playlist
+    MLPlaylistListModel {
+        id: playlistListModel
+
+        ml: MediaLib
+
+        onDataChanged: Qt.callLater(root._updatePlaylist)
+        onModelReset: Qt.callLater(root._updatePlaylist)
+    }
+
+    PlaylistListContextMenu {
+        id: playlistMenu
+
+        model: playlistListModel
+        ctx: MainCtx
+
+        onRequestDeleteSelectedPlaylists: root._deletePlaylist()
+    }
 
     contentItem: FocusScope {
 
@@ -100,6 +203,8 @@ Widgets.PageExt {
                 // NOTE: We need to cancel the Drag item manually when resetting. Should this be called
                 //       from 'onModelReset' only ?
                 dragItem.Drag.cancel();
+
+                Qt.callLater(root._updatePlaylist)
 
                 if (count === 0 || view.selectionModel.hasSelection)
                     return;

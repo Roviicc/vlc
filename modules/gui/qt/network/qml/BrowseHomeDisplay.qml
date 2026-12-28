@@ -26,6 +26,7 @@ import VLC.MainInterface
 import VLC.Util
 import VLC.Style
 import VLC.Network
+import VLC.Dialogs
 
 Widgets.PageExt {
     id: root
@@ -64,6 +65,17 @@ Widgets.PageExt {
     signal browse(var tree, int reason)
 
     title: qsTr("Browse")
+
+    headerAction: Component {
+        Widgets.ActionButtonPrimary {
+            iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
+            text: qsTr("Open Directory")
+
+            showText: !VLCStyle.isScreenSmall
+
+            onClicked: DialogsProvider.PLOpenDir()
+        }
+    }
 
     focus: true
 

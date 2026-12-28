@@ -33,9 +33,8 @@ FocusScope {
 
     required property var artistId
 
-    readonly property int _extraMargin: VLCStyle.dynamicAppMargins(width)
-    readonly property int _contentLeftMargin: VLCStyle.layout_left_margin + _extraMargin
-    readonly property int _contentRightMargin: VLCStyle.layout_right_margin + _extraMargin
+    property int leftMargin: VLCStyle.layout_left_margin
+    property int rightMargin: VLCStyle.layout_right_margin
 
     property int displayMarginBeginning: 0
     property int displayMarginEnd: 0
@@ -101,14 +100,6 @@ FocusScope {
     required property SearchCtx search
     required property SortCtx sort
 
-    SortMenuAlbums {
-        id: sortMenuAlbums
-
-        ctx: MainCtx
-
-        sectionsVisible: !MainCtx.gridView
-    }
-
     // current index of album model
     readonly property int currentIndex: {
         if (!_currentView)
@@ -173,7 +164,8 @@ FocusScope {
                     focus: true
                     width: headerFs.width
 
-                    rightPadding: root.rightPadding
+                    leftPadding: root.leftMargin
+                    rightPadding: root.rightMargin + root.rightPadding
 
                     artist: root._artist
 
@@ -225,7 +217,12 @@ FocusScope {
                     }
 
                     Navigation.parentItem: root
-                    Navigation.downItem: pinnedMusicAlbumSectionLoader
+                    Navigation.downAction: function() {
+                        if (pinnedMusicAlbumSectionLoader.item)
+                            pinnedMusicAlbumSectionLoader.item.forceActiveFocus(Qt.TabFocusReason)
+                        else
+                            root.setCurrentItemFocus(Qt.TabFocusReason)
+                    }
                 }
 
                 Loader {
@@ -383,11 +380,13 @@ FocusScope {
 
                         Navigation.parentItem: root
                         Navigation.upItem: artistBanner
-                        Navigation.downItem: viewHeader
+                        Navigation.downAction: function() {
+                            root.setCurrentItemFocus(Qt.TabFocusReason)
+                        }
                     }
                 }
 
-                Widgets.PageExt.DefaultPageHeader {
+                Widgets.SubtitleLabel {
                     id: viewHeader
 
                     anchors {
@@ -395,22 +394,18 @@ FocusScope {
                         right: parent.right
                     }
 
-                    text: qsTr("Albums")
+                    leftPadding: root.leftMargin
+                    rightPadding: root.rightMargin
+                    topPadding: VLCStyle.margin_small
+                    bottomPadding: VLCStyle.margin_xsmall
 
-                    sortMenu: sortMenuAlbums
+                    text: MainCtx.gridView ? qsTr("Albums") : qsTr("Tracks")
 
-                    search: root.search
-                    sort: root.sort
+                    font.pixelSize: VLCStyle.fontSize_xlarge
 
-                    leftPadding: root._contentLeftMargin
-                    rightPadding: root._contentRightMargin
-                    topPadding: VLCStyle.layoutTitle_top_padding
+                    color: root.Theme.fg.primary
 
-                    Navigation.parentItem: root
-                    Navigation.upItem: artistBanner
-                    Navigation.downAction: function() {
-                        root.setCurrentItemFocus(Qt.TabFocusReason)
-                    }
+                    Accessible.role: Accessible.Heading
                 }
             }
         }
@@ -454,6 +449,10 @@ FocusScope {
             albumsListView.currentIndex = initialIndex
             albumsListView.positionViewAtIndex(initialIndex, ItemView.Contain)
         }
+    }
+
+    function _showAlbum(index, reason) {
+        History.push(["music", "albums", "album"], { album: albumModel.getDataAt(index) }, reason)
     }
 
     function _actionAtIndex(index, model, selectionModel) {
@@ -565,6 +564,10 @@ FocusScope {
         Widgets.ExpandGridItemView {
             id: gridView_id
 
+            extraMargin: 0
+            leftMargin: root.leftMargin
+            rightMargin: root.rightMargin
+
             basePictureWidth: VLCStyle.gridCover_music_width
             basePictureHeight: VLCStyle.gridCover_music_height
 
@@ -593,7 +596,6 @@ FocusScope {
                 pictureWidth: gridView_id.maxPictureWidth
                 pictureHeight: gridView_id.maxPictureHeight
 
-                opacity: gridView_id.expandIndex !== -1 && gridView_id.expandIndex !== audioGridItem.index ? .7 : 1
                 dragItem: albumDragItem
 
                 onItemClicked : (modifier, select) => {
@@ -601,61 +603,32 @@ FocusScope {
                 }
 
                 onItemDoubleClicked: {
-                    gridView_id.switchExpandItem(index)
+                    root._showAlbum(index, Qt.MouseFocusReason)
                 }
 
                 onContextMenuButtonClicked: (_, globalMousePos) => {
                     gridView_id.rightClickOnItem(index)
                     contextMenu.popup(albumSelectionModel.selectedIndexes, globalMousePos, { "information" : index})
                 }
-
-                Behavior on opacity {
-                    // NOTE: Do not use `OpacityAnimator` here, interrupting the fade stalls the UI (QTBUG-151700).
-                    NumberAnimation {
-                        duration: VLCStyle.duration_short
-                    }
-                }
-            }
-
-            expandDelegate: MusicAlbumsGridExpandDelegate {
-                id: expandDelegateId
-
-                x: 0
-                width: gridView_id.width
-                onRetract: gridView_id.retract()
-                Navigation.parentItem: root
-
-                Navigation.cancelAction: function() {
-                    gridView_id.setCurrentItemFocus(Qt.TabFocusReason);
-                }
-
-                Navigation.upAction: function() {
-                    gridView_id.setCurrentItemFocus(Qt.TabFocusReason);
-                }
-
-                Navigation.downAction: function() {}
             }
 
             onActionAtIndex: (index) => {
-                if (albumSelectionModel.selectedIndexes.length === 1) {
-                    switchExpandItem(index);
-
-                    expandItem.setCurrentItemFocus(Qt.TabFocusReason);
-                } else {
-                    _actionAtIndex(index, albumModel, albumSelectionModel);
-                }
+                if (albumSelectionModel.selectedIndexes.length === 1)
+                    root._showAlbum(index, Qt.TabFocusReason)
+                else
+                    _actionAtIndex(index, albumModel, albumSelectionModel)
             }
 
             Navigation.parentItem: root
 
-            Navigation.upItem: viewHeader
+            Navigation.upItem: pinnedMusicAlbumSectionLoader.item ?? artistBanner
 
             Navigation.cancelAction: root._onNavigationCancel
 
             Connections {
                 target: contextMenu
                 function onShowMediaInformation(index) {
-                    gridView_id.switchExpandItem( index )
+                    root._showAlbum(index, Qt.OtherFocusReason)
                 }
             }
         }
@@ -667,6 +640,9 @@ FocusScope {
 
         Widgets.TableViewExt {
             id: tableView_id
+
+            contentLeftPadding: root.leftMargin
+            contentRightPadding: root.rightMargin
 
             model: trackModel
 
@@ -996,7 +972,7 @@ FocusScope {
 
             Navigation.parentItem: root
 
-            Navigation.upItem: viewHeader
+            Navigation.upItem: pinnedMusicAlbumSectionLoader.item ?? artistBanner
 
             Navigation.cancelAction: root._onNavigationCancel
 

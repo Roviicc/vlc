@@ -920,6 +920,9 @@ libqt_plugin_la_RES = \
 	pixmaps/icons/ic_fluent_chevron_right_24_regular.svg \
 	pixmaps/icons/ic_fluent_folder_24_filled.svg \
 	pixmaps/icons/ic_fluent_folder_24_regular.svg \
+	pixmaps/icons/ic_fluent_spinner_ios_20_regular.svg \
+	pixmaps/icons/ic_fluent_folder_dismiss_24_regular.svg \
+	pixmaps/icons/ic_fluent_folder_add_24_regular.svg \
 	pixmaps/icons/ic_fluent_home_24_filled.svg \
 	pixmaps/icons/ic_fluent_home_24_regular.svg \
 	pixmaps/icons/ic_fluent_library_24_filled.svg \
@@ -995,7 +998,6 @@ libqt_plugin_la_RES = \
 	pixmaps/misc/wait4.svg \
 	pixmaps/misc/volume-slider-inside.svg \
 	pixmaps/misc/volume-slider-outside.svg \
-	pixmaps/placeholder/add_service.svg \
 	pixmaps/placeholder/noart.png \
 	pixmaps/placeholder/noart_album.svg \
 	pixmaps/placeholder/noart_albumCover.svg \
@@ -1142,9 +1144,9 @@ libqml_module_medialibrary_a_QML = \
 	medialibrary/qml/HomePage.qml \
 	medialibrary/qml/MediaView.qml \
 	medialibrary/qml/VideoGroupDisplay.qml \
+	medialibrary/qml/MusicAlbumPage.qml \
 	medialibrary/qml/MusicAlbums.qml \
 	medialibrary/qml/MusicAlbumsDisplay.qml \
-	medialibrary/qml/MusicAlbumsGridExpandDelegate.qml \
 	medialibrary/qml/MusicArtist.qml \
 	medialibrary/qml/MusicArtistDelegate.qml \
 	medialibrary/qml/MusicArtistsAlbums.qml \
@@ -1200,15 +1202,12 @@ libqml_module_network_a_ModulePath = VLC/Network
 libqml_module_network_a_CXXFLAGS = $(libqt_plugin_la_CXXFLAGS)
 libqml_module_network_a_CPPFLAGS = $(libqt_plugin_la_CPPFLAGS)
 libqml_module_network_a_QML = \
-	network/qml/AddressbarButton.qml \
 	network/qml/BrowseDeviceView.qml \
 	network/qml/BrowseDisplay.qml \
 	network/qml/BrowseHomeDisplay.qml \
 	network/qml/BrowseTreeDisplay.qml \
-	network/qml/BrowseTreeHeader.qml \
 	network/qml/DiscoverDisplay.qml \
 	network/qml/DiscoverUrlDisplay.qml \
-	network/qml/NetworkAddressbar.qml \
 	network/qml/NetworkGridItem.qml \
 	network/qml/NetworkThumbnailItem.qml \
 	network/qml/ServicesHomeDisplay.qml \
@@ -1365,6 +1364,7 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/ActionButtonPrimary.qml \
 	widgets/qml/BannerTabButton.qml \
 	widgets/qml/BannerCone.qml \
+	widgets/qml/Breadcrumb.qml \
 	widgets/qml/BusyIndicatorExt.qml \
 	widgets/qml/CaptionLabel.qml \
 	widgets/qml/CheckButton.qml \

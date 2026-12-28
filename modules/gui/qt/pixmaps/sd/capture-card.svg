@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 114 114" transform="translate(33,33)" xmlns="http://www.w3.org/2000/svg">
- <g fill-rule="evenodd">
-  <path transform="translate(-384 -1004.4)" d="m395 1019.4h12v8.5h-12z" fill="#FF8800"/>
-  <path transform="translate(-384 -1004.4)" d="m410 1019.4h8v3h-8z" fill="#FF8800"/>
-  <path transform="translate(-384 -1004.4)" d="m395 1030.4h12v3h-12z" fill="#FF8800"/>
-  <path transform="translate(-384 -1004.4)" d="m410 1024.9h8v3h-8zm0 5.5h8v3h-8z" fill="#FF8800"/>
-  <path transform="translate(-384 -1004.4)" d="m425 1008.4-4 4h-33v28h9v-4h-5v-20h29v20h-12v4h12v4h4v-6h3v-7h-3v-4h3v-6h-3v-8l2-2h1v-3zm-13 32h-18v4h18z" fill="#747474"/>
-  <path transform="translate(-384 -1004.4)" d="m425 1008.4-4 4h-33v28h9v-4h-5v-20h29v20h-12v4h12v4h4v-6h3v-7h-3v-4h3v-6h-3v-8l2-2h1v-3zm-13 32h-18v4h18z" fill="#747474"/>
-  <path transform="translate(-384 -1004.4)" d="m392 1016.4v20h5v4h12v-4h12v-20zm3 3h12v8.5h-12zm15 0h8v3h-8zm0 5.5h8v3h-8zm-15 5.5h12v3h-12zm15 0h8v3h-8z" fill="#fafafa"/>
- </g>
+<svg viewBox="0 0 114 114" xmlns="http://www.w3.org/2000/svg">
+  <g fill="#ff00ff" transform="translate(33 33) scale(2)">
+    <path d="M6.75 22a.75.75 0 0 1-.1-1.5H8.5V18H4.25c-1.2 0-2.17-.92-2.24-2.1L2 15.76V5.25c0-1.2.93-2.17 2.1-2.24L4.25 3h15.5c1.19 0 2.16.93 2.24 2.1v10.65c0 1.2-.92 2.17-2.09 2.25h-4.4v2.5h1.75a.75.75 0 0 1 .1 1.5H6.75M14 18h-4v2.5h4zm5.75-13.5H4.25c-.38 0-.7.28-.74.65l-.01.1v10.5c0 .38.28.7.65.75h15.6c.38 0 .7-.28.74-.65V5.25c0-.38-.27-.7-.64-.74z"/>
+  </g>
 </svg>

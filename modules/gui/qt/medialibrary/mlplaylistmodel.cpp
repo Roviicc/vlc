@@ -81,7 +81,7 @@
                     continue;
             }
             mediaIdList.push_back(ml_media->i_id);
-            ctx.medias.emplace_back(std::make_unique<MLPlaylistMedia>(ml_media));
+            ctx.medias.emplace_back(std::make_unique<MLPlaylistMedia>(ml, ml_media));
             vlc_ml_media_release(ml_media);
         }
         if (mediaIdList.size() == 0)
@@ -307,7 +307,9 @@ QHash<int, QByteArray> MLPlaylistModel::roleNames() const /* override */
         { MEDIA_DISPLAY_MRL,        QByteArrayLiteral("display_mrl")        },
         { MEDIA_AUDIO_TRACK,        QByteArrayLiteral("audioDesc")          },
         { MEDIA_VIDEO_TRACK,        QByteArrayLiteral("videoDesc")          },
-        { MEDIA_TITLE_FIRST_SYMBOL, QByteArrayLiteral("title_first_symbol") }
+        { MEDIA_TITLE_FIRST_SYMBOL, QByteArrayLiteral("title_first_symbol") },
+        { MEDIA_ALBUM,              QByteArrayLiteral("album_title")        },
+        { MEDIA_ARTIST,             QByteArrayLiteral("main_artist")        }
     };
 }
 
@@ -358,6 +360,10 @@ QVariant MLPlaylistModel::itemRoleData(const MLItem *item, int role) const /* ov
             return QVariant::fromValue(media->getAudio());
         case MEDIA_TITLE_FIRST_SYMBOL:
             return QVariant::fromValue(getFirstSymbol(media->title()));
+        case MEDIA_ALBUM:
+            return QVariant::fromValue(media->getAlbumTitle());
+        case MEDIA_ARTIST:
+            return QVariant::fromValue(media->getArtist());
         default:
             return QVariant();
     }
@@ -505,7 +511,7 @@ MLPlaylistModel::Loader::load(vlc_medialibrary_t* ml, const vlc_ml_query_params_
 
     for (const vlc_ml_media_t & media : ml_range_iterate<vlc_ml_media_t> (list))
     {
-        result.emplace_back(std::make_unique<MLPlaylistMedia>(&media));
+        result.emplace_back(std::make_unique<MLPlaylistMedia>(ml, &media));
     }
 
     return result;
@@ -518,5 +524,5 @@ MLPlaylistModel::Loader::loadItemById(vlc_medialibrary_t* ml, MLItemId itemId) c
     ml_unique_ptr<vlc_ml_media_t> media(vlc_ml_get_media(ml, itemId.id));
     if (!media)
         return nullptr;
-    return std::make_unique<MLPlaylistMedia>(media.get());
+    return std::make_unique<MLPlaylistMedia>(ml, media.get());
 }

@@ -36,14 +36,8 @@ namespace {
 
 struct SourceItem
 {
-    SourceItem()
-    {
-        isDummy = true;
-    }
-
     explicit SourceItem(const vlc_media_source_meta* meta)
-        : isDummy(false)
-        , name(qfu(meta->name))
+        : name(qfu(meta->name))
         , longName(qfu(meta->longname))
     {
         if ( name.startsWith( "podcast" ) )
@@ -64,7 +58,6 @@ struct SourceItem
         }
     }
 
-    bool isDummy;
     QString name;
     QString longName;
     QUrl artworkUrl;
@@ -100,20 +93,10 @@ public: // BaseModelPrivate implementation
     {
         if (m_sortOrder == Qt::DescendingOrder)
             return [](const SourceItemPtr& a, const SourceItemPtr& b) {
-                //always put our dummy item first
-                if (a->isDummy)
-                    return true;
-                if (b->isDummy)
-                    return false;
                 return QString::compare(a->name, b->name, Qt::CaseInsensitive) > 0;
             };
         else
             return [](const SourceItemPtr& a, const SourceItemPtr& b) {
-                //always put our dummy item first
-                if (a->isDummy)
-                    return true;
-                if (b->isDummy)
-                    return false;
                 return QString::compare(a->name, b->name, Qt::CaseInsensitive) < 0;
             };
     }
@@ -130,9 +113,6 @@ public: // BaseModelPrivate implementation
             m_items.clear();
 
         auto provider = vlc_media_source_provider_Get( libvlc );
-        //add a dummy item
-        m_items.push_back(std::make_shared<SourceItem>());
-
         using SourceMetaPtr = std::unique_ptr<vlc_media_source_meta_list_t,
                                               decltype( &vlc_media_source_meta_list_Delete )>;
 
@@ -209,7 +189,7 @@ QVariant NetworkSourcesModel::data( const QModelIndex& index, int role ) const
     case SOURCE_LONGNAME:
         return item->longName;
     case SOURCE_TYPE:
-        return item->isDummy ? TYPE_DUMMY : TYPE_SOURCE;
+        return TYPE_SOURCE;
     case SOURCE_ARTWORK:
         return item->artworkUrl;
     default:

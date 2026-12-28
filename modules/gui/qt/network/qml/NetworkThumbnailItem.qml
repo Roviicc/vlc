@@ -108,7 +108,7 @@ Widgets.TableRowDelegate {
                 return img.uri()
             }
 
-            color: root.Theme.bg.secondary
+            color: root.Theme.bg.highlight
 
             playCoverShowPlay: false
 
