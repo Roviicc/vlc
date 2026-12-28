@@ -121,6 +121,10 @@ thread, a disk read, a network search), compare before and after, then remove it
 - Code that runs later (`QueuedConnection`, another thread) copies what it uses,
   never `[&]`.
 - Space plays and pauses everywhere, Enter opens or plays the item.
+- On Windows, `C:\film.mp4` looks like an address with the scheme "c". Text of the
+  user goes through `drivePathToUri()` (`util/drive_path.hpp`).
+- A list that uses the media library lets go of it at `MediaLib::closing()`. Menus
+  can live longer than the library.
 - Texts on the video stay away from the controls (`covered-bottom`,
   `covered-top`).
 
@@ -128,10 +132,10 @@ thread, a disk read, a network search), compare before and after, then remove it
 
 Casting (a pretend Chromecast), streaming in the local network, converting,
 podcasts, extensions, the media manager, deleting real files, saving song
-details, German, Arabic and Japanese, most windows by keyboard only.
+details, German, Arabic and Japanese, most windows by keyboard only, dragging
+files into VLC, a damaged media library, reduced animations (forced in the code).
 
 ## Never tested so far
 
-Discs, real cast devices, TV tuners, screen readers, the reduced motion setting,
-a real Windows PC with several screens, adding buttons in the toolbar editor by
-keyboard.
+Discs, real cast devices, TV tuners, screen readers, a real Windows PC with
+several screens, adding buttons in the toolbar editor by keyboard.
