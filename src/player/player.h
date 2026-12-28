@@ -284,6 +284,9 @@ struct vlc_player_t
 
     bool releasing_media;
     input_item_t *next_media;
+    /* next_media was asked for with SetCurrentMedia() (or Start()) and waits
+     * for the previous input to stop, it's not the one that follows */
+    bool next_media_requested;
 
     char *video_string_ids;
     char *audio_string_ids;
