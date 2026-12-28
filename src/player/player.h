@@ -540,6 +540,11 @@ vlc_player_UpdateTimer(vlc_player_t *player, vlc_es_id_t *es_source,
                        unsigned frame_rate, unsigned frame_rate_base,
                        vlc_tick_t start_offset);
 
+/* The media is played by a renderer: the tracks are still selected, but only the
+ * input knows the time */
+void
+vlc_player_ReleaseTimerOutputs(vlc_player_t *player);
+
 void
 vlc_player_RemoveTimerSource(vlc_player_t *player, vlc_es_id_t *es_source);
 

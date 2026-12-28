@@ -561,6 +561,29 @@ vlc_player_UpdateTimer(vlc_player_t *player, vlc_es_id_t *es_source,
 }
 
 void
+vlc_player_ReleaseTimerOutputs(vlc_player_t *player)
+{
+    vlc_mutex_lock(&player->timer.lock);
+    for (size_t i = 0; i < VLC_PLAYER_TIMER_TYPE_COUNT; ++i)
+    {
+        struct vlc_player_timer_source *source = &player->timer.sources[i];
+        if (source->es == NULL)
+            continue;
+
+        /* No output will tell the end of the seek request */
+        if (source->seeking)
+        {
+            source->seeking = false;
+            vlc_player_SendTimerSeek(player, source, NULL,
+                                     i == VLC_PLAYER_TIMER_TYPE_SMPTE);
+        }
+        source->point.system_date = VLC_TICK_INVALID;
+        source->es = NULL;
+    }
+    vlc_mutex_unlock(&player->timer.lock);
+}
+
+void
 vlc_player_RemoveTimerSource(vlc_player_t *player, vlc_es_id_t *es_source)
 {
     vlc_mutex_lock(&player->timer.lock);

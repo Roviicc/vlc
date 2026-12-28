@@ -109,6 +109,7 @@ struct sout_stream_sys_t
         , out_force_reload( false )
         , perf_warning_shown( false )
         , transcoding_state( TRANSCODING_NONE )
+        , transcoding_forced( TRANSCODING_NONE )
         , venc_opt_idx ( -1 )
         , out_streams_added( 0 )
     {
@@ -155,6 +156,8 @@ struct sout_stream_sys_t
     bool                               out_force_reload;
     bool                               perf_warning_shown;
     int                                transcoding_state;
+    /* What was asked after a failure, also when a stream can't be converted */
+    int                                transcoding_forced;
     int                                venc_opt_idx;
     std::vector<sout_stream_id_sys_t*> streams;
     std::vector<sout_stream_id_sys_t*> out_streams;
@@ -763,6 +766,7 @@ static void DelInternal(sout_stream_t *p_stream, void *_id, bool reset_config)
         p_sys->p_intf->requestPlayerStop();
         p_sys->access_out_live.clear();
         p_sys->transcoding_state = TRANSCODING_NONE;
+        p_sys->transcoding_forced = TRANSCODING_NONE;
     }
 }
 
@@ -882,7 +886,7 @@ bool sout_stream_sys_t::startSoutChain(sout_stream_t *p_stream,
     has_video = false;
     out_streams = new_streams;
     spu_streams_count = 0;
-    transcoding_state = new_transcoding_state;
+    transcoding_state = new_transcoding_state | transcoding_forced;
 
     access_out_live.prepare( p_stream, mime );
 
@@ -937,6 +941,7 @@ void sout_stream_sys_t::setNextTranscodingState()
         transcoding_state |= TRANSCODING_VIDEO;
     else if (!(transcoding_state & TRANSCODING_AUDIO))
         transcoding_state = TRANSCODING_AUDIO;
+    transcoding_forced = transcoding_state;
 }
 
 bool sout_stream_sys_t::transcodingCanFallback() const

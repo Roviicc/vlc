@@ -212,7 +212,7 @@ struct demux_cc
             return -1;
     }
 
-    void seekBack( vlc_tick_t time, double pos )
+    void seekBack( vlc_tick_t time, double pos, bool precise = false )
     {
         es_out_Control( p_demux->s->out, ES_OUT_RESET_PCR );
 
@@ -220,10 +220,10 @@ struct demux_cc
         {
             int ret = VLC_EGENERIC;
             if( time >= 0 )
-                ret = demux_Control( p_demux->s, DEMUX_SET_TIME, time, false );
+                ret = demux_Control( p_demux->s, DEMUX_SET_TIME, time, precise );
 
             if( ret != VLC_SUCCESS && pos >= 0 )
-                demux_SetPosition( p_demux->s, pos, false );
+                demux_SetPosition( p_demux->s, pos, precise );
         }
     }
 
@@ -275,8 +275,7 @@ struct demux_cc
             /* Signal EOF to the sout when the es_out is empty (so when the
              * DecoderThread fifo are empty) */
             bool b_empty = true;
-            int ret = es_out_Control( p_demux->s->out, ES_OUT_DRAIN );
-            if( ret == VLC_SUCCESS )
+            if( es_out_Control( p_demux->s->out, ES_OUT_DRAIN ) == VLC_SUCCESS )
                 es_out_Control( p_demux->s->out, ES_OUT_IS_EMPTY, &b_empty );
             if( b_empty )
                 p_renderer->pf_send_input_event( p_renderer->p_opaque,
@@ -404,8 +403,9 @@ struct demux_cc
 
             /* Seek back to last known position. Indeed we don't want to resume
              * from the input position that can be more than 1 minutes forward
-             * (depending on the CC buffering policy). */
-            seekBack(m_last_time, m_last_pos);
+             * (depending on the CC buffering policy). Precise, since the local
+             * decoders can start between two key frames. */
+            seekBack(m_last_time, m_last_pos, true);
 
             m_enabled = false;
             p_renderer = NULL;
