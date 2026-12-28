@@ -52,6 +52,8 @@ Item {
                 color: root.Theme.bg.primary
             }
 
+            spacing: VLCStyle.margin_xxsmall
+
             readonly property int currentIdentifier: currentItem.identifier
 
             Repeater {
@@ -61,8 +63,6 @@ Item {
                     readonly property int identifier: modelData.identifier
 
                     selected: index === bar.currentIndex
-
-                    implicitWidth: VLCStyle.button_width_large
 
                     text: {
                         const text = modelData.name
@@ -83,24 +83,7 @@ Item {
         Item {
             Layout.preferredHeight: VLCStyle.controlLayoutHeight * 1.5
             Layout.fillWidth: true
-
-            TextMetrics {
-                id: leftMetric
-                text: qsTr("L   E   F   T")
-                font.pixelSize: VLCStyle.fontSize_xxlarge
-            }
-
-            TextMetrics {
-                id: centerMetric
-                text: qsTr("C   E   N   T   E   R")
-                font.pixelSize: VLCStyle.fontSize_xxlarge
-            }
-
-            TextMetrics {
-                id: rightMetric
-                text: qsTr("R   I   G   H   T")
-                font.pixelSize: VLCStyle.fontSize_xxlarge
-            }
+            Layout.topMargin: VLCStyle.margin_normal
 
             Repeater {
                 model: MainCtx.controlbarProfileModel.availableModels
@@ -151,14 +134,14 @@ Item {
                             }
                         }
 
-                        function getMetric(index) {
+                        function getTitle(index) {
                             switch (index) {
                             case 0:
-                                return leftMetric
+                                return qsTr("Left")
                             case 1:
-                                return centerMetric
+                                return qsTr("Center")
                             case 2:
-                                return rightMetric
+                                return qsTr("Right")
                             }
                         }
 
@@ -167,33 +150,42 @@ Item {
                             active: !!repeater.getModel(index)
 
                             Layout.fillHeight: true
-                            Layout.fillWidth: {
-                                if (count === 0) {
-                                    for (let i = 0; i < repeater.count; ++i) {
-                                        const item = repeater.itemAt(i)
-                                        if (!!item && item.count > 0)
-                                            return false
-                                    }
-                                }
-
-                                return true
-                            }
-
-                            Layout.minimumWidth: (!!item && item.visible && item.count <= 0) ? Math.max(leftMetric.width,
-                                                                                                      centerMetric.width,
-                                                                                                      rightMetric.width) * 1.25
-                                                                                             : 0
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1 // same width for all
 
                             readonly property int count: item?.count ?? 0
 
-                            sourceComponent: Rectangle {
-                                color: root.Theme.bg.primary
-
-                                border.color: root.Theme.border
-                                border.width: VLCStyle.border
-                                border.pixelAligned: (radius < Number.EPSILON)
-
+                            sourceComponent: Item {
                                 property alias count: dndView.count
+
+                                Widgets.CaptionLabel {
+                                    id: boxTitle
+
+                                    anchors.top: parent.top
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+
+                                    text: repeater.getTitle(index)
+                                    font.capitalization: Font.AllUppercase
+                                    font.weight: Font.DemiBold
+                                    color: root.Theme.fg.secondary
+                                    elide: Text.ElideRight
+                                }
+
+                                Rectangle {
+                                    id: box
+
+                                    Theme.colorSet: Theme.ComboBox
+
+                                    anchors.fill: dndView
+                                    anchors.leftMargin: -dndView.anchors.leftMargin
+                                    anchors.rightMargin: -dndView.anchors.rightMargin
+
+                                    radius: VLCStyle.button_radius
+                                    color: root.Theme.bg.primary
+                                    border.color: dndView.containsDrag ? root.Theme.visualFocus : box.Theme.border
+                                    border.width: dndView.containsDrag ? VLCStyle.focus_border : VLCStyle.border
+                                }
 
                                 Connections {
                                     target: root
@@ -215,6 +207,7 @@ Item {
                                 EditorDNDView {
                                     id: dndView
                                     anchors.fill: parent
+                                    anchors.topMargin: boxTitle.height + VLCStyle.margin_xsmall
                                     anchors.leftMargin: spacing
                                     anchors.rightMargin: spacing
 
@@ -230,17 +223,6 @@ Item {
                                         else if (_viewThatContainsDrag === this)
                                             _viewThatContainsDrag = null
                                     }
-
-                                    Text {
-                                        anchors.fill: parent
-
-                                        text: repeater.getMetric(index).text
-                                        verticalAlignment: Text.AlignVCenter
-                                        font.pixelSize: VLCStyle.fontSize_xxlarge
-                                        color: root.Theme.fg.secondary
-                                        horizontalAlignment: Text.AlignHCenter
-                                        visible: (count === 0)
-                                    }
                                 }
                             }
                         }
@@ -249,37 +231,26 @@ Item {
             }
         }
 
-        Rectangle {
-            Layout.fillHeight: true
+        Widgets.CaptionLabel {
             Layout.fillWidth: true
-            Layout.topMargin: VLCStyle.margin_xxsmall
+            Layout.topMargin: VLCStyle.margin_normal
 
-            color: buttonList.Theme.bg.primary
-            border.color: root.Theme.border
-            border.width: VLCStyle.border
-            border.pixelAligned: (radius < Number.EPSILON)
+            text: qsTr("Drag items below to add them above: ")
+            font.pixelSize: VLCStyle.fontSize_large
+            color: root.Theme.fg.secondary
+            wrapMode: Text.WordWrap
+        }
 
-            ColumnLayout {
-                anchors.fill: parent
+        ToolbarEditorButtonList {
+            id: buttonList
 
-                Widgets.MenuCaption {
-                    Layout.margins: VLCStyle.margin_xxsmall
-                    text: qsTr("Drag items below to add them above: ")
-                    color: buttonList.Theme.fg.primary
-                }
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.topMargin: VLCStyle.margin_small
 
-                ToolbarEditorButtonList {
-                    id: buttonList
-
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.margins: VLCStyle.margin_xxsmall
-
-                    Component.onCompleted: {
-                        controlDragStarted.connect(root.dragStarted)
-                        controlDragStopped.connect(root.dragStopped)
-                    }
-                }
+            Component.onCompleted: {
+                controlDragStarted.connect(root.dragStarted)
+                controlDragStopped.connect(root.dragStopped)
             }
         }
     }
@@ -293,6 +264,9 @@ Item {
 
         x: -1
         y: -1
+
+        // drop where the cursor is, the item is displayed beside it
+        Drag.hotSpot: Qt.point(-VLCStyle.dragDelta, -VLCStyle.dragDelta)
 
         Drag.onActiveChanged: {
             dragAutoScrollHandler.dragItem = Drag.active ? this : null

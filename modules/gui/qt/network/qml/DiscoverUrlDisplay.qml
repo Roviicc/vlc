@@ -17,6 +17,7 @@
  *****************************************************************************/
 import QtQuick
 import QtQml.Models
+import QtQuick.Layouts
 
 
 import VLC.MainInterface
@@ -44,6 +45,8 @@ Widgets.PageExt {
         searchField.forceActiveFocus(reason);
     }
 
+    Theme.colorSet: Theme.View
+
     contentItem: FocusScope {
         focus: true
 
@@ -56,39 +59,153 @@ Widgets.PageExt {
                 AccessibleCompat.id: "networkUrlSearchField"
 
                 width: parent.width
-                height: searchField.height + VLCStyle.margin_normal * 2
+                height: fieldLayout.implicitHeight + VLCStyle.margin_large
                 focus: true
 
-                Navigation.parentItem:  root
-                Navigation.downItem: urlListDisplay.item ?? null
+                readonly property real _margin: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_left_margin
 
-                Widgets.TextFieldExt {
-                    id: searchField
+                readonly property bool _canOpen: MainCtx.canOpenUrl(searchField.text)
 
-                    focus: true
-                    anchors.centerIn: parent
-                    height: VLCStyle.dp(32, VLCStyle.scale)
-                    width: parent.width * .6
-                    placeholderText: qsTr("Paste or write the URL here")
-                    selectByMouse: true
+                function play() {
+                    errorTimer.stop()
+                    errorLabel.text = MainCtx.urlError(searchField.text)
+                    if (!_canOpen)
+                        return
 
-                    onAccepted: {
-                        if (urlListDisplay.status == Loader.Ready)
-                            urlListDisplay.item.model.addAndPlay(text)
-                        else
-                            MainPlaylistController.append([text], true)
+                    if (urlListDisplay.status === Loader.Ready)
+                        urlListDisplay.item.model.addAndPlay(searchField.text)
+                    else
+                        MainPlaylistController.append([searchField.text], true)
+                }
+
+                function enqueue() {
+                    if (!_canOpen)
+                        return
+
+                    MainPlaylistController.append([searchField.text], false)
+                }
+
+                ColumnLayout {
+                    id: fieldLayout
+
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        leftMargin: searchFieldContainer._margin
+                        rightMargin: searchFieldContainer._margin
                     }
 
-                    Keys.priority: Keys.AfterItem
-                    Keys.onPressed: (event) => searchFieldContainer.Navigation.defaultKeyAction(event)
+                    spacing: VLCStyle.margin_xxsmall
 
-                    //ideally we should use Keys.onShortcutOverride but it doesn't
-                    //work with TextField before 5.13 see QTBUG-68711
-                    onActiveFocusChanged: {
-                        if (activeFocus)
-                            MainCtx.useGlobalShortcuts = false
-                        else
-                            MainCtx.useGlobalShortcuts = true
+                    Widgets.MenuCaption {
+                        id: fieldLabel
+
+                        Layout.fillWidth: true
+
+                        text: qsTr("Paste or write the URL here")
+                        color: root.Theme.fg.primary
+
+                        // it is the name of the field
+                        Accessible.ignored: true
+                    }
+
+                    RowLayout {
+                        spacing: VLCStyle.margin_xsmall
+
+                        Widgets.TextFieldExt {
+                            id: searchField
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: VLCStyle.bannerButton_height
+
+                            focus: true
+                            selectByMouse: true
+
+                            Accessible.name: fieldLabel.text
+
+                            inputMethodHints: Qt.ImhUrlCharactersOnly
+
+                            onAccepted: searchFieldContainer.play()
+
+                            error: errorLabel.text.length > 0
+                            Accessible.description: errorLabel.text
+
+                            onTextChanged: {
+                                errorLabel.text = ""
+                                errorTimer.restart()
+                            }
+
+                            // let the time to write the address
+                            Timer {
+                                id: errorTimer
+
+                                interval: 800
+                                onTriggered: errorLabel.text = MainCtx.urlError(searchField.text)
+                            }
+
+                            Navigation.parentItem: root
+                            Navigation.rightItem: enqueueButton
+                            Navigation.downItem: urlListDisplay.item ?? null
+
+                            Keys.priority: Keys.AfterItem
+                            Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+
+                            //ideally we should use Keys.onShortcutOverride but it doesn't
+                            //work with TextField before 5.13 see QTBUG-68711
+                            onActiveFocusChanged: {
+                                if (activeFocus)
+                                    MainCtx.useGlobalShortcuts = false
+                                else
+                                    MainCtx.useGlobalShortcuts = true
+                            }
+                        }
+
+                        Widgets.ButtonExt {
+                            id: enqueueButton
+
+                            text: qsTr("Enqueue")
+                            iconTxt: VLCIcons.enqueue
+
+                            enabled: searchFieldContainer._canOpen
+                            showText: !VLCStyle.isScreenSmall
+
+                            Navigation.parentItem: root
+                            Navigation.leftItem: searchField
+                            Navigation.rightItem: playButton
+                            Navigation.downItem: urlListDisplay.item ?? null
+
+                            onClicked: searchFieldContainer.enqueue()
+                        }
+
+                        Widgets.ActionButtonPrimary {
+                            id: playButton
+
+                            text: qsTr("Play")
+                            iconTxt: VLCIcons.play_filled
+
+                            enabled: searchFieldContainer._canOpen
+                            showText: !VLCStyle.isScreenSmall
+
+                            Navigation.parentItem: root
+                            Navigation.leftItem: enqueueButton
+                            Navigation.downItem: urlListDisplay.item ?? null
+
+                            onClicked: searchFieldContainer.play()
+                        }
+                    }
+
+                    Widgets.CaptionLabel {
+                        id: errorLabel
+
+                        Layout.fillWidth: true
+
+                        visible: text.length > 0
+
+                        color: root.Theme.fg.negative
+                        wrapMode: Text.Wrap
+
+                        // it is the description of the field
+                        Accessible.ignored: true
                     }
                 }
             }

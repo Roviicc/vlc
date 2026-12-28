@@ -19,48 +19,42 @@
 #ifndef VLC_FIRSTRUNWIZARD_H
 #define VLC_FIRSTRUNWIZARD_H
 
-#include "ui_firstrunwizard.h"
-
-#include <QWizard>
+#include "widgets/native/qvlcframe.hpp"
 
 class MLFoldersEditor;
-class MLFoldersModel;
+class QCheckBox;
+class QPushButton;
+class QStackedWidget;
 
-class FirstRunWizard : public QWizard
+/// The welcome window, at the first start
+class FirstRunWizard : public QVLCDialog
 {
     Q_OBJECT
 
 public:
-    explicit FirstRunWizard ( qt_intf_t*, QWidget* parent = nullptr );
-    enum { WELCOME_PAGE, FOLDER_PAGE, COLOR_SCHEME_PAGE, LAYOUT_PAGE };
-    enum { MODERN, CLASSIC };
+    explicit FirstRunWizard( qt_intf_t * );
 
-    void addDefaults();
-
-    int nextId() const;
-    void initializePage( int id );
-    void reject();
-
-private:
-    Ui::firstrun ui;
-
-    MLFoldersEditor *mlFoldersEditor = nullptr;
-    MLFoldersModel *mlFoldersModel = nullptr;
-
-    qt_intf_t* p_intf;
-    bool mlDefaults = false;
-
-    QButtonGroup* colorSchemeGroup = nullptr;
-    QButtonGroup* colorSchemeImages = nullptr;
-    QButtonGroup* layoutImages = nullptr;
+    /// closed without an answer: nothing is allowed
+    void reject() override;
 
 private slots:
-    void finish();
-    void MLaddNewFolder();
-    void updateColorLabel( QAbstractButton* );
-    void updateLayoutLabel (QAbstractButton* );
-    void imageColorSchemeClick ( QAbstractButton* );
-    void imageLayoutClick( QAbstractButton* );
+    void showPage( int index );
+    void next();
+    void addFolder();
+
+private:
+    enum Page { PRIVACY_PAGE, FOLDER_PAGE };
+
+    QWidget *createPrivacyPage();
+    QWidget *createFolderPage();
+    void addDefaultFolders();
+    void finish( bool allowNetwork );
+
+    QStackedWidget *m_pages = nullptr;
+    QCheckBox *m_networkAccess = nullptr;
+    MLFoldersEditor *m_folders = nullptr;
+    QPushButton *m_backButton = nullptr;
+    QPushButton *m_nextButton = nullptr;
 };
 
 #endif // VLC_FIRSTRUNWIZARD_H

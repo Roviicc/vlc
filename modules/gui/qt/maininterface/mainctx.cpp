@@ -44,6 +44,7 @@
 
 #include "util/color_scheme_model.hpp"
 #include "util/model_recovery_agent.hpp"
+#include "util/validators.hpp"
 
 #include "widgets/native/interface_widgets.hpp"     // bgWidget, videoWidget
 
@@ -81,6 +82,8 @@
 #include <QFileInfo>
 #endif
 
+#include <vlc_actions.h>
+#include <vlc_cxx_helpers.hpp>
 #include <vlc_interface.h>
 #include <vlc_preparser.h>
 
@@ -488,7 +491,7 @@ void MainCtx::loadFromSettingsImpl(const bool callSignals)
     loadFromSettings(m_navigationPanel->m_width, "MainWindow/navigation-panel-width", 120, m_navigationPanel, &SidePanelCtx::widthChanged);
 
     loadFromSettings(m_playerPlaylistWidth, "MainWindow/player-playlist-width", 120, this, &MainCtx::playerPlaylistWidthChanged);
-    loadFromSettings(m_artistAlbumsWidth, "MainWindow/artist-albums-width", 120, this,  &MainCtx::artistAlbumsWidthChanged);
+    loadFromSettings(m_artistAlbumsWidth, "MainWindow/artist-albums-width", 248, this,  &MainCtx::artistAlbumsWidthChanged);
 
     loadFromSettings(m_gridView, "MainWindow/grid-view", true, this, &MainCtx::gridViewChanged);
 
@@ -549,12 +552,21 @@ void MainCtx::onVOutChanged( bool video )
 void MainCtx::sendHotkey(Qt::Key key , Qt::KeyboardModifiers modifiers)
 {
     QKeyEvent event(QEvent::KeyPress, key, modifiers );
-    int vlckey = qtEventToVLCKey(&event);
-    var_SetInteger(vlc_object_instance(p_intf), "key-pressed", vlckey);
+    sendVLCHotkey(qtEventToVLCKey(&event));
 }
 
 void MainCtx::sendVLCHotkey(int vlcHotkey)
 {
+    // the core would clear the play queue silently, do it here to be able to undo it
+    uint_fast32_t *keycodes = nullptr;
+    const size_t count = vlc_actions_get_keycodes(p_intf, "clear-playlist", false, &keycodes);
+    const auto keycodesPtr = vlc::wrap_cptr(keycodes);
+    if (std::find(keycodes, keycodes + count, static_cast<uint_fast32_t>(vlcHotkey)) != keycodes + count)
+    {
+        THEMPL->clear();
+        return;
+    }
+
     var_SetInteger(vlc_object_instance(p_intf), "key-pressed", vlcHotkey);
 }
 
@@ -800,6 +812,10 @@ void MainCtx::onWindowClose( QWindow* )
 {
     PlaylistController* playlistController = p_intf->p_mainPlaylistController;
     PlayerController* playerController = p_intf->p_mainPlayerController;
+
+    // the playback is stopped below, before asking the dialogs provider to quit
+    if (!THEDP->confirmQuit())
+        return;
 
     if (m_videoSurfaceProvider)
         m_videoSurfaceProvider->onWindowClosed();
@@ -1255,6 +1271,7 @@ UpdateModel* MainCtx::getUpdateModel() const
                 case UpdateModel::UpToDate:
                 case UpdateModel::Unchecked:
                 case UpdateModel::Checking:
+                case UpdateModel::CheckFailed: // the user asked for nothing, don't interrupt
                     break;
                 case UpdateModel::NeedUpdate:
                     qWarning() << "Need update";
@@ -1269,3 +1286,13 @@ UpdateModel* MainCtx::getUpdateModel() const
     return m_updateModel.get();
 }
 #endif
+
+QString MainCtx::urlError(const QString& address)
+{
+    return UrlValidator::error(address);
+}
+
+bool MainCtx::canOpenUrl(const QString& address)
+{
+    return UrlValidator::canOpen(address);
+}

@@ -18,6 +18,8 @@
 #include "navigation_attached.hpp"
 #include "util/keyhelper.hpp"
 
+#include <private/qquickitem_p.h>
+
 NavigationAttached::NavigationAttached(QObject *parent)
     : QObject(parent)
     , m_navigable(true)
@@ -122,14 +124,18 @@ void NavigationAttached::defaultKeyAction(QObject* event)
                         );
 
 
+    // the items are the other way around when the language is read from right to left
+    const auto item = qobject_cast<QQuickItem*>(parent());
+    const bool mirrored = item && QQuickItemPrivate::get(item)->effectiveLayoutMirror;
+
     if ( KeyHelper::matchDown(&fakeEvent) ) {
         event->setProperty("accepted", defaultNavigationDown());
     } else if ( KeyHelper::matchUp(&fakeEvent) ) {
         event->setProperty("accepted", defaultNavigationUp());
     } else if ( KeyHelper::matchRight(&fakeEvent) ) {
-        event->setProperty("accepted", defaultNavigationRight());
+        event->setProperty("accepted", mirrored ? defaultNavigationLeft() : defaultNavigationRight());
     } else if ( KeyHelper::matchLeft(&fakeEvent) ) {
-        event->setProperty("accepted", defaultNavigationLeft());
+        event->setProperty("accepted", mirrored ? defaultNavigationRight() : defaultNavigationLeft());
     } else if ( KeyHelper::matchCancel(&fakeEvent) ) {
         event->setProperty("accepted", defaultNavigationCancel());
     }

@@ -28,12 +28,7 @@ Widgets.IconToolButton {
     id: playlistBtn
 
     text: VLCIcons.playlist
-    onClicked: {
-        MainCtx.playqueuePanel.visible = !MainCtx.playqueuePanel.visible
-        if (MainCtx.playqueuePanel.visible && MainCtx.playqueuePanel.docked) {
-            playlistWidget.gainFocus(playlistBtn)
-        }
-    }
+    onClicked: MainCtx.playqueuePanel.visible = !MainCtx.playqueuePanel.visible
     checked: MainCtx.playqueuePanel.visible
 
     description: qsTr("Play Queue")

@@ -24,7 +24,25 @@ import VLC.Widgets as Widgets
 Widgets.BannerTabButton {
     id: root
 
-    implicitWidth: VLCStyle.button_width_large
+    showCurrentIndicator: false
+
+    horizontalPadding: VLCStyle.margin_normal
+
+    background: Widgets.AnimatedBackground {
+        id: pill
+
+        Theme.colorSet: Theme.ButtonStandard
+
+        enabled: root.Theme.initialized
+
+        animationDuration: VLCStyle.duration_short
+
+        radius: height / 2
+
+        color: root.selected ? pill.Theme.bg.primary : "transparent"
+        border.color: root.visualFocus ? root.Theme.visualFocus : Qt.alpha(root.Theme.visualFocus, 0.0)
+        border.width: VLCStyle.focus_border
+    }
 
     signal dropEnterred()
 

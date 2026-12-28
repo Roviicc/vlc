@@ -25,7 +25,12 @@
 #endif
 
 #include "customwidgets.hpp"
+#include "style/designtokens.hpp"
+#include "style/nativestyle.hpp"
 
+#include <QLineEdit>
+#include <QStyle>
+#include <QPolygonF>
 #include <QtMath>  // for wheel deadzone calculation
 #include <QPainter>
 #include <QRect>
@@ -46,6 +51,16 @@ void QFramelessButton::paintEvent( QPaintEvent * )
     QPainter painter( this );
     icon().paint(&painter, QRect( 0, 0, width(), height()));
 
+}
+
+QVLCDebugLevelSpinBox::QVLCDebugLevelSpinBox( QWidget *parent ) : QSpinBox( parent )
+{
+    lineEdit()->setReadOnly( true );
+}
+
+int QVLCDebugLevelSpinBox::valueFromText( const QString& text ) const
+{
+    return text.section( QLatin1Char( ' ' ), 0, 0 ).toInt();
 }
 
 QString QVLCDebugLevelSpinBox::textFromValue( int v ) const
@@ -166,14 +181,42 @@ void QToolButtonExt::clickedSlot()
 YesNoCheckBox::YesNoCheckBox( QWidget *parent ) : QCheckBox( parent )
 {
     setEnabled( false );
-    setStyleSheet("\
-                  QCheckBox::indicator:unchecked:hover,\
-                  QCheckBox::indicator:unchecked {\
-                      image: url(:/menu/clear.svg);\
-                  }\
-                  QCheckBox::indicator:checked:hover,\
-                  QCheckBox::indicator:checked {\
-                      image: url(:/menu/valid.svg);\
-                  }\
-        ");
+}
+
+QSize YesNoCheckBox::sizeHint() const
+{
+    const QSize text = fontMetrics().size( Qt::TextShowMnemonic, this->text() );
+    return QSize( text.width() + 24, qMax( 24, text.height() ) );
+}
+
+void YesNoCheckBox::paintEvent( QPaintEvent * )
+{
+    const DesignTokens::Tokens tokens = NativeStyle::tokens();
+
+    QPainter painter( this );
+    painter.setRenderHint( QPainter::Antialiasing );
+
+    // the marks have distinct shapes, the color is not the only difference
+    QRectF mark( 0, 0, 10, 10 );
+    mark.moveCenter( QPointF( 8, height() / 2. ) );
+    if( isRightToLeft() )
+        mark.moveRight( width() - mark.left() );
+
+    painter.setPen( QPen( isChecked() ? tokens.textSuccess : tokens.textSecondary, 1.6,
+                          Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin ) );
+    if( isChecked() )
+        painter.drawPolyline( QPolygonF( { mark.topLeft() + QPointF( 0, 5.5 ),
+                                           mark.topLeft() + QPointF( 3.5, 9 ),
+                                           mark.topLeft() + QPointF( 10, 1.5 ) } ) );
+    else
+    {
+        const QRectF cross = mark.adjusted( 1, 1, -1, -1 );
+        painter.drawLine( cross.topLeft(), cross.bottomRight() );
+        painter.drawLine( cross.bottomLeft(), cross.topRight() );
+    }
+
+    painter.setPen( isChecked() ? tokens.text : tokens.textSecondary );
+    painter.drawText( QStyle::visualRect( layoutDirection(), rect(), rect().adjusted( 22, 0, 0, 0 ) ),
+                      QStyle::visualAlignment( layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter ) | Qt::TextShowMnemonic,
+                      text() );
 }

@@ -29,10 +29,11 @@
 #include "medialibrary/mlbookmarkmodel.hpp"
 #include "maininterface/mainctx.hpp"
 
-#include <QHBoxLayout>
+#include <QVBoxLayout>
 #include <QPushButton>
 #include <QDialogButtonBox>
 #include <QTreeView>
+#include <QLabel>
 
 BookmarksDialog::BookmarksDialog( qt_intf_t *_p_intf ):QVLCFrame( _p_intf )
 {
@@ -41,15 +42,15 @@ BookmarksDialog::BookmarksDialog( qt_intf_t *_p_intf ):QVLCFrame( _p_intf )
     setWindowTitle( qtr( "Edit Bookmarks" ) );
     setWindowRole( "vlc-bookmarks" );
 
-    QHBoxLayout *layout = new QHBoxLayout( this );
+    QVBoxLayout *layout = new QVBoxLayout( this );
 
-    QDialogButtonBox *buttonsBox = new QDialogButtonBox( Qt::Vertical );
+    QDialogButtonBox *buttonsBox = new QDialogButtonBox;
     addButton = new QPushButton( qtr( "Create" ) );
     addButton->setToolTip( qtr( "Create a new bookmark" ) );
-    buttonsBox->addButton( addButton, QDialogButtonBox::ActionRole );
+    buttonsBox->addButton( addButton, QDialogButtonBox::AcceptRole );
     delButton = new QPushButton( qtr( "Delete" ) );
     delButton->setToolTip( qtr( "Delete the selected item" ) );
-    buttonsBox->addButton( delButton, QDialogButtonBox::ActionRole );
+    buttonsBox->addButton( delButton, QDialogButtonBox::ResetRole );
     clearButton = new QPushButton( qtr( "Clear" ) );
     clearButton->setToolTip( qtr( "Delete all the bookmarks" ) );
     buttonsBox->addButton( clearButton, QDialogButtonBox::ResetRole );
@@ -77,10 +78,22 @@ BookmarksDialog::BookmarksDialog( qt_intf_t *_p_intf ):QVLCFrame( _p_intf )
     bookmarksList->setEditTriggers( QAbstractItemView::SelectedClicked |
                                     QAbstractItemView::DoubleClicked );
 
+    // the default names are longer than the default width of a column
+    const int charWidth = bookmarksList->fontMetrics().averageCharWidth();
+    bookmarksList->setColumnWidth( 0, charWidth * 24 );
+    bookmarksList->setColumnWidth( 1, charWidth * 11 );
+    // the last column takes the rest of the width
+    bookmarksList->setColumnWidth( 2, charWidth * 11 );
+
     bookmarksList->resize( sizeHint() );
 
-    layout->addWidget( buttonsBox );
+    emptyLabel = new QLabel( qtr( "No bookmarks yet" ) );
+    emptyLabel->setProperty( "secondary", true );
+    emptyLabel->setAlignment( Qt::AlignCenter );
+    ( new QVBoxLayout( bookmarksList->viewport() ) )->addWidget( emptyLabel );
+
     layout->addWidget( bookmarksList );
+    layout->addWidget( buttonsBox );
 
     connect( bookmarksList, &QTreeView::activated, this, &BookmarksDialog::activateItem);
     connect( m_model, &QAbstractListModel::modelReset, this, &BookmarksDialog::updateButtons );
@@ -111,7 +124,9 @@ void BookmarksDialog::updateButtons()
     addButton->setEnabled(currentState != VLC_PLAYER_STATE_STOPPING &&
                           currentState != VLC_PLAYER_STATE_STOPPED);
 
-    clearButton->setEnabled( bookmarksList->model()->rowCount() > 0 );
+    const bool empty = bookmarksList->model()->rowCount() == 0;
+    emptyLabel->setVisible( empty );
+    clearButton->setEnabled( !empty );
     delButton->setEnabled( bookmarksList->selectionModel()->hasSelection() );
 }
 
@@ -122,7 +137,7 @@ void BookmarksDialog::add()
 
 void BookmarksDialog::del()
 {
-    m_model->remove( bookmarksList->selectionModel()->selectedIndexes() );
+    m_model->remove( bookmarksList->selectionModel()->selectedRows() );
 }
 
 void BookmarksDialog::clear()

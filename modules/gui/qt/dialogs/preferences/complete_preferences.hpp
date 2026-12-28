@@ -33,6 +33,9 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QSet>
+#include <QHash>
+
+#include "settings_widgets.hpp"
 
 #include "qt.hpp"
 
@@ -56,7 +59,6 @@
  */
 
 class AdvPrefsPanel;
-class QVBoxLayout;
 
 class PrefsTreeItem : public QTreeWidgetItem
 {
@@ -75,6 +77,8 @@ public:
     }
     /* Search filter helper */
     bool contains( const QString &text, Qt::CaseSensitivity cs );
+    /** one of the options matches */
+    bool containsOption( const QString &text ) const;
     PrefsTreeItemType node_type;
     AdvPrefsPanel *panel;
     QString name;
@@ -94,7 +98,10 @@ class PrefsTree : public QTreeWidget
 public:
     PrefsTree( qt_intf_t *, QWidget *, module_t **, size_t );
 
-    void applyAll();
+    /** The items whose panel was created */
+    QList<PrefsTreeItem *> itemsWithPanel() const;
+    /** The items which have an option that matches */
+    QList<PrefsTreeItem *> itemsWithOption( const QString &text ) const;
     void filter( const QString &text );
     void setLoadedOnly( bool );
     PrefsTreeItem *topLevelItem(int index) const
@@ -105,6 +112,7 @@ public:
 private:
     QTreeWidgetItem *createCatNode( enum vlc_config_cat cat );
     QTreeWidgetItem *createSubcatNode( QTreeWidgetItem * cat, enum vlc_config_subcat subcat );
+    template<typename F> void forEachItem( F function ) const;
     void createPluginNode( QTreeWidgetItem * parent, module_t *mod );
     QTreeWidgetItem *findCatItem( enum vlc_config_cat cat );
     QTreeWidgetItem *findSubcatItem( enum vlc_config_subcat subcat );
@@ -117,25 +125,22 @@ private:
     std::unordered_map<vlc_config_cat, QTreeWidgetItem *> catMap;
     std::unordered_map<vlc_config_subcat, QTreeWidgetItem *> subcatMap;
 
-private slots:
-    void resizeColumns();
 };
 
 class ConfigControl;
 
-class AdvPrefsPanel : public QWidget
+class AdvPrefsPanel : public SettingsPage
 {
     Q_OBJECT
 public:
     AdvPrefsPanel( qt_intf_t *, QWidget *, PrefsTreeItem * );
     virtual ~AdvPrefsPanel();
-    void apply();
-    void clean();
+    /** Only applies what was modified, unless another view modified it later */
+    void apply( const QHash<QString, quint64> &otherEdits );
 private:
     module_config_t *p_config;
     qt_intf_t *p_intf;
     QList<ConfigControl *> controls;
-    QVBoxLayout *global_layout;
 };
 
 #endif

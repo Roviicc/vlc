@@ -134,7 +134,7 @@ FocusScope {
 
                             AccessibleCompat.id: "videoInfoPlayButton"
 
-                            iconTxt: VLCIcons.play
+                            iconTxt: VLCIcons.play_filled
                             text: qsTr("Play")
                             onClicked: MediaLib.addAndPlay( model.id )
                         }
@@ -285,7 +285,7 @@ FocusScope {
                     DescriptionList {
                         title: qsTr("Audio track")
 
-                        sourceModel: root.model.videoDesc
+                        sourceModel: root.model.audioDesc
 
                         delegateModel:  [
                             {text: qsTr("Codec:"), role: "codec" },

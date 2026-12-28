@@ -45,8 +45,6 @@ Widgets.TableViewExt {
 
         text: qsTr("Title"),
 
-        showSection: "title",
-
         colDelegate: tableColumns.titleDelegate,
         headerDelegate: tableColumns.titleHeaderDelegate,
 
@@ -58,7 +56,7 @@ Widgets.TableViewExt {
 
         text: qsTr("Album"),
 
-        showSection: "album_title"
+        colDelegate: tableColumns.albumDelegate,
     })
 
     property var _lineArtist: ({
@@ -66,15 +64,12 @@ Widgets.TableViewExt {
 
         text: qsTr("Artist"),
 
-        showSection: "main_artist"
     })
 
     property var _lineDuration: ({
         criteria: "duration",
 
         text: qsTr("Duration"),
-
-        showSection: "",
 
         colDelegate: tableColumns.timeColDelegate,
         headerDelegate: tableColumns.timeHeaderDelegate
@@ -85,7 +80,6 @@ Widgets.TableViewExt {
 
         text: qsTr("Track"),
 
-        showSection: ""
     })
 
     property var _lineDisc: ({
@@ -93,7 +87,6 @@ Widgets.TableViewExt {
 
         text: qsTr("Disc"),
 
-        showSection: ""
     })
 
     property var _modelLarge: [{
@@ -117,7 +110,7 @@ Widgets.TableViewExt {
 
         model: _lineDisc
     }, {
-        size: 1,
+        size: 0.5,
 
         model: _lineDuration
     }]
@@ -135,7 +128,7 @@ Widgets.TableViewExt {
 
         model: _lineArtist
     }, {
-        size: 1,
+        size: 0.5,
 
         model: _lineDuration
     }]
@@ -149,8 +142,6 @@ Widgets.TableViewExt {
             subCriterias: [ "duration", "album_title" ],
 
             text: qsTr("Title"),
-
-            showSection: "title",
 
             colDelegate: tableColumns.titleDelegate,
             headerDelegate: tableColumns.titleHeaderDelegate,
@@ -169,8 +160,6 @@ Widgets.TableViewExt {
         else
             return _modelLarge
     }
-
-    section.property: "title_first_symbol"
 
     model: rootmodel
     rowHeight: VLCStyle.tableCoverRow_height
@@ -201,31 +190,17 @@ Widgets.TableViewExt {
         id: tableColumns
 
         showCriterias: (root.sortModel === root._modelSmall)
+        hasAlbumColumn: !showCriterias
     }
 
     MLAudioModel {
         id: rootmodel
         ml: MediaLib
 
-        onSortCriteriaChanged: {
-            switch (rootmodel.sortCriteria) {
-            case "title":
-            case "album_title":
-            case "main_artist":
-                section.property = rootmodel.sortCriteria + "_first_symbol"
-                break;
-            default:
-                section.property = ""
-            }
-        }
-
         onLoadingChanged: {
             if (loading) {
                 MainCtx.setCursor(root, Qt.BusyCursor)
-                visibilityTimer.start()
             } else {
-                visibilityTimer.stop()
-                progressIndicator.visible = false
                 MainCtx.unsetCursor(root)
             }
         }
@@ -241,24 +216,13 @@ Widgets.TableViewExt {
         model: rootmodel
     }
 
-    Widgets.ProgressIndicator {
-        id: progressIndicator
+    Widgets.LoadingShapes {
+        parent: root // not in the content item
 
-        anchors.centerIn: parent
+        anchors.fill: parent
         z: 99
 
-        visible: false
-
-        text: ""
-
-        Timer {
-            id: visibilityTimer
-
-            interval: VLCStyle.duration_humanMoment
-
-            onTriggered: {
-                progressIndicator.visible = true
-            }
-        }
+        view: root
+        loading: rootmodel.loading && rootmodel.count === 0
     }
 }

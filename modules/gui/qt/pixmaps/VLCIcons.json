@@ -1,106 +1,437 @@
 {
-    "hpp_name": "../style/vlcicons.hpp",
-    "cpp_name": "../style/vlcicons.cpp",
-    "qml_prefix": "qrc:///",
-    "font_file": "VLCIcons.ttf",
-    "font_name": "VLCIcons",
-    "glyphs" : [
-        {"key":"active_indicator", "path": "./icons/active_indicator.svg"},
-        {"key":"add", "path": "./icons/add.svg"},
-        {"key":"album_cover", "path": "./icons/ic_album_cover.svg"},
-        {"key":"aspect_ratio", "path": "./icons/ic_aspect_ratio.svg"},
-        {"key":"atob", "path": "./icons/atob.svg"},
-        {"key":"audiosub", "path": "./icons/ic_audiosub.svg"},
-        {"key":"back", "path": "./icons/back.svg"},
-        {"key":"breadcrumb_sep", "path": "./icons/breadcrumb_sep.svg"},
-        {"key":"breadcrumb_prev", "path": "./icons/breadcrumb_prev.svg"},
-        {"key":"bookmark", "path": "./icons/ic_fluent_bookmark.svg"},
-        {"key":"check", "path": "./icons/check.svg"},
-        {"key":"clear", "path": "./icons/clear.svg"},
-        {"key":"close", "path": "./icons/close.svg"},
-        {"key":"defullscreen", "path": "./icons/ic_fluent_full_screen_minimize.svg"},
-        {"key":"del", "path": "./icons/del.svg"},
-        {"key":"dropzone", "path": "./icons/dropzone.svg"},
-        {"key":"dvd_menu", "path": "./icons/dvd_menu.svg"},
-        {"key":"dvd_next", "path": "./icons/dvd_next.svg"},
-        {"key":"dvd_prev", "path": "./icons/dvd_prev.svg"},
-        {"key":"effect_filter", "path": "./icons/ic_fluent_options.svg"},
-        {"key":"eject", "path": "./icons/ic_fluent_arrow_eject.svg"},
-        {"key":"ellipsis", "path": "./icons/ellipsis.svg"},
-        {"key":"enqueue", "path": "./icons/ic_playlist_add.svg"},
-        {"key":"expand_inverted", "path": "./icons/expand_inverted.svg"},
-        {"key":"expand", "path": "./icons/expand.svg"},
-        {"key":"faster", "path": "./icons/ic_fluent_fast_forward.svg"},
-        {"key":"next_frame", "path": "./icons/ic_fluent_next_frame.svg"},
-        {"key":"previous_frame", "path": "./icons/ic_fluent_previous_frame.svg"},
-        {"key":"fullscreen", "path": "./icons/ic_fluent_full_screen_maximize.svg"},
-        {"key":"grid", "path": "./icons/ic_fluent_grid.svg"},
-        {"key":"history", "path": "./icons/history.svg"},
-        {"key":"home", "path": "./icons/ic_fluent_home.svg" },
-        {"key":"info", "path": "./icons/ic_fluent_info.svg"},
-        {"key":"list", "path": "./icons/ic_fluent_apps_list.svg"},
-        {"key":"more", "path": "./icons/ic_fluent_more_vertical.svg"},
-        {"key":"next", "path": "./icons/ic_fluent_next.svg"},
-        {"key": "ok", "path": "./icons/ok.svg"},
-        {"key":"pause_filled", "path": "./icons/ic_pause_filled.svg"},
-        {"key":"play_filled", "path": "./icons/ic_fluent_play_filled.svg"},
-        {"key":"play", "path": "./icons/ic_fluent_play.svg"},
-        {"key":"ic_fluent_arrow_move", "path": "./icons/ic_fluent_arrow_move.svg"},
-        {"key":"ic_fluent_chevron_down_24", "path": "./icons/ic_fluent_chevron_down_24.svg"},
-        {"key":"ic_fluent_chevron_left_24", "path": "./icons/ic_fluent_chevron_left_24.svg"},
-        {"key":"ic_fluent_chevron_right_24", "path": "./icons/ic_fluent_chevron_right_24.svg"},
-        {"key":"ic_fluent_chevron_up_24", "path": "./icons/ic_fluent_chevron_up_24.svg"},
-        {"key":"panel_left", "path": "./icons/ic_fluent_panel_left_48_regular.svg"},
-        {"key":"play_reverse", "path": "./icons/ic_fluent_play_reverse_filled.svg"},
-        {"key":"playlist", "path": "./icons/ic_playlist.svg"},
-        {"key":"playlist_clear", "path": "./icons/ic_playlist_clear.svg"},
-        {"key":"previous", "path": "./icons/ic_fluent_previous.svg"},
-        {"key":"profile_new", "path": "./icons/profile_new.svg"},
-        {"key":"record", "path": "./icons/ic_fluent_record.svg"},
-        {"key":"remove", "path": "./icons/remove.svg"},
-        {"key":"renderer", "path": "./icons/ic_fluent_cast.svg"},
-        {"key":"repeat_all", "path": "./icons/ic_fluent_arrow_repeat_all.svg"},
-        {"key":"repeat_one", "path": "./icons/ic_fluent_arrow_repeat_1.svg"},
-        {"key":"search", "path": "./icons/ic_fluent_search.svg"},
-        {"key":"settings", "path": "./icons/ic_fluent_settings_48_regular.svg"},
-        {"key":"shuffle", "path": "./icons/ic_fluent_arrow_shuffle.svg"},
-        {"key":"skip_back", "path": "./icons/ic_fluent_skip_back_10.svg"},
-        {"key":"skip_for", "path": "./icons/ic_fluent_skip_forward_10.svg"},
-        {"key":"slower", "path": "./icons/ic_fluent_rewind.svg"},
-        {"key":"snapshot", "path": "./icons/ic_fluent_camera.svg"},
-        {"key":"space", "path": "./icons/ic_fluent_spacebar.svg"},
-        {"key":"stop", "path": "./icons/ic_fluent_stop.svg"},
-        {"key":"stream", "path": "./icons/stream.svg"},
-        {"key":"time", "path": "./icons/ic_fluent_clock.svg"},
-        {"key":"topbar_discover", "path": "./icons/ic_fluent_globe.svg"},
-        {"key":"topbar_music", "path": "./icons/ic_fluent_music_note_2.svg"},
-        {"key":"topbar_network", "path": "./icons/ic_fluent_wifi_1.svg"},
-        {"key":"topbar_sort", "path": "./icons/ic_fluent_arrow_sort.svg"},
-        {"key":"topbar_video", "path": "./icons/ic_fluent_filmstrip.svg"},
-        {"key":"chevron_up", "path": "./icons/ic_fluent_chevron_up.svg"},
-        {"key":"chevron_down", "path": "./icons/ic_fluent_chevron_down.svg"},
-        {"key":"tv", "path": "./icons/ic_fluent_tv.svg"},
-        {"key":"tvtelx", "path": "./icons/ic_tvtelx.svg"},
-        {"key":"transparency", "path": "./icons/transparency.svg"},
-        {"key":"circle", "path": "./icons/circle.svg"},
-        {"key":"visualization", "path": "./icons/visualization.svg"},
-        {"key":"volume_high", "path": "./icons/volume_high.svg"},
-        {"key":"volume_low", "path": "./icons/volume_low.svg"},
-        {"key":"volume_medium", "path": "./icons/volume_medium.svg"},
-        {"key":"volume_muted", "path": "./icons/volume_muted.svg"},
-        {"key":"volume_zero", "path": "./icons/volume_zero.svg"},
-        {"key":"window_close", "path": "./icons/window_close.svg" },
-        {"key":"window_maximize", "path": "./icons/window_maximize.svg" },
-        {"key":"window_minimize", "path": "./icons/window_minimize.svg" },
-        {"key":"window_restore", "path": "./icons/window_restore.svg" },
-        {"key":"ic_fluent_document_add_24_regular", "path": "./icons/ic_fluent_document_add_24_regular.svg"},
-        {"key":"ic_fluent_document_copy_24_regular", "path": "./icons/ic_fluent_document_copy_24_regular.svg"},
-        {"key":"ic_fluent_arrow_download_24_regular", "path": "./icons/ic_fluent_arrow_download_24_regular.svg"},
-        {"key":"ic_fluent_arrow_sync_24_regular", "path": "./icons/ic_fluent_arrow_sync_24_regular.svg"},
-        {"key":"ic_fluent_folder_open_24_regular", "path": "./icons/ic_fluent_folder_open_24_regular.svg"},
-        {"key":"medialibrary_add", "path": "./icons/ic_medialibrary_add.svg"},
-        {"key":"medialibrary_remove", "path": "./icons/ic_medialibrary_remove.svg"},
-        {"key":"regex", "path": "./icons/regex.svg"},
-        {"key":"ic_fluent_text_change_case_24_regular", "path": "./icons/ic_fluent_text_change_case_24_regular.svg"}
-    ]
+  "hpp_name": "../style/vlcicons.hpp",
+  "cpp_name": "../style/vlcicons.cpp",
+  "qml_prefix": "qrc:///",
+  "font_file": "VLCIcons.ttf",
+  "font_name": "VLCIcons",
+  "glyphs": [
+    {
+      "key": "add",
+      "path": "./icons/add.svg"
+    },
+    {
+      "key": "album",
+      "path": "./icons/album.svg"
+    },
+    {
+      "key": "album_filled",
+      "path": "./icons/album_filled.svg"
+    },
+    {
+      "key": "artist",
+      "path": "./icons/artist.svg"
+    },
+    {
+      "key": "artist_filled",
+      "path": "./icons/artist_filled.svg"
+    },
+    {
+      "key": "aspect_ratio",
+      "path": "./icons/aspect_ratio.svg"
+    },
+    {
+      "key": "atob",
+      "path": "./icons/atob.svg"
+    },
+    {
+      "key": "audiosub",
+      "path": "./icons/audiosub.svg"
+    },
+    {
+      "key": "back",
+      "path": "./icons/back.svg"
+    },
+    {
+      "key": "bookmark",
+      "path": "./icons/bookmark.svg"
+    },
+    {
+      "key": "check",
+      "path": "./icons/check.svg"
+    },
+    {
+      "key": "chevron_left",
+      "path": "./icons/chevron_left.svg"
+    },
+    {
+      "key": "chevron_right",
+      "path": "./icons/chevron_right.svg"
+    },
+    {
+      "key": "circle",
+      "path": "./icons/circle.svg"
+    },
+    {
+      "key": "clear",
+      "path": "./icons/clear.svg"
+    },
+    {
+      "key": "close",
+      "path": "./icons/close.svg"
+    },
+    {
+      "key": "copy",
+      "path": "./icons/copy.svg"
+    },
+    {
+      "key": "defullscreen",
+      "path": "./icons/defullscreen.svg"
+    },
+    {
+      "key": "del",
+      "path": "./icons/del.svg"
+    },
+    {
+      "key": "disconnected",
+      "path": "./icons/disconnected.svg"
+    },
+    {
+      "key": "download",
+      "path": "./icons/download.svg"
+    },
+    {
+      "key": "dvd_menu",
+      "path": "./icons/dvd_menu.svg"
+    },
+    {
+      "key": "dvd_next",
+      "path": "./icons/dvd_next.svg"
+    },
+    {
+      "key": "dvd_prev",
+      "path": "./icons/dvd_prev.svg"
+    },
+    {
+      "key": "effect_filter",
+      "path": "./icons/effect_filter.svg"
+    },
+    {
+      "key": "eject",
+      "path": "./icons/eject.svg"
+    },
+    {
+      "key": "ellipsis",
+      "path": "./icons/ellipsis.svg"
+    },
+    {
+      "key": "enqueue",
+      "path": "./icons/enqueue.svg"
+    },
+    {
+      "key": "error",
+      "path": "./icons/error.svg"
+    },
+    {
+      "key": "expand",
+      "path": "./icons/expand.svg"
+    },
+    {
+      "key": "expand_inverted",
+      "path": "./icons/expand_inverted.svg"
+    },
+    {
+      "key": "faster",
+      "path": "./icons/faster.svg"
+    },
+    {
+      "key": "filter",
+      "path": "./icons/filter.svg"
+    },
+    {
+      "key": "folder",
+      "path": "./icons/folder.svg"
+    },
+    {
+      "key": "folder_filled",
+      "path": "./icons/folder_filled.svg"
+    },
+    {
+      "key": "folder_open",
+      "path": "./icons/folder_open.svg"
+    },
+    {
+      "key": "fullscreen",
+      "path": "./icons/fullscreen.svg"
+    },
+    {
+      "key": "genre",
+      "path": "./icons/genre.svg"
+    },
+    {
+      "key": "genre_filled",
+      "path": "./icons/genre_filled.svg"
+    },
+    {
+      "key": "grid",
+      "path": "./icons/grid.svg"
+    },
+    {
+      "key": "heart",
+      "path": "./icons/heart.svg"
+    },
+    {
+      "key": "heart_filled",
+      "path": "./icons/heart_filled.svg"
+    },
+    {
+      "key": "home",
+      "path": "./icons/home.svg"
+    },
+    {
+      "key": "home_filled",
+      "path": "./icons/home_filled.svg"
+    },
+    {
+      "key": "hourglass",
+      "path": "./icons/hourglass.svg"
+    },
+    {
+      "key": "info",
+      "path": "./icons/info.svg"
+    },
+    {
+      "key": "link",
+      "path": "./icons/link.svg"
+    },
+    {
+      "key": "link_filled",
+      "path": "./icons/link_filled.svg"
+    },
+    {
+      "key": "list",
+      "path": "./icons/list.svg"
+    },
+    {
+      "key": "lock",
+      "path": "./icons/lock.svg"
+    },
+    {
+      "key": "lyrics",
+      "path": "./icons/lyrics.svg"
+    },
+    {
+      "key": "match_case",
+      "path": "./icons/match_case.svg"
+    },
+    {
+      "key": "medialibrary_add",
+      "path": "./icons/medialibrary_add.svg"
+    },
+    {
+      "key": "medialibrary_remove",
+      "path": "./icons/medialibrary_remove.svg"
+    },
+    {
+      "key": "more",
+      "path": "./icons/more.svg"
+    },
+    {
+      "key": "move",
+      "path": "./icons/move.svg"
+    },
+    {
+      "key": "multiselect",
+      "path": "./icons/multiselect.svg"
+    },
+    {
+      "key": "music",
+      "path": "./icons/music.svg"
+    },
+    {
+      "key": "music_filled",
+      "path": "./icons/music_filled.svg"
+    },
+    {
+      "key": "next",
+      "path": "./icons/next.svg"
+    },
+    {
+      "key": "next_frame",
+      "path": "./icons/next_frame.svg"
+    },
+    {
+      "key": "pause_filled",
+      "path": "./icons/pause_filled.svg"
+    },
+    {
+      "key": "play_filled",
+      "path": "./icons/play_filled.svg"
+    },
+    {
+      "key": "play_reverse",
+      "path": "./icons/play_reverse.svg"
+    },
+    {
+      "key": "playlist",
+      "path": "./icons/playlist.svg"
+    },
+    {
+      "key": "playlist_filled",
+      "path": "./icons/playlist_filled.svg"
+    },
+    {
+      "key": "preferences",
+      "path": "./icons/preferences.svg"
+    },
+    {
+      "key": "previous",
+      "path": "./icons/previous.svg"
+    },
+    {
+      "key": "previous_frame",
+      "path": "./icons/previous_frame.svg"
+    },
+    {
+      "key": "record",
+      "path": "./icons/record.svg"
+    },
+    {
+      "key": "regex",
+      "path": "./icons/regex.svg"
+    },
+    {
+      "key": "renderer",
+      "path": "./icons/renderer.svg"
+    },
+    {
+      "key": "repeat_all",
+      "path": "./icons/repeat_all.svg"
+    },
+    {
+      "key": "repeat_one",
+      "path": "./icons/repeat_one.svg"
+    },
+    {
+      "key": "search",
+      "path": "./icons/search.svg"
+    },
+    {
+      "key": "service",
+      "path": "./icons/service.svg"
+    },
+    {
+      "key": "service_filled",
+      "path": "./icons/service_filled.svg"
+    },
+    {
+      "key": "shuffle",
+      "path": "./icons/shuffle.svg"
+    },
+    {
+      "key": "sidebar",
+      "path": "./icons/sidebar.svg"
+    },
+    {
+      "key": "skip_back",
+      "path": "./icons/skip_back.svg"
+    },
+    {
+      "key": "skip_for",
+      "path": "./icons/skip_for.svg"
+    },
+    {
+      "key": "slower",
+      "path": "./icons/slower.svg"
+    },
+    {
+      "key": "snapshot",
+      "path": "./icons/snapshot.svg"
+    },
+    {
+      "key": "space",
+      "path": "./icons/space.svg"
+    },
+    {
+      "key": "speed",
+      "path": "./icons/speed.svg"
+    },
+    {
+      "key": "spinner",
+      "path": "./icons/spinner.svg"
+    },
+    {
+      "key": "stop",
+      "path": "./icons/stop.svg"
+    },
+    {
+      "key": "success",
+      "path": "./icons/success.svg"
+    },
+    {
+      "key": "sync",
+      "path": "./icons/sync.svg"
+    },
+    {
+      "key": "time",
+      "path": "./icons/time.svg"
+    },
+    {
+      "key": "timer",
+      "path": "./icons/timer.svg"
+    },
+    {
+      "key": "topbar_sort",
+      "path": "./icons/topbar_sort.svg"
+    },
+    {
+      "key": "transparency",
+      "path": "./icons/transparency.svg"
+    },
+    {
+      "key": "tv",
+      "path": "./icons/tv.svg"
+    },
+    {
+      "key": "tvtelx",
+      "path": "./icons/tvtelx.svg"
+    },
+    {
+      "key": "video",
+      "path": "./icons/video.svg"
+    },
+    {
+      "key": "video_filled",
+      "path": "./icons/video_filled.svg"
+    },
+    {
+      "key": "visualization",
+      "path": "./icons/visualization.svg"
+    },
+    {
+      "key": "volume_high",
+      "path": "./icons/volume_high.svg"
+    },
+    {
+      "key": "volume_low",
+      "path": "./icons/volume_low.svg"
+    },
+    {
+      "key": "volume_medium",
+      "path": "./icons/volume_medium.svg"
+    },
+    {
+      "key": "volume_muted",
+      "path": "./icons/volume_muted.svg"
+    },
+    {
+      "key": "warning",
+      "path": "./icons/warning.svg"
+    },
+    {
+      "key": "window_close",
+      "path": "./icons/window_close.svg"
+    },
+    {
+      "key": "window_maximize",
+      "path": "./icons/window_maximize.svg"
+    },
+    {
+      "key": "window_minimize",
+      "path": "./icons/window_minimize.svg"
+    },
+    {
+      "key": "window_restore",
+      "path": "./icons/window_restore.svg"
+    }
+  ]
 }

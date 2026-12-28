@@ -26,6 +26,7 @@ import VLC.MainInterface
 import VLC.Util
 import VLC.Style
 import VLC.Network
+import VLC.Dialogs
 
 Widgets.PageExt {
     id: root
@@ -65,6 +66,17 @@ Widgets.PageExt {
 
     title: qsTr("Browse")
 
+    headerAction: Component {
+        Widgets.ActionButtonPrimary {
+            iconTxt: VLCIcons.folder_open
+            text: qsTr("Open Directory")
+
+            showText: !VLCStyle.isScreenSmall
+
+            onClicked: DialogsProvider.PLOpenDir()
+        }
+    }
+
     focus: true
 
     function positionContentAtBeginning() {
@@ -100,20 +112,41 @@ Widgets.PageExt {
             deviceSection.setCurrentItemFocus(reason);
         else if (lanSection.visible)
             lanSection.setCurrentItemFocus(reason);
+        else if (emptyPage.visible)
+            emptyPage.setCurrentItemFocus(reason);
     }
 
     Theme.colorSet: Theme.View
 
-    //FIXME use the right xxxLabel class
-    T.Label {
+    Widgets.EmptyPage {
+        id: emptyPage
+
         anchors.centerIn: parent
+        width: Math.min(implicitWidth, parent.width - 2 * VLCStyle.margin_normal)
+
+        z: 1
 
         visible: [foldersSection, computerSection, deviceSection, lanSection]
                  .every(section => !section.model.loading && section.model.count === 0)
 
-        font.pixelSize: VLCStyle.fontHeight_xxlarge
-        color: root.activeFocus ? root.Theme.accent : root.Theme.fg.primary
-        text: qsTr("No network shares found")
+        listModel: foldersSection.model
+
+        canAddFolder: false
+
+        emptyIcon: VLCIcons.folder
+        emptyText: qsTr("No network shares found")
+
+        Navigation.parentItem: root
+        Navigation.upItem: root.header
+
+        Widgets.ButtonExt {
+            visible: !emptyPage.filtered
+            focus: visible
+
+            text: qsTr("Open Network Stream")
+
+            onClicked: DialogsProvider.openNetDialog()
+        }
     }
 
     contentItem: Flickable {
@@ -271,6 +304,8 @@ Widgets.PageExt {
 
                     sd_source: NetworkDeviceModel.CAT_DEVICES
                     source_name: "*"
+
+                    onDisconnected: (name) => root._onDisconnected(name)
                 }
             }
 
@@ -295,6 +330,8 @@ Widgets.PageExt {
                     sd_source: NetworkDeviceModel.CAT_LAN
                     source_name: "*"
 
+                    onDisconnected: (name) => root._onDisconnected(name)
+
                     limit: lanSection.maximumCount
 
                     sortOrder: root.sort.order
@@ -303,6 +340,10 @@ Widgets.PageExt {
                 }
             }
         }
+    }
+
+    function _onDisconnected(name) {
+        Toaster.showInfo(qsTr("%1 was disconnected").arg(name))
     }
 
     function resetFocus() {

@@ -40,6 +40,7 @@
 #include "ui_open_capture.h"
 
 #include <QFileDialog>
+#include <QTimer>
 
 #include <limits.h>
 
@@ -154,8 +155,12 @@ public:
     void onFocus() override;
     void onAccept() override;
 private:
+    void updateError();
+
     Ui::OpenNetwork ui;
     bool b_recentList;
+    QLabel *errorLabel;
+    QTimer errorTimer;
 public slots:
     void updateMRL() override;
     void clearHistory();
@@ -182,8 +187,19 @@ public:
     void onFocus() override;
 #endif
     void updateContext(int) override;
+protected:
+    void showEvent( QShowEvent * ) override;
+    void hideEvent( QHideEvent * ) override;
 private:
+    void checkDisc();
+    QString currentDevice() const;
+
     Ui::OpenDisk ui;
+    QLabel *noDiscLabel;
+    QTimer checkTimer;
+    /// device without a disc, the one that was checked last
+    QString emptyDevice;
+    bool checking = false;
     char *psz_dvddiscpath, *psz_vcddiscpath, *psz_cddadiscpath;
     DiscType m_discType;
 public slots:
@@ -203,8 +219,12 @@ public:
     virtual ~CaptureOpenPanel();
     void clear() override;
 private:
+    /// false if we are sure that there is nothing to open
+    bool hasDevice() const;
+
     Ui::OpenCapture ui;
     bool isInitialized;
+    QLabel *noDeviceLabel = nullptr;
 
     QString advMRL;
     QStringList configList;

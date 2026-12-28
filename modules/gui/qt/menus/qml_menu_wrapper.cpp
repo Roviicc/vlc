@@ -15,6 +15,9 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
+#include <vlc_common.h>
+#include <vlc_intf_strings.h>
+
 #include "qml_menu_wrapper.hpp"
 #include "menus.hpp"
 #include "medialibrary/medialib.hpp"
@@ -28,7 +31,6 @@
 #include "playlist/playlist_model.hpp"
 #include "dialogs/dialogs_provider.hpp"
 #include "util/colorizedsvgicon.hpp"
-#include "maininterface/navigationmodel.hpp"
 
 // Qt includes
 #include <QPainter>
@@ -92,6 +94,9 @@ void StringListMenu::popup(const QPoint &point, const QVariantList &stringList)
 
             str = variantMap[QStringLiteral("text")].toString();
             icon = variantMap[QStringLiteral("icon_svg")].toString();
+
+            if (variantMap[QStringLiteral("separator")].toBool())
+                m->addSeparator();
         }
 
         const auto action = m->addAction(str, this, [this, i, str]()
@@ -769,7 +774,7 @@ void QmlSubtitleMenu::beforePopup(QMenu * menu) /* override */
         emit triggered(Open);
     });
 
-    menu->addAction(QIcon(":/menu/sync.svg"), qtr("Synchronize"), this, [this]()
+    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/sync.svg", menu ), qtr("Synchronize"), this, [this]()
     {
         emit triggered(Synchronize);
     });
@@ -806,7 +811,7 @@ void QmlAudioMenu::beforePopup(QMenu * menu) /* override */
         emit triggered(Open);
     });
 
-    menu->addAction(QIcon(":/menu/sync.svg"), qtr("Synchronize"), this, [this]()
+    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/sync.svg", menu ), qtr("Synchronize"), this, [this]()
     {
         emit triggered(Synchronize);
     });
@@ -829,6 +834,136 @@ void QmlAudioContextMenu::popup(const QPoint & position)
     m_menu.reset(PopupMenu(p_intf, false));
     if (m_menu)
         m_menu->popup(position);
+}
+
+// QmlPlayerMenu
+
+QmlPlayerMenu::QmlPlayerMenu(QObject * parent) : VLCMenuBar(parent) {}
+
+bool QmlPlayerMenu::isShown() const
+{
+    return m_shown;
+}
+
+void QmlPlayerMenu::popup(const QPoint & position, bool above)
+{
+    if (!m_ctx)
+        return;
+
+    qt_intf_t * p_intf = m_ctx->getIntf();
+    if (!p_intf)
+        return;
+
+    m_menu = std::make_unique<VLCMenu>(p_intf);
+    QMenu * const menu = m_menu.get();
+
+    connect(menu, &QMenu::aboutToShow, this, [this]() {
+        m_shown = true;
+        emit shownChanged();
+        emit aboutToShow();
+    });
+    connect(menu, &QMenu::aboutToHide, this, [this]() {
+        m_shown = false;
+        emit shownChanged();
+        emit aboutToHide();
+    });
+
+    PlayerController * const player = THEMIM;
+    auto * const playlist = THEMPL;
+
+    const bool started = player->isStarted();
+
+    // The player has its own hotkeys, the menu only shows them.
+    const auto add = [&](const QString & text, const char * icon, const char * hotkey, auto && action)
+    {
+        QString label = text;
+
+        if (hotkey)
+        {
+            const auto key = vlc::wrap_cptr(var_InheritString(p_intf, hotkey), &free);
+
+            // there can be more than one key, separated by tabs
+            const QString first = key ? qfu(key.get()).section('\t', 0, 0) : QString();
+
+            if (!first.isEmpty() && first != QLatin1String("Unset"))
+                label += '\t' + QKeySequence(first).toString(QKeySequence::NativeText);
+        }
+
+        return menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(icon, menu), label, action);
+    };
+
+    const auto addToggle = [&](const QString & text, const char * icon, const char * hotkey, bool checked, auto && action)
+    {
+        QAction * const entry = add(text, icon, hotkey, action);
+
+        entry->setCheckable(true);
+        entry->setChecked(checked);
+
+        return entry;
+    };
+
+    add(qtr("Stop"), ":/menu/stop.svg", "key-stop",
+        [playlist]() { playlist->stop(); })->setEnabled(started);
+
+    addToggle(qtr("Record"), ":/menu/record.svg", "key-record", player->isRecording(),
+              [player]() { player->toggleRecord(); })->setEnabled(started);
+
+    add(qtr("Take &Snapshot"), ":/menu/snapshot.svg", "key-snapshot",
+        [player]() { player->snapshot(); })->setEnabled(player->hasVideoOutput());
+
+    addToggle(qtr("A to B Loop"), ":/menu/atob.svg", nullptr,
+              player->getABloopState() != PlayerController::ABLOOP_STATE_NONE,
+              [player]() { player->toggleABloopState(); })->setEnabled(started);
+
+    add(qtr("Next frame"), ":/menu/next_frame.svg", "key-frame-next",
+        [player]() { player->frameNext(); })->setEnabled(player->hasVideoOutput());
+
+    add(qtr("Previous frame"), ":/menu/previous_frame.svg", "key-frame-previous",
+        [player]() { player->framePrev(); })->setEnabled(player->hasVideoOutput());
+
+    menu->addSeparator();
+
+    addToggle(qtr("Random"), ":/menu/shuffle.svg", "key-random", playlist->isRandom(),
+              [playlist]() { playlist->toggleRandom(); });
+
+    const auto repeat = playlist->getRepeatMode();
+
+    addToggle(qtr("Repeat"), (repeat == vlc::playlist::PlaylistController::PLAYBACK_REPEAT_CURRENT) ? ":/menu/repeat_one.svg"
+                                                                                      : ":/menu/repeat_all.svg",
+              "key-loop", repeat != vlc::playlist::PlaylistController::PLAYBACK_REPEAT_NONE,
+              [playlist]() { playlist->toggleRepeatMode(); });
+
+    QAction * action = menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/clock.svg", menu),
+                                       qfut(I_MENU_GOTOTIME), THEDP, &DialogsProvider::gotoTimeDialog);
+    action->setShortcut(qfut("Ctrl+T"));
+    action->setEnabled(started);
+
+    menu->addSeparator();
+
+    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/options.svg", menu),
+                    qtr("&Effects and Filters"), THEDP, &DialogsProvider::extendedDialog)->setShortcut(qfut("Ctrl+E"));
+
+    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget(":/menu/info.svg", menu),
+                    qfut(I_MENU_INFO), THEDP, QOverload<>::of(&DialogsProvider::mediaInfoDialog))->setShortcut(qfut("Ctrl+I"));
+
+    QMenu * submenu = menu->addMenu(ColorizedSvgIcon::colorizedIconForWidget(":/menu/movie.svg", menu), qtr("&Video"));
+    VideoMenu(submenu);
+    submenu->setEnabled(!submenu->isEmpty());
+
+    submenu = menu->addMenu(ColorizedSvgIcon::colorizedIconForWidget(":/menu/music.svg", menu), qtr("&Audio"));
+    AudioMenu(submenu);
+    submenu->setEnabled(!submenu->isEmpty());
+
+    submenu = menu->addMenu(ColorizedSvgIcon::colorizedIconForWidget(":/menu/closed_caption.svg", menu), qtr("Subti&tle"));
+    SubtitleMenu(submenu, true);
+
+    m_positioner.popup(menu, position, above);
+}
+
+void QmlPlayerMenu::close()
+{
+    if (m_menu)
+        m_menu->close();
 }
 
 //=================================================================================================
@@ -948,7 +1083,7 @@ void PlaylistMediaContextMenu::popup(const QModelIndexList & selected, QPoint po
 
     action = menu->addAction(qtr("Remove Selected"));
 
-    action->setIcon(QIcon(":/menu/remove.svg"));
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/remove.svg", menu ));
 
     connect(action, &QAction::triggered, [this, selected]() {
         m_model->remove(selected);
@@ -1133,7 +1268,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
 
     if (selectedItem) {
         action = m_menu->addAction( qtr("Information") );
-        action->setIcon(QIcon(":/menu/info.svg"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/info.svg", m_menu.get() ));
         connect(action, &QAction::triggered, [selectedItem]( ) {
             DialogsProvider::getInstance()->mediaInfoDialog(selectedItem);
         });
@@ -1141,7 +1276,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
         m_menu->addSeparator();
 
         action = m_menu->addAction( qtr("Show Containing Directory...") );
-        action->setIcon(QIcon(":/menu/folder.svg"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/folder.svg", m_menu.get() ));
         connect(action, &QAction::triggered, [this, selectedItem]( ) {
             m_controler->explore(selectedItem);
         });
@@ -1180,9 +1315,16 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
         m_menu->addSeparator();
 
         action = m_menu->addAction( qtr("Remove Selected") );
-        action->setIcon(QIcon(":/menu/remove.svg"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/remove.svg", m_menu.get() ));
         connect(action, &QAction::triggered, [this]( ) {
-            m_model->removeItems(m_selectionModel->selectedIndexesFlat());
+            // the view may be filtered
+            const bool viaProxy = m_proxyModel && m_selectionModel->model() == m_proxyModel;
+
+            QVector<int> items;
+            for (const int row : m_selectionModel->selectedIndexesFlat())
+                items.push_back(viaProxy ? m_proxyModel->mapToSource(m_proxyModel->index(row, 0)).row() : row);
+
+            m_model->removeItems(items);
         });
     }
 
@@ -1190,7 +1332,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
     if (m_model->rowCount() > 0)
     {
         action = m_menu->addAction( qtr("Clear the play queue") );
-        action->setIcon(QIcon(":/menu/clear.svg"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/clear.svg", m_menu.get() ));
         connect(action, &QAction::triggered, [this]( ) {
             m_controler->clear();
         });
@@ -1219,7 +1361,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
         {
             const QVariantMap varmap = it.toMap();
 
-            auto key = static_cast<PlaylistController::SortKey>(varmap.value("key").toInt());
+            auto key = static_cast<PlaylistController::SortKey>(varmap.value("criteria").toInt());
             QString label = varmap.value("text").toString();
 
             addSortAction(qtr("%1 Ascending").arg(label), key, PlaylistController::SORT_ORDER_ASC);
@@ -1227,7 +1369,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
         }
 
         action = m_menu->addAction( qtr("Shuffle the play queue") );
-        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/ic_fluent_arrow_shuffle.svg", m_menu.get()));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(":/menu/shuffle.svg", m_menu.get()));
         connect(action, &QAction::triggered, this, [this]( ) {
             m_controler->shuffle();
         });
@@ -1242,17 +1384,9 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
 
                 action = m_menu->addAction( qtr("Discard the filtered out items"));
                 connect(action, &QAction::triggered, [this]( ) {
-                    bool proceed = true;
-
-                    if (const auto dp = DialogsProvider::getInstance())
-                    {
-                        proceed = dp->questionDialog(QStringLiteral("Discard the filtered out items"),
-                                                     QStringLiteral("Do you really want to discard the items that are not displayed at the moment?"));
-                    }
-
                     const auto count = m_model->rowCount() - m_proxyModel->rowCount();
 
-                    if (proceed && (count > 0))
+                    if (count > 0)
                     {
                         QList<int> items;
                         items.reserve(count);
@@ -1279,123 +1413,4 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
     }
 
     m_menu->popup(pos);
-}
-
-NavigationBarContextMenu::NavigationBarContextMenu(QObject *parent)
-    : BasicMenuContainer(parent)
-{
-
-}
-
-void NavigationBarContextMenu::popup(int index, const QPoint& pos, bool setFirstActionAsActive)
-{
-    assert(m_ctx);
-    assert(m_model);
-
-    QMenu *menu = newMenu();
-    assert(menu);
-
-    const auto modelIndex = m_model->index(index, 0);
-    assert(modelIndex.isValid());
-
-    const auto children = m_model->data(modelIndex, NavigationModel::CHILDREN).value<QList<NavigationModelItem>>();
-
-    if (children.count() <= 0)
-    {
-        emit pageRequested(m_model->data(modelIndex, NavigationModel::URI).toStringList());
-        return;
-    }
-
-    populateMenuForChildren(menu, children, setFirstActionAsActive);
-
-    menu->popup(pos);
-}
-
-void NavigationBarContextMenu::popup(const QPoint &pos, bool setFirstActionAsActive)
-{
-    assert(m_ctx);
-    assert(m_model);
-
-    QMenu *menu = newMenu();
-    assert(menu);
-
-    bool activeActionSet = !setFirstActionAsActive;
-    bool menuAdded = false;
-
-    for (int i = 0; i < m_model->rowCount(); ++i)
-    {
-        const auto modelIndex = m_model->index(i, 0);
-        assert(modelIndex.isValid());
-
-        const auto menuTitle = m_model->data(modelIndex, NavigationModel::TITLE).toString();
-        const auto menuUri = m_model->data(modelIndex, NavigationModel::URI).toStringList();
-        const auto menuIcon = m_model->data(modelIndex, NavigationModel::ICON_SVG).toString();
-        const auto menuExpandable = m_model->data(modelIndex, NavigationModel::EXPANDABLE).toBool();
-        const auto menuChildren = m_model->data(modelIndex, NavigationModel::CHILDREN).value<QList<NavigationModelItem>>();
-        const auto menuDepth = m_model->data(modelIndex, NavigationModel::DEPTH).toInt();
-
-        // We currently do not care about deeper levels:
-        if (menuDepth != 0)
-            continue;
-
-        if (menuExpandable && menuChildren.size() > 0)
-        {
-            const auto subMenu = menu->addMenu(menuTitle);
-
-            if (menuIcon.length() > 0)
-                subMenu->setIcon(ColorizedSvgIcon::colorizedIconForWidget(menuIcon, subMenu));
-
-            populateMenuForChildren(subMenu, menuChildren, setFirstActionAsActive);
-
-            menuAdded = true;
-        }
-        else
-        {
-            const auto action = menu->addAction(menuTitle, [this, menuUri]() {
-                emit pageRequested(menuUri);
-            });
-
-            if (menuIcon.length() > 0)
-                action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(menuIcon, qobject_cast<QWidget*>(menu)));
-
-            if (!activeActionSet && !menuAdded)
-            {
-                menu->setActiveAction(action);
-                activeActionSet = true;
-            }
-        }
-    }
-
-    menu->popup(pos);
-}
-
-void NavigationBarContextMenu::populateMenuForChildren(QMenu *menu, const QList<NavigationModelItem> &children, bool setFirstActionAsActive)
-{
-    assert(m_ctx);
-    assert(m_model);
-    assert(menu);
-
-    bool activeActionSet = !setFirstActionAsActive;
-
-    for (const auto& child : children)
-    {
-        const auto childTitle = child.name();
-        assert(childTitle.length() > 0);
-        const auto childUri = child.uri();
-        assert(childUri.length() > 0);
-        const auto childIcon = child.icon_svg();
-
-        const auto action = menu->addAction(childTitle, [this, uri = childUri]() {
-            emit pageRequested(uri);
-        });
-
-        if (childIcon.length() > 0)
-            action->setIcon(ColorizedSvgIcon::colorizedIconForWidget(childIcon, qobject_cast<QWidget*>(menu)));
-
-        if (!activeActionSet)
-        {
-            menu->setActiveAction(action);
-            activeActionSet = true;
-        }
-    }
 }

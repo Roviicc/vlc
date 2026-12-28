@@ -38,6 +38,9 @@ T.ToolButton {
                              implicitContentHeight + topPadding + bottomPadding)
 
     padding: VLCStyle.margin_xxsmall
+    horizontalPadding: VLCStyle.margin_xsmall
+
+    property color color: Theme.fg.primary
 
     property real radius: VLCStyle.button_radius
 
@@ -61,7 +64,7 @@ T.ToolButton {
     contentItem: T.Label {
         text: control.text
         font: control.font
-        color: control.Theme.fg.primary
+        color: control.color
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: Text.AlignHCenter
 

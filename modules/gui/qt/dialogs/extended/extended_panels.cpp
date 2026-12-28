@@ -27,6 +27,7 @@
 #endif
 
 #include <math.h>
+#include "util/colorizedsvgicon.hpp"
 
 #include <algorithm>
 
@@ -1585,8 +1586,8 @@ SyncControls::SyncControls( qt_intf_t *_p_intf, QWidget *_parent )
     updateButton = new QToolButton;
     updateButton->setAutoRaise( true );
     updateButton->setText("");
-    updateButton->setToolTip(qtr( "Eject the disc" ));
-    updateButton->setIcon( QIcon( ":/menu/update.svg") );
+    updateButton->setToolTip(qtr( "Refresh" ));
+    updateButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/update.svg", updateButton ) );
     BUTTONACT( updateButton, &SyncControls::update );
 
     mainLayout->addWidget( updateButton, 0, 4, 1, 1 );

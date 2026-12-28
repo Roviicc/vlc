@@ -27,7 +27,7 @@
 // Ctor / dtor
 //-------------------------------------------------------------------------------------------------
 
-MLPlaylistMedia::MLPlaylistMedia(const vlc_ml_media_t * data)
+MLPlaylistMedia::MLPlaylistMedia(vlc_medialibrary_t * ml, const vlc_ml_media_t * data)
     : MLMedia(data)
 {
     unsigned int width  = 0;
@@ -65,6 +65,23 @@ MLPlaylistMedia::MLPlaylistMedia(const vlc_ml_media_t * data)
 
     m_channel = channelNameFromNbChannels(nbChannels);
     m_resolution = resolutionNameFromSize(width, height);
+
+    if (data->i_type != VLC_ML_MEDIA_TYPE_AUDIO)
+        return;
+
+    if (data->album_track.i_album_id != 0)
+    {
+        ml_unique_ptr<vlc_ml_album_t> album(vlc_ml_get_album(ml, data->album_track.i_album_id));
+        if (album)
+            m_albumTitle = qfu(album->psz_title);
+    }
+
+    if (data->album_track.i_artist_id != 0)
+    {
+        ml_unique_ptr<vlc_ml_artist_t> artist(vlc_ml_get_artist(ml, data->album_track.i_artist_id));
+        if (artist)
+            m_artist = qfu(artist->psz_name);
+    }
 }
 
 //-------------------------------------------------------------------------------------------------
@@ -113,4 +130,18 @@ QList<VideoDescription> MLPlaylistMedia::getVideo() const
 QList<AudioDescription> MLPlaylistMedia::getAudio() const
 {
     return m_audio;
+}
+
+//-------------------------------------------------------------------------------------------------
+
+QString MLPlaylistMedia::getAlbumTitle() const
+{
+    return m_albumTitle;
+}
+
+//-------------------------------------------------------------------------------------------------
+
+QString MLPlaylistMedia::getArtist() const
+{
+    return m_artist;
 }

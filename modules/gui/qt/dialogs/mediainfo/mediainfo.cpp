@@ -31,7 +31,8 @@
 #include <vlc_url.h>
 
 #include <QTabWidget>
-#include <QGridLayout>
+#include <QDialogButtonBox>
+#include <QVBoxLayout>
 #include <QLineEdit>
 #include <QLabel>
 #include <QPushButton>
@@ -71,25 +72,28 @@ MediaInfoDialog::MediaInfoDialog(qt_intf_t *_p_intf,
         infoTabW->insertTab( INPUTSTATS_PANEL, ISP, qtr( "S&tatistics" ) );
     }
 
-    QGridLayout *layout = new QGridLayout( this );
+    QVBoxLayout *layout = new QVBoxLayout( this );
 
-    /* No need to use a QDialogButtonBox here */
     saveMetaButton = new QPushButton( qtr( "&Save Metadata" ) );
     saveMetaButton->hide();
     QPushButton *closeButton = new QPushButton( qtr( "&Close" ) );
-    closeButton->setMaximumWidth(closeButton->minimumSizeHint().width());
-    closeButton->setDefault( true );
 
     QLabel *uriLabel = new QLabel( qtr( "Location:" ) );
-    uriLabel->setMaximumWidth(uriLabel->minimumSizeHint().width());
     uriLine = new QLineEdit;
     uriLine->setReadOnly( true );
 
-    layout->addWidget( infoTabW, 0, 0, 1, 8 );
-    layout->addWidget( uriLabel, 1, 0, 1, 1 );
-    layout->addWidget( uriLine, 1, 1, 1, 7 );
-    layout->addWidget( saveMetaButton, 2, 6 );
-    layout->addWidget( closeButton, 2, 7 );
+    uriLabel->setBuddy( uriLine );
+
+    QDialogButtonBox *buttonBox = new QDialogButtonBox;
+    buttonBox->addButton( MP->getFingerprintButton(), QDialogButtonBox::ResetRole );
+    buttonBox->addButton( closeButton, QDialogButtonBox::RejectRole );
+    buttonBox->addButton( saveMetaButton, QDialogButtonBox::AcceptRole );
+    saveMetaButton->hide();
+
+    layout->addWidget( infoTabW, 1 );
+    layout->addWidget( uriLabel );
+    layout->addWidget( uriLine );
+    layout->addWidget( buttonBox );
 
     BUTTONACT( closeButton, &MediaInfoDialog::close );
 
@@ -131,7 +135,7 @@ MediaInfoDialog::MediaInfoDialog(qt_intf_t *_p_intf,
     if( p_item )
         updateAllTabs( p_item );
 
-    restoreWidgetPosition( "Mediainfo", QSize( 600 , 480 ) );
+    restoreWidgetPosition( "Mediainfo", QSize( 680 , 720 ) );
 }
 
 MediaInfoDialog::~MediaInfoDialog()

@@ -27,6 +27,9 @@ import VLC.Widgets as Widgets
 VolumeWidget {
     id: root
 
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
+
     slider.implicitWidth: VLCStyle.dp(64, VLCStyle.scale)
     slider.opacity: 1.0
     slider.toolTipFollowsMouse: true

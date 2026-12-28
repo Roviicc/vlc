@@ -52,8 +52,13 @@ Widgets.PageExt {
     hasGridListMode: true
     isSearchable: true
 
-    //we provide our own header
-    header: null
+    title: qsTr("Artists")
+
+    sortMenu: SortMenuAlbums {
+        ctx: MainCtx
+
+        sectionsVisible: !MainCtx.gridView
+    }
 
     sortModel: MainCtx.gridView ? [
         { text: qsTr("Title"), criteria: "title" },
@@ -160,7 +165,9 @@ Widgets.PageExt {
             property bool _sidebarInitialyPositioned: false
 
             property int maximumWidth: Math.max(minimumWidth, root.width / 2)
-            property int minimumWidth: VLCStyle.colWidth(1) + VLCStyle.column_spacing
+            property int minimumWidth: VLCStyle.dp(200, VLCStyle.scale)
+
+            Layout.leftMargin: VLCStyle.layout_left_margin + VLCStyle.dynamicAppMargins(root.width)
 
             model: artistModel
             selectionModel: root.selectionModel
@@ -205,17 +212,6 @@ Widgets.PageExt {
                 artistList.positionViewAtIndex(0, ItemView.Contain)
 
                 artistList.setCurrentItem(0)
-            }
-
-            header: Widgets.ViewHeader {
-                view: artistList
-
-                visible: view.count > 0
-
-                leftPadding: VLCStyle.margin_normal
-                bottomPadding: VLCStyle.margin_small
-
-                text: qsTr("Artists")
             }
 
             MLDragItem {
@@ -283,14 +279,6 @@ Widgets.PageExt {
             }
         }
 
-        Rectangle {
-            Layout.fillHeight: true
-
-            implicitWidth: VLCStyle.border
-            color: artistList.Theme.separator
-            visible: artistList.visible
-        }
-
         MusicArtist {
             id: albumSubView
 
@@ -310,6 +298,11 @@ Widgets.PageExt {
 
             rightPadding: root.rightPadding
 
+            // next to the list of artists there is already a margin
+            leftMargin: artistList.visible ? VLCStyle.margin_xlarge
+                                           : (VLCStyle.layout_left_margin + VLCStyle.dynamicAppMargins(root.width))
+            rightMargin: VLCStyle.layout_right_margin + VLCStyle.dynamicAppMargins(root.width)
+
             focus: true
             initialIndex: root.initialAlbumIndex
             Navigation.parentItem: root
@@ -317,14 +310,17 @@ Widgets.PageExt {
         }
     }
 
-    Widgets.EmptyLabelButton {
+    Widgets.EmptyPage {
+        listModel: artistModel
+        emptyIcon: VLCIcons.artist
+
         parent: root // Can't parent to layout content item due to anchoring
         anchors.verticalCenterOffset: parent.header?.height ?? 0
         anchors.centerIn: parent
 
         visible: !artistModel.loading && (artistModel.count <= 0)
         focus: visible
-        text: qsTr("No artists found\nPlease try adding sources")
+        emptyText: qsTr("No artists found\nPlease try adding sources")
         Navigation.parentItem: root
     }
 }

@@ -33,7 +33,9 @@ Widgets.PageExt {
     property alias model: tracklistdisplay_id.model
     property alias selectionModel: tracklistdisplay_id.selectionModel
 
-    property var sortModel: [
+    defaultSortCriteria: "title"
+
+    sortModel: [
         { text: qsTr("Title"),    criteria: "title"},
         { text: qsTr("Album"),    criteria: "album_title" },
         { text: qsTr("Artist"),   criteria: "main_artist" },
@@ -41,6 +43,28 @@ Widgets.PageExt {
         { text: qsTr("Track"),    criteria: "track_number" },
         { text: qsTr("Disc"),     criteria: "disc_number" }
     ]
+
+    headerAction: Component {
+        Widgets.ActionButtonPrimary {
+            text: qsTr("Play all")
+            iconTxt: VLCIcons.play_filled
+
+            readonly property bool available: tracklistdisplay_id.model.count > 0
+
+            enabled: available
+
+            // only the icon fits in the small windows
+            showText: !VLCStyle.isScreenSmall
+
+            onClicked: {
+                const model = tracklistdisplay_id.model
+                const indexes = []
+                for (let i = 0; i < model.count; ++i)
+                    indexes.push(model.index(i, 0))
+                model.addAndPlay(indexes)
+            }
+        }
+    }
 
     function setCurrentItemFocus(reason) {
         tracklistdisplay_id.setCurrentItemFocus(reason);
@@ -63,8 +87,9 @@ Widgets.PageExt {
 
             anchors.fill: parent
 
-            visible: model.count > 0
-            focus: model.count > 0
+            // grey shapes are displayed while loading
+            visible: model.loading || model.count > 0
+            focus: visible
 
             searchPattern: root.search.pattern
             sortOrder: root.sort.order
@@ -88,13 +113,15 @@ Widgets.PageExt {
             fadingEdge.enableBeginningFade: root.enableBeginningFade
         }
 
-        Widgets.EmptyLabelButton {
+        Widgets.EmptyPage {
+            listModel: tracklistdisplay_id.model
+            emptyIcon: VLCIcons.music
+
             anchors.centerIn: parent
             visible: !tracklistdisplay_id.model.loading && (tracklistdisplay_id.model.count <= 0)
             focus: visible
-            text: qsTr("No tracks found\nPlease try adding sources")
+            emptyText: qsTr("No tracks found\nPlease try adding sources")
             Navigation.parentItem: root
-            cover: VLCStyle.noArtAlbumCover
         }
     }
 }

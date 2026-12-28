@@ -97,7 +97,7 @@ MediaSourceModel::~MediaSourceModel()
     m_listenner.reset();
 
     for (const SharedInputItem & media : m_medias)
-        emit mediaRemoved(media);
+        emit mediaRemoved(media, false);
     m_medias.clear();
 
     m_mediaSource.reset();
@@ -143,7 +143,7 @@ void MediaSourceModel::addItems(const std::vector<SharedInputItem> &inputList,
     if (clear)
     {
         for (const SharedInputItem & media : m_medias)
-            emit mediaRemoved(media);
+            emit mediaRemoved(media, false);
         m_medias.clear();
     }
 
@@ -176,7 +176,7 @@ void MediaSourceModel::removeItems(const std::vector<SharedInputItem> &inputList
         if (it != m_medias.end())
         {
             m_medias.erase(it);
-            mediaRemoved(inputItem);
+            emit mediaRemoved(inputItem, true);
         }
     }
 }

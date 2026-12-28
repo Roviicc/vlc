@@ -53,8 +53,8 @@ ExtendedDialog::ExtendedDialog( qt_intf_t *_p_intf )
     setWindowRole( "vlc-extended" );
 
     QVBoxLayout *layout = new QVBoxLayout( this );
-    layout->setContentsMargins( 0, 2, 0, 1 );
-    layout->setSpacing( 3 );
+    layout->setContentsMargins( 16, 16, 16, 16 );
+    layout->setSpacing( 8 );
 
     mainTabW = new QTabWidget( this );
 

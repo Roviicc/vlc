@@ -58,7 +58,6 @@ MainViewLoader {
     readonly property int rowHeight: currentItem?.rowHeight ?? 0
 
     // 'role' used for tableview's section text
-    required  property string sectionProperty
 
     // NOTE: The ContextMenu depends on the model so we have to provide it too.
     required property MLContextMenu contextMenu
@@ -209,7 +208,6 @@ MainViewLoader {
 
             activeFocusOnTab: true
 
-            section.property: root.sectionProperty
 
             fadingEdge.enableBeginningFade: root.enableBeginningFade
             fadingEdge.enableEndFade: root.enableEndFade
@@ -248,15 +246,13 @@ MainViewLoader {
     Component {
         id: emptylabel
 
-        Widgets.EmptyLabelButton {
-            coverWidth : VLCStyle.dp(182, VLCStyle.scale)
-            coverHeight: VLCStyle.dp(114, VLCStyle.scale)
+        Widgets.EmptyPage {
+            listModel: root.model
+            emptyIcon: VLCIcons.video
 
             focus: true
 
-            text: qsTr("No video found\nPlease try adding sources")
-
-            cover: VLCStyle.noArtVideoCover
+            emptyText: qsTr("No video found\nPlease try adding sources")
 
             Navigation.parentItem: root
         }

@@ -90,7 +90,7 @@ FocusScope {
         T.Popup {
             id: popup
 
-            x: -width + parent.width
+            x: root.LayoutMirroring.enabled ? 0 : (parent.width - width)
             y: root.popBelow ? parent.height : -height
 
             implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
@@ -161,10 +161,13 @@ FocusScope {
                 implicitWidth: VLCStyle.widthSearchInput
 
                 padding: VLCStyle.dp(6, VLCStyle.scale)
-                leftPadding: padding + VLCStyle.dp(4, VLCStyle.scale)
-                rightPadding: leftPadding + (insideRow.visible ? insideRow.width : 0.0)
+                leftPadding: LayoutMirroring.enabled ? _endPadding : _beginningPadding
+                rightPadding: LayoutMirroring.enabled ? _beginningPadding : _endPadding
 
-                radius: clearButton.radius
+                readonly property real _beginningPadding: padding + VLCStyle.dp(4, VLCStyle.scale)
+                readonly property real _endPadding: _beginningPadding + (insideRow.visible ? insideRow.width : 0.0)
+
+                radius: VLCStyle.button_radius
 
                 selectByMouse: true
 
@@ -236,7 +239,7 @@ FocusScope {
                         // Animating font properties with native rendering is probably not a good idea:
                         font.pixelSize: 0.6 * (contentItem.renderType === Text.QtRendering ? textField.height
                                                                                            : textField.implicitHeight)
-                        text: VLCIcons.ic_fluent_text_change_case_24_regular
+                        text: VLCIcons.match_case
 
                         description: qsTr("Case sensitive")
 

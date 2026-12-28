@@ -46,7 +46,6 @@ public:
     Q_ENUM(Role)
 
     enum ItemType {
-        TYPE_DUMMY = -1, // provided for UI for entry "Add a service"
         TYPE_SOURCE = 0
     };
     Q_ENUM(ItemType)

@@ -35,6 +35,8 @@ Widgets.PageExt {
 
     property alias currentIndex: videoAll.currentIndex
 
+    defaultSortCriteria: "title"
+
     // NOTE: We are exposing a custom SortMenu with grouping options.
     sortMenu: SortMenuVideo {
         ctx: MainCtx
@@ -82,8 +84,6 @@ Widgets.PageExt {
         gridLabels: _meta?.gridLabels ?? videoAll.getLabel
 
         showGroupCountColumn: _meta?.showGroupCountColumn ?? false
-
-        sectionProperty: _meta?.sectionProperty ?? ""
 
         displayMarginBeginning: root.displayMarginBeginning
         displayMarginEnd: root.displayMarginEnd
@@ -134,14 +134,6 @@ Widgets.PageExt {
 
                 property var gridLabels: videoAll.getLabel
 
-                property string sectionProperty: {
-                    switch (model.sortCriteria) {
-                    case "title":
-                        return "title_first_symbol"
-                    default:
-                        return ""
-                    }
-                }
 
                 function onAction(indexes) {
                     model.addAndPlay( indexes )
@@ -170,14 +162,6 @@ Widgets.PageExt {
                     sortCriteria: root.sort.criteria
                 }
 
-                property string sectionProperty: {
-                    switch (model.sortCriteria) {
-                    case "title":
-                        return "group_title_first_symbol"
-                    default:
-                        return ""
-                    }
-                }
 
                 property var gridLabels: function (model) {
                     return videoAll.getLabelGroup(model, qsTr("%1 Videos"))
@@ -229,14 +213,6 @@ Widgets.PageExt {
                     sortCriteria: root.sort.criteria
                 }
 
-                property string sectionProperty: {
-                    switch (model.sortCriteria) {
-                    case "title":
-                        return "title_first_symbol"
-                    default:
-                        return ""
-                    }
-                }
 
                 property var gridLabels: function (model) {
                     return videoAll.getLabelGroup(model, qsTr("%1 Videos"))

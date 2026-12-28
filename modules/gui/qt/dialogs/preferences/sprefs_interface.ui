@@ -69,29 +69,6 @@
          </property>
          <item row="0" column="3">
           <layout class="QVBoxLayout" name="verticalLayout_2">
-           <item>
-            <widget class="QPushButton" name="skinImage">
-             <property name="toolTip">
-              <string>VLC will use custom skin.</string>
-             </property>
-             <property name="text">
-              <string/>
-             </property>
-             <property name="icon">
-              <iconset>
-               <normaloff>:/prefsmenu/sample_skins.png</normaloff>:/prefsmenu/sample_skins.png</iconset>
-             </property>
-             <property name="iconSize">
-              <size>
-               <width>244</width>
-               <height>145</height>
-              </size>
-             </property>
-             <property name="flat">
-              <bool>true</bool>
-             </property>
-            </widget>
-           </item>
            <item alignment="Qt::AlignHCenter">
             <widget class="QRadioButton" name="skins">
              <property name="toolTip">
@@ -106,31 +83,6 @@
          </item>
          <item row="0" column="1">
           <layout class="QVBoxLayout" name="verticalLayout_8">
-           <item>
-            <widget class="QPushButton" name="modernImage">
-             <property name="toolTip">
-              <string>VLC will use a modern layout with
-no menubar or pinned controls but
-with client-side decoration.</string>
-             </property>
-             <property name="text">
-              <string/>
-             </property>
-             <property name="icon">
-              <iconset>
-               <normaloff>:/prefsmenu/sample_minimal.png</normaloff>:/prefsmenu/sample_minimal.png</iconset>
-             </property>
-             <property name="iconSize">
-              <size>
-               <width>244</width>
-               <height>145</height>
-              </size>
-             </property>
-             <property name="flat">
-              <bool>true</bool>
-             </property>
-            </widget>
-           </item>
            <item alignment="Qt::AlignHCenter">
             <widget class="QRadioButton" name="modernButton">
              <property name="toolTip">
@@ -150,31 +102,6 @@ with client-side decoration.</string>
          </item>
          <item row="0" column="2">
           <layout class="QVBoxLayout" name="verticalLayout_7">
-           <item>
-            <widget class="QPushButton" name="classicImage">
-             <property name="toolTip">
-              <string>VLC will use a classic layout with
-a menubar and pinned controls but
-with no client-side decoration.</string>
-             </property>
-             <property name="text">
-              <string/>
-             </property>
-             <property name="icon">
-              <iconset>
-               <normaloff>:/prefsmenu/sample_complete.png</normaloff>:/prefsmenu/sample_complete.png</iconset>
-             </property>
-             <property name="iconSize">
-              <size>
-               <width>244</width>
-               <height>145</height>
-              </size>
-             </property>
-             <property name="flat">
-              <bool>true</bool>
-             </property>
-            </widget>
-           </item>
            <item alignment="Qt::AlignHCenter">
             <widget class="QRadioButton" name="classicButton">
              <property name="toolTip">

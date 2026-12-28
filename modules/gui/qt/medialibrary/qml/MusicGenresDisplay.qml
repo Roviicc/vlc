@@ -50,6 +50,8 @@ Widgets.PageLoader {
 
             title: qsTr("Genres")
 
+            defaultSortCriteria: "name"
+
             /* List View */
             contentItem: MusicGenres {
                 id: genresView
@@ -81,7 +83,13 @@ Widgets.PageLoader {
             property string genreName: ""
             property alias parentId: albumsView.parentId
 
-            title: qsTr("Genres - %1").arg(genreName)
+            title: genreName || qsTr("Unknown genre")
+
+            breadcrumb: [{ text: qsTr("Genres") }, { text: title }]
+
+            onBreadcrumbSelected: (_, reason) => History.push([...root.pagePrefix, "all"], reason)
+
+            defaultSortCriteria: "title"
 
             /* List View */
             contentItem: MusicAlbums {

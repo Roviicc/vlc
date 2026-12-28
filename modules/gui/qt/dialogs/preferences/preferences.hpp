@@ -26,18 +26,23 @@
 #include "widgets/native/qvlcframe.hpp"
 #include "dialogs/preferences/simple_preferences.hpp"
 
+#include <QPointer>
+#include <QSet>
+
 class ExpertPrefsTable;
 class PrefsTree;
-class SPrefsCatList;
-class SPrefsPanel;
-class QTreeWidgetItem;
-class QGroupBox;
-class QRadioButton;
-class QWidget;
+class PrefsTreeItem;
 class QCheckBox;
-class SearchLineEdit;
+class QFrame;
+class QGridLayout;
+class QLabel;
 class QStackedWidget;
-class QSplitter;
+class QTabBar;
+class QTimer;
+class SearchLineEdit;
+class SettingsPage;
+class SettingsRow;
+class SettingsSection;
 
 class PrefsDialog : public QVLCDialog
 {
@@ -46,59 +51,92 @@ public:
     PrefsDialog( QWindow *, qt_intf_t * );
     virtual ~PrefsDialog();
 
+    void reject() override;
+
+protected:
+    void keyPressEvent( QKeyEvent * ) override;
+    void resizeEvent( QResizeEvent * ) override;
+    bool event( QEvent * ) override;
+
 private:
-    size_t count;
-    module_t **p_list;
+    enum View { SIMPLE, ADVANCED, EXPERT };
 
-    /* View stack */
-    QStackedWidget *stack;
+    void createSidebar();
+    void createHeader();
+    void createAdvancedView();
+    void createExpertView();
+    SPrefsPanel *simplePanel( int number );
+    SettingsPage *advancedPanel( PrefsTreeItem *item );
 
-    /* View selection */
-    enum { SIMPLE, ADVANCED, EXPERT };
-    QGroupBox *types;
-    QRadioButton *simple, *all, *expert;
+    void setView( int view );
+    void showPage();
+    void updateHeader();
+
+    void search();
+    void clearResults();
+    /** Displays more of the results, there can be hundreds of them */
+    void addResults();
+
+    QStringList modifiedTitles() const;
+    void askToRestart();
+
+    size_t count = 0;
+    module_t **p_list = nullptr;
+
+    View m_view = SIMPLE;
+    int m_simpleNumber = SPrefsDefaultCat;
+    bool m_isClosing = false;
+
+    /* Sidebar */
+    QFrame *m_sidebar = nullptr;
+    SearchLineEdit *m_search = nullptr;
+    QTimer *m_searchTimer = nullptr;
+    QStackedWidget *m_navigation = nullptr;
+    SPrefsCatList *m_categories = nullptr;
+
+    /* Title and view selection */
+    QWidget *m_header = nullptr;
+    QGridLayout *m_headerLayout = nullptr;
+    QLabel *m_title = nullptr;
+    QWidget *m_viewSelector = nullptr;
+    QTabBar *m_views = nullptr;
+    QCheckBox *current_filter = nullptr;
+
+    QStackedWidget *stack = nullptr;
+    QWidget *m_footer = nullptr;
 
     /* Simple view components */
-    QWidget *simple_split_widget;
-    QWidget *simple_tree_panel;
-    SPrefsCatList *simple_tree;
-    QStackedWidget *simple_panels_stack;
-    SPrefsPanel *simple_panels[SPrefsMax];
+    SPrefsPanel *simple_panels[SPrefsMax] = {};
+    bool m_wasVisited[SPrefsMax] = {};
 
     /* Advanced view components */
-    QSplitter *advanced_split_widget;
-    QWidget *advanced_tree_panel;
-    SearchLineEdit *tree_filter;
-    QCheckBox *current_filter;
-    PrefsTree *advanced_tree;
-    QStackedWidget *advanced_panels_stack;
+    PrefsTree *advanced_tree = nullptr;
 
     /* Expert view components */
-    QWidget *expert_widget;
-    QGridLayout *expert_widget_layout;
-    SearchLineEdit *expert_table_filter;
-    QCheckBox *expert_table_filter_modified;
-    ExpertPrefsTable *expert_table;
-    QLabel *expert_text;
-    QLabel *expert_longtext;
+    QWidget *expert_widget = nullptr;
+    SearchLineEdit *expert_table_filter = nullptr;
+    QCheckBox *expert_table_filter_modified = nullptr;
+    ExpertPrefsTable *expert_table = nullptr;
+    QLabel *expert_text = nullptr;
+    QLabel *expert_longtext = nullptr;
+
+    /* Results of a search */
+    SettingsPage *m_results = nullptr;
+    QLabel *m_noResults = nullptr;
+    SettingsSection *m_advancedResults = nullptr;
+    QList<QPointer<SettingsRow>> m_lentRows;
+    QSet<QString> m_foundOptions;
+    QList<PrefsTreeItem *> m_pendingItems;
 
 private slots:
-    void setExpert();
-    void setAdvanced();
-    void setSimple();
-
     void changeExpertDesc( const QModelIndex &, const QModelIndex & );
-    void changeAdvPanel( QTreeWidgetItem * );
     void changeSimplePanel( int );
-    void advancedTreeFilterChanged( const QString & );
-    void expertTableFilterChanged( const QString & );
-    void expertTableFilterModifiedToggled( bool );
+    void expertTableFilterChanged();
     void onlyLoadedToggled();
 
     void save();
     void cancel();
     void reset();
-    void close() { save(); }
 };
 
 #endif

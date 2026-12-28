@@ -15,7 +15,6 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
-
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -26,51 +25,69 @@ import VLC.Style
 import VLC.Widgets as Widgets
 import VLC.Util
 
-FocusScope {
+// Ask if the playback should restart where it was left off
+T.Pane {
     id: resumePanel
 
-    property int maxWidth
+    // The main button stands out, unless the page behind has one already
+    property bool prominent: true
 
-    implicitHeight: continueBtn.y + continueBtn.implicitHeight
-    implicitWidth: maxWidth
+    // Take the focus and the main keys, unless there is something else to do in the page behind
+    property bool modal: true
 
-    baselineOffset: label.baselineOffset
+    readonly property int preferredWidth: VLCStyle.dp(420, VLCStyle.scale)
+
+    implicitWidth: preferredWidth
+    implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
+                             implicitContentHeight + topPadding + bottomPadding)
+
+    padding: VLCStyle.margin_normal
 
     visible: false
     enabled: visible
 
+    opacity: visible ? 1.0 : 0.0
+
     Accessible.role: Accessible.Dialog
     Accessible.name: qsTr("Resume dialog")
 
-    signal hidden()
+    signal hidden(bool hadFocus)
 
-    function showResumePanel ()
-    {
+    function showResumePanel() {
         resumePanel.visible = true
-        continueBtn.forceActiveFocus()
-        resumeTimeout.start()
+        if (modal)
+            continueBtn.forceActiveFocus()
     }
 
     function hideResumePanel() {
-        resumeTimeout.stop()
+        if (!resumePanel.visible)
+            return
+
+        const hadFocus = resumePanel.activeFocus
+
         resumePanel.visible = false
         Player.acknowledgeRestoreCallback()
-        hidden()
+        hidden(hadFocus)
     }
 
-    Timer {
-        id: resumeTimeout
-        interval: 10000
-        onTriggered: {
-            resumePanel.visible = false
-            hidden()
+    Behavior on opacity {
+        NumberAnimation {
+            duration: VLCStyle.duration_long
+            easing.type: Easing.OutCubic
         }
+    }
+
+    // The question does not make sense anymore after a while
+    Timer {
+        interval: 30000
+        running: resumePanel.visible && Player.playingState === Player.PLAYING_STATE_PLAYING
+        onTriggered: resumePanel.hideResumePanel()
     }
 
     Shortcut {
         sequences: ["Return", "Enter"]
         context: Qt.WindowShortcut
-        enabled: continueBtn.visible && !closeBtn.visualFocus
+        enabled: resumePanel.modal && resumePanel.visible && !closeBtn.visualFocus
         autoRepeat: false
         onActivated: continueBtn.click()
     }
@@ -78,128 +95,86 @@ FocusScope {
     Shortcut {
         sequence: "Escape"
         context: Qt.WindowShortcut
-        enabled: closeBtn.visible
+        enabled: resumePanel.modal && resumePanel.visible
         autoRepeat: false
-        onActivated: hideResumePanel()
+        onActivated: resumePanel.hideResumePanel()
     }
 
     Connections {
         target: Player
         function onCanRestorePlaybackChanged() {
-            if (Player.canRestorePlayback) {
-                showResumePanel()
-            } else {
-                hideResumePanel()
-            }
+            if (Player.canRestorePlayback)
+                resumePanel.showResumePanel()
+            else
+                resumePanel.hideResumePanel()
         }
     }
 
     Theme.colorSet: Theme.Window
 
     Component.onCompleted: {
-        if (Player.canRestorePlayback) {
+        if (Player.canRestorePlayback)
             showResumePanel()
-        }
     }
 
     Navigation.cancelAction: function() {
         hideResumePanel()
     }
 
-    TextMetrics {
-        id: textMetrics
+    background: Widgets.PopupCard { }
 
-        font: label.font
-        text: label.text
-    }
+    contentItem: ColumnLayout {
+        spacing: VLCStyle.margin_normal
 
-    //FIXME use the right xxxLabel class
-    T.Label {
-        id: label
+        Widgets.MenuLabel {
+            Layout.fillWidth: true
 
-        anchors.topMargin: VLCStyle.margin_small
-        anchors.top: parent.top
-        anchors.left: parent.left
+            text: qsTr("Do you want to restart the playback where you left off?")
 
-        color: resumePanel.Theme.fg.primary
-        font.pixelSize: VLCStyle.fontSize_normal
-        font.bold: true
-        wrapMode: Text.Wrap
+            wrapMode: Text.Wrap
 
-        text: qsTr("Do you want to restart the playback where you left off?")
-    }
-
-    Widgets.ButtonExt {
-        id: continueBtn
-
-        anchors.verticalCenter: label.verticalCenter
-        anchors.left: label.right
-        anchors.leftMargin: VLCStyle.margin_xsmall
-
-        text: qsTr("Continue")
-
-        AccessibleCompat.id: "resumeContinueButton"
-
-        font.bold: true
-        color: resumePanel.Theme.fg.primary
-        focus: true
-        onClicked: {
-            Player.restorePlaybackPos()
-            hideResumePanel()
+            color: resumePanel.Theme.fg.primary
         }
 
-        Navigation.parentItem: resumePanel
-        Navigation.rightItem: closeBtn
-        Keys.priority: Keys.AfterItem
-        Keys.onPressed: (event) =>  continueBtn.Navigation.defaultKeyAction(event)
-    }
+        RowLayout {
+            Layout.alignment: Qt.AlignRight
 
-    Widgets.ButtonExt {
-        id: closeBtn
+            spacing: VLCStyle.margin_xsmall
 
-        anchors.verticalCenter: label.verticalCenter
-        anchors.left: continueBtn.right
+            Widgets.ButtonExt {
+                id: closeBtn
 
-        text: qsTr("Dismiss")
+                text: qsTr("Dismiss")
 
-        AccessibleCompat.id: "resumeDismissButton"
+                AccessibleCompat.id: "resumeDismissButton"
 
-        font.bold: true
-        color: resumePanel.Theme.fg.primary
-        onClicked: hideResumePanel()
+                Theme.colorSet: resumePanel.prominent ? Theme.ToolButton : Theme.ButtonStandard
 
-        Navigation.parentItem: resumePanel
-        Navigation.leftItem: continueBtn
-        Keys.priority: Keys.AfterItem
-        Keys.onPressed: (event) => closeBtn.Navigation.defaultKeyAction(event)
-    }
+                onClicked: resumePanel.hideResumePanel()
 
-    states: [
-        State {
-            name: "small"
-
-            PropertyChanges {
-                label.width: resumePanel.maxWidth
-                continueBtn.anchors.leftMargin: -VLCStyle.margin_xsmall
+                Navigation.parentItem: resumePanel
+                Navigation.rightItem: continueBtn
             }
 
-            AnchorChanges {
-                target: continueBtn
+            Widgets.ButtonExt {
+                id: continueBtn
 
-                anchors.top: label.bottom
-                anchors.verticalCenter: undefined
-                anchors.left: parent.left
-            }
+                text: qsTr("Continue")
+                iconTxt: VLCIcons.play_filled
 
-            AnchorChanges {
-                target: closeBtn
+                AccessibleCompat.id: "resumeContinueButton"
 
-                anchors.top: label.bottom
-                anchors.verticalCenter: undefined
+                Theme.colorSet: resumePanel.prominent ? Theme.ButtonAccent : Theme.ButtonStandard
+
+                focus: true
+                onClicked: {
+                    Player.restorePlaybackPos()
+                    resumePanel.hideResumePanel()
+                }
+
+                Navigation.parentItem: resumePanel
+                Navigation.leftItem: closeBtn
             }
         }
-    ]
-
-    state: (textMetrics.width + VLCStyle.margin_xsmall + continueBtn.width + closeBtn.width
-            > maxWidth) ? "small" : ""
+    }
 }

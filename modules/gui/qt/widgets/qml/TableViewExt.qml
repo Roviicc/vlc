@@ -36,16 +36,18 @@ ListViewExt {
     property var sortModel: []
 
     property Component tableHeaderDelegate:  TableHeaderDelegate {
-        Widgets.CaptionLabel {
-            horizontalAlignment: colModel.hCenterText ? Text.AlignHCenter : Text.AlignLeft
-            verticalAlignment: Text.AlignVCenter
+        id: headerDelegate
 
+        TableHeaderLabel {
             anchors.fill: parent
+
+            horizontalAlignment: colModel.hCenterText ? Text.AlignHCenter : Text.AlignLeft
 
             Accessible.ignored: true
 
-            text: parent.colModel.text ?? ""
-            color: parent.Theme.fg.secondary
+            text: headerDelegate.colModel.text ?? ""
+            sorted: headerDelegate.sorted
+            sortOrder: headerDelegate.sortOrder
         }
     }
 
@@ -131,6 +133,18 @@ ListViewExt {
     property color headerColor: (interactive && (headerPositioning !== ListView.InlineHeader)) ? Theme.bg.primary : "transparent"
     property int headerTopPadding: 0
 
+    // The background of the rows starts at the content margin, their content is inside
+    readonly property real rowPadding: VLCStyle.margin_xsmall
+
+    // The buttons of the row are before the last column when it has a fixed size (the duration),
+    // otherwise they are at the end.
+    readonly property bool _actionsBeforeLast: (sortModel?.length > 1) && !!sortModel[sortModel.length - 1].size
+
+    readonly property bool _hasFavorite: (typeof root.model?.setMediaIsFavorite === "function")
+                                         && _currentRowWidth >= VLCStyle.colWidth(4)
+
+    readonly property real _actionsWidth: VLCStyle.contextButton_width * (_hasFavorite ? 2 : 1)
+
     property real rowHeight: VLCStyle.tableRow_height
 
     property real _availableRowWidth: 0
@@ -143,11 +157,36 @@ ListViewExt {
 
     property Widgets.DragItem dragItem: null
 
-    readonly property real _currentAvailableRowWidth: width - leftMargin - contentLeftPadding - rightMargin - contentRightPadding
-                                                      // contextButton is implemented as fixed column
-                                                      - VLCStyle.contextButton_width - (VLCStyle.contextButton_margin * 2)
+    readonly property real _currentRowWidth: width - leftMargin - contentLeftPadding - rightMargin - contentRightPadding
+                                             - 2 * rowPadding
+
+    readonly property real _currentAvailableRowWidth: _currentRowWidth - _actionsWidth
+                                                      - (_actionsBeforeLast ? 0 : VLCStyle.column_spacing)
 
     property bool sortingFromHeader: true
+
+    // Sort by the criteria, or reverse the order if it is already sorted by it.
+    function sortFromHeader(criteria) {
+        const same = (root.model.sortCriteria === criteria)
+        const order = (same && root.model.sortOrder === Qt.AscendingOrder) ? Qt.DescendingOrder
+                                                                           : Qt.AscendingOrder
+
+        // When the page keeps the order, change it there: the model follows, and the
+        // sort menu shows the same order.
+        for (let item = root.parent; item; item = item.parent) {
+            if (item.sort instanceof SortCtx) {
+                item.sort.criteria = criteria
+                item.sort.order = order
+                break
+            }
+        }
+
+        // the model does not follow the page
+        if (root.model.sortCriteria !== criteria)
+            root.model.sortCriteria = criteria
+        if (root.model.sortOrder !== order)
+            root.model.sortOrder = order
+    }
     property bool useCurrentSectionLabel: true
 
     signal actionForSelection( var selection )
@@ -260,19 +299,34 @@ ListViewExt {
                          && row.visible
             }
 
+            Rectangle {
+                id: headerSeparator
+
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    bottom: parent.bottom
+                    leftMargin: root.defaultHeaderExtraLeftMargin
+                    rightMargin: root.defaultHeaderExtraRightMargin
+                }
+
+                visible: row.visible
+
+                height: VLCStyle.border
+                color: root.Theme.border
+            }
+
             Row {
                 id: row
 
                 anchors {
                     left: parent.left
                     right: parent.right
-                    leftMargin: root.defaultHeaderExtraLeftMargin
-                    rightMargin: root.defaultHeaderExtraRightMargin
+                    leftMargin: root.defaultHeaderExtraLeftMargin + root.rowPadding
+                    rightMargin: root.defaultHeaderExtraRightMargin + root.rowPadding
                 }
 
                 topPadding: root.headerTopPadding
-                bottomPadding: VLCStyle.margin_xsmall
-
                 spacing: VLCStyle.column_spacing
 
                 // If there is a specific header, obey to its visibility otherwise hide the header if model is empty:
@@ -284,10 +338,15 @@ ListViewExt {
                         id: headerCell
 
                         required property var modelData
+                        required property int index
                         property TableHeaderDelegate _item: null
 
+                        readonly property real _extraWidth: (root._actionsBeforeLast && index === root.sortModel.length - 1) ? root._actionsWidth : 0
+
                         height: VLCStyle.tableHeaderText_height
-                        width: {
+                        width: _extraWidth + _columnWidth
+
+                        readonly property real _columnWidth: {
                             if (!!modelData.size)
                                 return modelData.size * root.baseColumnWidth
                             else if (!!modelData.weight)
@@ -302,25 +361,14 @@ ListViewExt {
                         Component.onCompleted: {
                             const comp = modelData.model.headerDelegate || root.tableHeaderDelegate
                             headerCell._item = comp.createObject(headerCell, {
-                                width:  Qt.binding(() => headerCell.width),
+                                x: Qt.binding(() => headerCell.LayoutMirroring.enabled ? 0 : headerCell._extraWidth),
+                                width:  Qt.binding(() => headerCell._columnWidth),
                                 height:  Qt.binding(() => headerCell.height),
-                                colModel: Qt.binding(() => modelData.model)
+                                colModel: Qt.binding(() => modelData.model),
+                                sorted: Qt.binding(() => root.model?.sortCriteria !== undefined
+                                                         && root.model.sortCriteria === modelData.model.criteria),
+                                sortOrder: Qt.binding(() => root.model?.sortOrder ?? Qt.AscendingOrder)
                             })
-                        }
-
-                        Text {
-                            text: (root.model.sortOrder === Qt.AscendingOrder) ? "▼" : "▲"
-                            visible: root.model.sortCriteria === modelData.model.criteria
-                            font.pixelSize: VLCStyle.fontSize_normal
-                            color: root.Theme.accent
-
-                            anchors {
-                                top: parent.top
-                                bottom: parent.bottom
-                                right: parent.right
-                                leftMargin: VLCStyle.margin_xsmall
-                                rightMargin: VLCStyle.margin_xsmall
-                            }
                         }
 
                         TapHandler {
@@ -329,21 +377,10 @@ ListViewExt {
                                     return
                                 if (!(modelData.model.isSortable ?? true))
                                     return
-                                else if (root.model.sortCriteria !== modelData.model.criteria)
-                                    root.model.sortCriteria = modelData.model.criteria
-                                else
-                                    root.model.sortOrder = (root.model.sortOrder === Qt.AscendingOrder) ? Qt.DescendingOrder : Qt.AscendingOrder
+                                root.sortFromHeader(modelData.model.criteria)
                             }
                         }
                     }
-                }
-
-                Item {
-                    // placeholder for context button
-
-                    width: VLCStyle.icon_normal
-
-                    height: 1
                 }
             }
         }
@@ -370,8 +407,15 @@ ListViewExt {
         fixedColumnWidth: root.baseColumnWidth
         weightedColumnWidth: root._weightedColumnsSize
 
-        leftPadding: root.contentLeftPadding
-        rightPadding: root.contentRightPadding
+        leftInset: root.contentLeftPadding
+        rightInset: root.contentRightPadding
+
+        leftPadding: leftInset + root.rowPadding
+        rightPadding: rightInset + root.rowPadding
+
+        actionsBeforeLast: root._actionsBeforeLast
+        actionsWidth: root._actionsWidth
+        hasFavorite: root._hasFavorite
 
         dragItem: root.dragItem
 
@@ -389,6 +433,10 @@ ListViewExt {
 
         isDropAcceptable: root.isDropAcceptableFunc
         acceptDrop: root.acceptDropFunc
+
+        onFavoriteToggled: {
+            root.model.setMediaIsFavorite(root.model.index(index, 0), !model.isFavorite)
+        }
 
         onSelectAndFocus: (modifiers, focusReason) => {
             selectionModel.updateSelection(modifiers, root.currentIndex, index)

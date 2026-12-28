@@ -177,6 +177,36 @@ Widgets.PageExt {
             }
         }
 
+        Widgets.EmptyPage {
+            id: emptyPage
+
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width - 2 * VLCStyle.margin_normal)
+
+            visible: !discoveryModel.loading && discoveryModel.count === 0
+            focus: visible
+
+            listModel: discoveryModel
+
+            canAddFolder: false
+
+            emptyIcon: VLCIcons.disconnected
+            emptyText: qsTr("VLC can't reach the list of services.")
+
+            Navigation.parentItem: root
+            Navigation.upItem: root.header
+
+            Widgets.ActionButtonPrimary {
+                visible: !emptyPage.filtered
+                focus: visible
+
+                iconTxt: VLCIcons.sync
+                text: qsTr("Try again")
+
+                onClicked: discoveryModel.loadFromDefaultRepository()
+            }
+        }
+
         Widgets.BusyIndicatorExt {
             runningDelayed: discoveryModel.loading
             anchors.centerIn: parent

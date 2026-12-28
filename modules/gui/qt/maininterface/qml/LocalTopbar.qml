@@ -35,18 +35,16 @@ T.ToolBar {
     Accessible.name: qsTr("Local top bar")
     AccessibleCompat.id: "localTopbar"
 
-    property bool useAcrylic: true
-
     // For now, used for d&d functionality
     // Not strictly necessary to set
     property Item plListView
 
     property bool _showCSD: MainCtx.clientSideDecoration
         && !(MainCtx.intfMainWindow.visibility === Window.FullScreen)
-        && !MainCtx.hasToolbarMenu
 
-    //whether the navigation pannel is actually visible or not
-    property alias navigationVisible: navigationVisibilty.checked
+    //whether the sidebar takes place next to this bar. When it doesn't, the bar
+    //shows the button that opens it and the logo
+    property bool navigationVisible: false
     property alias playqueueVisible: playlistBtn.checked
 
     property alias navigationButton: navigationVisibilty
@@ -60,11 +58,10 @@ T.ToolBar {
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                              implicitContentWidth + leftPadding + rightPadding + (_showCSD ? csdButtons.implicitWidth : 0))
 
-    Theme.colorSet: Theme.Window
+    Theme.colorSet: Theme.View
 
-    background:  Widgets.AcrylicBackground {
-        enabled: root.useAcrylic
-        tintColor: root.Theme.bg.primary
+    background: Rectangle {
+        color: root.Theme.bg.primary
     }
 
     contentItem: Item {
@@ -72,7 +69,7 @@ T.ToolBar {
         implicitHeight: VLCStyle.globalToolbar_height
         implicitWidth: navigationButtons.implicitWidth
                      + playqueueButtonsTop.implicitWidth
-                     + VLCStyle.margin_xsmall * 2
+                     + VLCStyle.margin_xsmall * 3
 
         Item {
             id: navigationButtons
@@ -92,22 +89,24 @@ T.ToolBar {
                 id: navigationButtonsRow
 
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: VLCStyle.margin_normal
+                spacing: VLCStyle.margin_xxsmall
 
                 Navigation.parentItem: root
-                Navigation.rightItem: playqueueButtonsTop
+                Navigation.rightItem: menubar.visible ? menubar : playqueueButtonsTop
 
                 Widgets.IconToolButton {
                     id: navigationVisibilty
 
                     focus: true
 
-                    text: VLCIcons.panel_left
-                    description: qsTr("Show navigation menu")
+                    visible: !root.navigationVisible
+
+                    text: VLCIcons.sidebar
+                    description: qsTr("Sidebar")
 
                     AccessibleCompat.id: "sidebarToggleButton"
 
-                    font.pixelSize: VLCStyle.icon_banner
+                    font.pixelSize: VLCStyle.icon_toolbar
                     height: VLCStyle.bannerButton_height
                     width: VLCStyle.bannerButton_width
 
@@ -167,7 +166,10 @@ T.ToolBar {
                 Widgets.IconToolButton {
                     id: historyBack
 
-                    font.pixelSize: VLCStyle.icon_banner
+                    font.pixelSize: VLCStyle.icon_toolbar
+                    // there is nothing to go back to when the application starts
+                    visible: !History.previousEmpty
+
                     text: VLCIcons.back
                     description: qsTr("Previous")
 
@@ -177,11 +179,11 @@ T.ToolBar {
                     width: VLCStyle.bannerButton_width
 
                     onClicked: History.previous()
-                    enabled: !History.previousEmpty
+                    enabled: visible
 
-                    onEnabledChanged: {
-                        if (historyBack.activeFocus)
-                            navigationVisibilty.focus = true
+                    onVisibleChanged: {
+                        if (!visible && historyBack.activeFocus)
+                            playlistBtn.forceActiveFocus(Qt.OtherFocusReason)
                     }
 
                     Navigation.parentItem: navigationButtons
@@ -192,13 +194,36 @@ T.ToolBar {
                 Widgets.BannerCone {
                     id: logo
 
-                    sourceSize.width: VLCStyle.bannerButton_height
-                    sourceSize.height: VLCStyle.bannerButton_height
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    sourceSize: Qt.size(VLCStyle.icon_logo, VLCStyle.icon_logo)
                     color: root.Theme.accent
 
-                    visible: MainCtx.clientSideDecoration
+                    // the logo of the sidebar is not visible
+                    visible: !root.navigationVisible && !VLCStyle.isScreenReallySmall
                 }
             }
+        }
+
+        Menus.Menubar {
+            id: menubar
+
+            anchors {
+                left: navigationButtons.right
+                leftMargin: VLCStyle.margin_xsmall
+                right: playqueueButtonsTop.left
+                rightMargin: VLCStyle.margin_xsmall
+                verticalCenter: parent.verticalCenter
+            }
+
+            visible: MainCtx.hasToolbarMenu
+            enabled: visible
+
+            AccessibleCompat.id: "menuTopbar"
+
+            Navigation.parentItem: root
+            Navigation.leftItem: navigationButtons
+            Navigation.rightItem: playqueueButtonsTop
         }
 
         Item {
@@ -223,10 +248,10 @@ T.ToolBar {
                 id: playqueueButtonsTopRow
 
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: VLCStyle.margin_normal
+                spacing: VLCStyle.margin_xxsmall
 
                 Navigation.parentItem: root
-                Navigation.leftItem: navigationButtons
+                Navigation.leftItem: menubar.visible ? menubar : navigationButtons
 
                 PlaylistPane.PlaylistToggleButton {
                     id: playlistBtn
@@ -244,7 +269,7 @@ T.ToolBar {
                     id: menuBtn
 
                     visible: !MainCtx.hasToolbarMenu
-                    font.pixelSize: VLCStyle.icon_banner
+                    font.pixelSize: VLCStyle.icon_toolbar
                     text: VLCIcons.more
                     description: qsTr("Menu")
                     width: VLCStyle.bannerButton_width
@@ -254,7 +279,7 @@ T.ToolBar {
                     Navigation.parentItem: playqueueButtonsTop
                     Navigation.leftItem: playlistBtn
 
-                    onClicked: contextMenu.popup(this.mapToGlobal(0, height))
+                    onClicked: contextMenu.popup(this.mapToGlobal(VLCStyle.isRtl ? width : 0, height))
 
                     Menus.QmlGlobalMenu {
                         id: contextMenu

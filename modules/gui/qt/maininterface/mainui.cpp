@@ -52,6 +52,7 @@
 #include "util/vlctick.hpp"
 #include "util/list_selection_model.hpp"
 #include "util/ui_notifier.hpp"
+#include "util/toaster.hpp"
 #include "util/textureproviderobserver.hpp"
 #include "util/textureproviderindirection.hpp"
 #include "util/sgmanipulator.hpp"
@@ -235,6 +236,8 @@ void MainUI::registerQMLTypes()
         qmlRegisterTypesAndRevisions<SortCtx>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<SidePanelCtx>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<UINotifier>(uri, versionMajor);
+        assert(Toaster::getInstance());
+        qmlRegisterTypesAndRevisions<Toaster>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<NavigationHistory>(uri, versionMajor);
         qmlRegisterTypesAndRevisions<VideoSurface>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<BaseModel>( uri, versionMajor );
@@ -249,7 +252,6 @@ void MainUI::registerQMLTypes()
 #endif
 
         qmlRegisterTypesAndRevisions<NavigationModel>( uri, versionMajor);
-        qmlRegisterTypesAndRevisions<NavigationBarContextMenu>( uri, versionMajor );
 
         // Foreign types:
         qmlRegisterTypesAndRevisions<vlc::QAbstractProxyModelForeign>(uri, versionMajor);
@@ -292,6 +294,7 @@ void MainUI::registerQMLTypes()
         qmlRegisterTypesAndRevisions<SortMenuVideo>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<SortMenuAlbums>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<QmlGlobalMenu>( uri, versionMajor );
+        qmlRegisterTypesAndRevisions<QmlPlayerMenu>( uri, versionMajor );
         qmlRegisterTypesAndRevisions<QmlMenuBar>( uri, versionMajor );
 
         qmlRegisterModule(uri, versionMajor, versionMinor);

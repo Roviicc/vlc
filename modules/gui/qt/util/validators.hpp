@@ -32,6 +32,12 @@ public:
    UrlValidator( QObject *parent ) : QValidator( parent ) { }
    QValidator::State validate( QString&, int& ) const override;
    void fixup ( QString & input ) const override;
+
+   /// what is wrong in an address, empty if there is nothing to say
+   static QString error( const QString& address );
+
+   /// false if there is no way to open it, true if it is worth trying
+   static bool canOpen( const QString& address );
 };
 
 #endif // VALIDATORS_HPP

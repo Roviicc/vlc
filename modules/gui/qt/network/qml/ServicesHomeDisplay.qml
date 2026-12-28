@@ -105,6 +105,10 @@ Widgets.PageLoader {
 
         ServicesManage {
             id: serviceSource
+
+            breadcrumb: [{ text: qsTr("Services") }, { text: title }]
+
+            onBreadcrumbSelected: (_, reason) => root._showServiceHome(reason)
         }
     }
 
@@ -115,6 +119,8 @@ Widgets.PageLoader {
             id: sourceRootPage
 
             property alias source_name: deviceModel.source_name
+
+            homeText: qsTr("Services")
 
             model: deviceModel
             contextMenu: contextMenu
@@ -156,13 +162,15 @@ Widgets.PageLoader {
             property alias tree: mediaModel.tree
             property string source_name
 
+            homeText: qsTr("Services")
+
             onBrowse: (tree, reason) => {
                 if (tree.isRoot)
                     root._showServiceRoot(source_name, reason)
                 else
                     root._showServiceNode(tree, source_name, reason)
             }
-            onHomeButtonClicked: (tree, reason) => root._showServiceHome(reason)
+            onHomeButtonClicked: reason => root._showServiceHome(reason)
             onCurrentIndexChanged: History.viewProp.initialIndex = currentIndex
 
             model: NetworkMediaModel {

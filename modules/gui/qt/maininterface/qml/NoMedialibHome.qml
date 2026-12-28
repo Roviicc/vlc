@@ -16,124 +16,46 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
 import QtQuick
-import QtQuick.Window
 
 import VLC.MainInterface
+import VLC.Widgets as Widgets
 import VLC.Util
 import VLC.Style
 
-FocusScope {
+Widgets.PageExt {
     id: root
 
-    property var pagePrefix: [] // behave like a Page
+    title: qsTr("Home")
 
-    Theme.colorSet: Theme.View
+    hasGridListMode: false
+    isSearchable: false
+    sortModel: null
 
     Accessible.role: Accessible.Client
     Accessible.name: qsTr("Home View")
 
-    component ConeNButtons: FocusScope {
-        id: coneNButtons
+    function setCurrentItemFocus(reason) {
+        emptyState.forceActiveFocus(reason)
+    }
 
-        property int orientation: Qt.Vertical
+    contentItem: FocusScope {
+        Widgets.EmptyState {
+            id: emptyState
 
-        property real spacing: VLCStyle.margin_large
-
-        implicitWidth: orientation === Qt.Vertical ? Math.max(cone.effectiveImplicitWidth, button.implicitWidth)
-                                                   : cone.effectiveImplicitWidth + spacing + button.implicitWidth
-        implicitHeight: orientation === Qt.Vertical ? cone.effectiveImplicitHeight + spacing + button.implicitHeight
-                                                    : cone.effectiveImplicitHeight
-
-        states: [
-            State {
-                name: "vertical"
-                AnchorChanges {
-                    target: cone
-
-                    anchors.left: undefined
-                    anchors.horizontalCenter: coneNButtons.horizontalCenter
-                }
-                AnchorChanges {
-                    target: button
-
-                    anchors.left: undefined
-                    anchors.verticalCenter: undefined
-                    anchors.top: cone.bottom
-                    anchors.horizontalCenter: coneNButtons.horizontalCenter
-                }
-                PropertyChanges {
-                    button.anchors.topMargin: coneNButtons.spacing
-                }
-            },
-            State {
-                name: "horizontal"
-                AnchorChanges {
-                    target: cone
-
-                    anchors.horizontalCenter: undefined
-                    anchors.left: coneNButtons.left
-                }
-                AnchorChanges {
-                    target: button
-
-                    anchors.top: undefined
-                    anchors.horizontalCenter: undefined
-                    anchors.left: cone.right
-                    anchors.verticalCenter: coneNButtons.verticalCenter
-                }
-                PropertyChanges {
-                    button.anchors.leftMargin: coneNButtons.spacing
-                }
-            }
-        ]
-
-        state: orientation === Qt.Vertical ? "vertical" : "horizontal"
-
-        Image {
-            id: cone
-
-            property real _eDPR: MainCtx.effectiveDevicePixelRatio(Window.window) || 1.0
-
-            readonly property real effectiveImplicitWidth: implicitWidth / _eDPR
-            readonly property real effectiveImplicitHeight: implicitHeight / _eDPR
-
-            width: effectiveImplicitWidth
-            height: effectiveImplicitHeight
-
-            sourceSize: Qt.size(0, orientation === Qt.Vertical ? VLCStyle.colWidth(1) * _eDPR
-                                                               : button.implicitHeight * 1.618 * _eDPR) // 1.618 = golden ratio approximation
-
-            source: MainCtx.useXmasCone() ? "qrc:///logo/vlc128-xmas.png" // TODO: new xmas cone designs
-                                          : "qrc:///misc/cone.svg"
-
-            Connections {
-                target: MainCtx
-
-                function onIntfDevicePixelRatioChanged() {
-                    // Update the DPR:
-                    // Normally, this is not done, as we display the images at the size we
-                    // want, and we don't want to re-load all images on DPR change. But
-                    // in this case we depend on the implicit size, so we should re-load
-                    // the image with the updated DPR:
-                    cone._eDPR = MainCtx.effectiveDevicePixelRatio(cone.Window.window) || 1.0
-                }
-            }
-        }
-
-        OpenFileSplitButton {
-            id: button
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width - 2 * VLCStyle.margin_normal)
 
             focus: true
 
-            Navigation.parentItem: coneNButtons
+            iconTxt: VLCIcons.folder_open
+            text: qsTr("Open File")
+            hint: qsTr("The media library is off, so VLC only plays what you open.")
+
+            Navigation.parentItem: root
+
+            OpenFileSplitButton {
+                focus: true
+            }
         }
-    }
-
-    ConeNButtons {
-        focus: true
-
-        anchors.centerIn: root
-
-        Navigation.parentItem: root
     }
 }

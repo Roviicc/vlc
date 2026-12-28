@@ -30,10 +30,26 @@ import VLC.Util
 T.Pane {
     id: root
 
-    enum TimeTextPosition {
-        Hide,
-        AboveSlider,
-        LeftRightSlider
+    // Show the controls as a card, otherwise they fill the lower edge of the window
+    property bool card: true
+
+    // The controls are above a video, whatever its colors are
+    property bool overVideo: false
+
+    property real backgroundOpacity: 1.0
+
+    // A live stream has no end, and there is no way to move in it
+    readonly property bool live: Player.isLive
+
+    // How much room is missing, see ControlRepeater
+    readonly property int compactLevel: {
+        if (width < VLCStyle.dp(560, VLCStyle.scale))
+            return 3
+        if (width < VLCStyle.dp(700, VLCStyle.scale))
+            return 2
+        if (width < VLCStyle.dp(840, VLCStyle.scale))
+            return 1
+        return 0
     }
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
@@ -41,16 +57,14 @@ T.Pane {
     implicitHeight: Math.max(implicitBackgroundHeight + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    topInset: sliderY
+    topPadding: root.card ? VLCStyle.margin_small : VLCStyle.margin_xxsmall
+    bottomPadding: root.card ? VLCStyle.dp(14, VLCStyle.scale) : VLCStyle.margin_xxsmall
+    leftPadding: root.card ? VLCStyle.margin_xsmall : 0
+    rightPadding: root.card ? VLCStyle.margin_xsmall : 0
 
-    bottomPadding: VLCStyle.margin_xsmall
-
-    readonly property real sliderY: mapFromItem(contentItem, 0, contentItem.sliderY).y
-    property int textPosition: ControlBar.TimeTextPosition.AboveSlider
     property int identifier: -1
     property real sliderHeight: VLCStyle.heightBar_xxsmall
-    property real bookmarksHeight: VLCStyle.controlBarBookmarksHeight
-    property bool showRemainingTime: true
+    property real bookmarksHeight: VLCStyle.dp(8, VLCStyle.scale)
 
     property var menu: undefined
 
@@ -85,7 +99,7 @@ T.Pane {
     }
 
     function dismiss() {
-        if ((typeof menu === undefined) || !menu)
+        if (!menu)
             return
         if (menu.hasOwnProperty("dismiss"))
             menu.dismiss()
@@ -97,8 +111,7 @@ T.Pane {
 
     TextMetrics {
         id: timeTextMetrics
-        font.pixelSize: (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? VLCStyle.fontSize_small
-                                                                                       : VLCStyle.fontSize_normal
+        font.pixelSize: VLCStyle.fontSize_small
         text: {
             // This text metrics is used for both the time and length, as we want them to have the same width.
             // Length might not be reported in some cases, for that reason we should check both and use the bigger one.
@@ -109,13 +122,39 @@ T.Pane {
     }
 
     background: Rectangle {
-        color: root.Theme.bg.primary
+        opacity: root.backgroundOpacity
+
+        color: {
+            if (!root.card)
+                return root.Theme.bg.primary
+            return root.overVideo ? VLCStyle.playerPanelColor : root.Theme.bg.secondary
+        }
+
+        radius: root.card ? VLCStyle.panel_radius : 0
+
+        border.width: (root.card && !root.overVideo) ? VLCStyle.border : 0
+        border.color: root.Theme.border
+
+        Widgets.RoundedRectangleShadow {
+            visible: root.card && !root.overVideo
+
+            color: Qt.rgba(0, 0, 0, 0.06)
+            blurRadius: VLCStyle.dp(24, VLCStyle.scale)
+            yOffset: VLCStyle.dp(8, VLCStyle.scale)
+        }
+
+        // Don't let what is below the card react to the mouse
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.AllButtons
+            cursorShape: undefined
+            onWheel: (wheel) => { wheel.accepted = false }
+        }
     }
 
     contentItem: ColumnLayout {
-        spacing: VLCStyle.margin_xsmall
-
-        readonly property real sliderY: row2.y
+        spacing: root.card ? VLCStyle.dp(6, VLCStyle.scale) : 0
 
         property alias trackPositionSlider: trackPositionSlider
 
@@ -127,9 +166,12 @@ T.Pane {
             T.Label {
                 id: mediaTime
 
-                Layout.preferredWidth: (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? timeTextMetrics.width : -1
+                Layout.preferredWidth: root.live ? implicitWidth : timeTextMetrics.width
 
                 text: {
+                    if (root.live)
+                        return qsTr("Live")
+
                     const length = Player.length
                     return Player.time.formatHMS(length.isSubSecond() ? VLCTick.SubSecondFormattedAsMS : 0)
                 }
@@ -145,14 +187,13 @@ T.Pane {
                     value: (Player.playingState === Player.PLAYING_STATE_PLAYING) ? Item.ModerateMutabilityGroup
                                                                                   : Item.StaticMutabilityGroup
                 }
-
-                anchors.left: (parent === pseudoRow) ? parent.left : undefined
-                anchors.verticalCenter: (parent === pseudoRow) ? parent.verticalCenter : undefined
             },
             T.Label {
                 id: mediaRemainingTime
 
-                Layout.preferredWidth: (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? timeTextMetrics.width : -1
+                Layout.preferredWidth: timeTextMetrics.width
+
+                visible: !root.live
 
                 readonly property bool showRemainingTime: (MainCtx.showRemainingTime && Player.remainingTime.valid())
 
@@ -163,8 +204,6 @@ T.Pane {
                 font: timeTextMetrics.font
                 horizontalAlignment: Text.AlignHCenter
 
-                visible: root.showRemainingTime
-
                 // TODO: Do not use `Binding` when minimum Qt is 6.12:
                 Binding {
                     target: mediaRemainingTime
@@ -174,9 +213,6 @@ T.Pane {
                             mediaRemainingTime.showRemainingTime) ? Item.ModerateMutabilityGroup
                                                                   : Item.StaticMutabilityGroup
                 }
-
-                anchors.right: (parent === pseudoRow) ? parent.right : undefined
-                anchors.verticalCenter: (parent === pseudoRow) ? parent.verticalCenter : undefined
 
                 TapHandler {
                     onTapped: (eventPoint, button) => {
@@ -213,12 +249,21 @@ T.Pane {
 
                 barHeight: root.sliderHeight
 
+                hitMargin: VLCStyle.margin_xsmall
+
+                handleAlwaysVisible: true
+
+                handleColor: root.overVideo ? "white" : Theme.fg.primary
+                backgroundColor: root.overVideo ? Qt.rgba(1, 1, 1, 0.3) : Theme.bg.primary
+
                 Accessible.role: Accessible.Slider
                 Accessible.name: qsTr("Progress")
                 AccessibleCompat.id: "progressSlider"
 
                 Layout.fillWidth: true
-                enabled: Player.playingState === Player.PLAYING_STATE_PLAYING || Player.playingState === Player.PLAYING_STATE_PAUSED
+                visible: !root.live
+                enabled: !root.live
+                         && (Player.playingState === Player.PLAYING_STATE_PLAYING || Player.playingState === Player.PLAYING_STATE_PAUSED)
 
                 Navigation.parentItem: root
                 Navigation.downItem: playerControlLayout
@@ -239,70 +284,33 @@ T.Pane {
                 source: "qrc:///qt/qml/VLC/MediaLibrary/Bookmarks.qml"
 
                 x: root.leftPadding + trackPositionSlider.x + row2.Layout.leftMargin
-                y: row2.y + row2.height + VLCStyle.margin_xxsmall
+                y: root.topPadding + row2.y + row2.height / 2 + VLCStyle.margin_xxsmall
                 width: trackPositionSlider.width
 
                 onLoaded: {
                    item.barHeight = Qt.binding(function() { return bookmarksHeight })
                    item.controlBarHovered = Qt.binding(function() { return root.hovered })
-                   item.yShift = Qt.binding(function() { return row2.height + VLCStyle.margin_xxsmall })
+                   item.yShift = Qt.binding(function() { return VLCStyle.margin_xsmall })
                 }
             }
         ]
 
-        Item {
-            // BUG: RowLayout can not be used here
-            // because of a Qt bug. (Height is
-            // incorrectly determined. Could be
-            // about nested layouting).
-
-            id: pseudoRow
-            Layout.fillWidth: true
-            Layout.fillHeight: false
-            Layout.leftMargin: VLCStyle.margin_normal
-            Layout.rightMargin: VLCStyle.margin_normal
-
-            implicitHeight: visible ? Math.max(mediaTime.implicitHeight, mediaRemainingTime.implicitHeight) : 0
-
-            visible: children.length > 0
-
-            children: {
-                switch (textPosition) {
-                case ControlBar.TimeTextPosition.AboveSlider:
-                    return [mediaTime, mediaRemainingTime]
-                case ControlBar.TimeTextPosition.Hide:
-                case ControlBar.TimeTextPosition.LeftRightSlider:
-                default:
-                    return []
-                }
-            }
-        }
-
         RowLayout {
             id: row2
 
-            children: {
-                switch (textPosition) {
-                case ControlBar.TimeTextPosition.Hide:
-                case ControlBar.TimeTextPosition.AboveSlider:
-                    return [trackPositionSlider]
-                case ControlBar.TimeTextPosition.LeftRightSlider:
-                    return [mediaTime, trackPositionSlider, mediaRemainingTime]
-                default:
-                    return []
-                }
-            }
+            // the time always goes from left to right
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
 
-            visible: children.length > 0
+            children: [mediaTime, trackPositionSlider, mediaRemainingTime]
 
-            spacing: VLCStyle.margin_xsmall
+            spacing: VLCStyle.margin_small
 
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.leftMargin: (textPosition === ControlBar.TimeTextPosition.LeftRightSlider) ? VLCStyle.margin_xsmall
-                                                                                              : 0
-
-            Layout.rightMargin: Layout.leftMargin
+            Layout.preferredHeight: VLCStyle.dp(20, VLCStyle.scale)
+            Layout.leftMargin: VLCStyle.margin_xsmall
+            Layout.rightMargin: VLCStyle.margin_xsmall
         }
 
         PlayerControlLayout {
@@ -310,13 +318,20 @@ T.Pane {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: VLCStyle.margin_large
-            Layout.rightMargin: VLCStyle.margin_large
+            Layout.leftMargin: root.card ? 0 : VLCStyle.margin_xsmall
+            Layout.rightMargin: Layout.leftMargin
 
             identifier: root.identifier
 
-            implicitHeight: MainCtx.pinVideoControls ? VLCStyle.controlLayoutHeightPinned
-                                                     : VLCStyle.controlLayoutHeight
+            spacing: VLCStyle.margin_xxsmall
+            layoutSpacing: (root.compactLevel >= 2) ? VLCStyle.margin_xxsmall : VLCStyle.margin_large
+
+            overVideo: root.overVideo
+            prominentPlay: root.card
+            compactLevel: root.compactLevel
+
+            implicitHeight: root.card ? VLCStyle.dp(44, VLCStyle.scale)
+                                      : VLCStyle.dp(36, VLCStyle.scale)
 
             visible: !model?.empty ?? false
 

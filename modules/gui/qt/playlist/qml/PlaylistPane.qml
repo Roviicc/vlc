@@ -35,7 +35,13 @@ T.Pane {
     }
     readonly property ListSelectionModel selectionModel: listView?.selectionModel ?? null
 
-    property bool useAcrylic: true
+    // Show the play queue as a card, otherwise it fills its background
+    property bool card: true
+
+    // Show a button to close the play queue
+    property bool closable: false
+
+    signal closeRequested()
 
     readonly property real minimumWidth: contentItem.Layout.minimumWidth +
                                          leftPadding +
@@ -58,13 +64,14 @@ T.Pane {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    verticalPadding: VLCStyle.margin_normal
+    topPadding: VLCStyle.margin_xsmall
+    bottomPadding: VLCStyle.margin_xsmall
 
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Play Queue")
     AccessibleCompat.id: "playqueuePane"
 
-    Theme.colorSet: Theme.View
+    Theme.colorSet: Theme.Window
 
     Theme.focused: root.activeFocus
     Theme.hovered: root.hovered
@@ -104,18 +111,20 @@ T.Pane {
         onJumpToCurrentPlaying: listView.positionViewAtIndex( MainPlaylistController.currentIndex, ItemView.Center)
     }
 
-    background: Widgets.AcrylicBackground {
-        enabled: root.useAcrylic
-        tintColor: root.Theme.bg.primary
+    background: Rectangle {
+        color: root.Theme.bg.primary
+
+        radius: root.card ? VLCStyle.panel_radius : 0
+
+        border.width: root.card ? VLCStyle.border : 0
+        border.color: root.Theme.border
     }
 
     contentItem: ColumnLayout {
         spacing: VLCStyle.margin_xxsmall
 
-        Layout.minimumWidth: Math.min(Math.max(noContentInfoColumn.implicitWidth,
-                                               titleRowLayout.implicitWidth ),
-                                      /* Minimum width should not be too large, we rely on elision otherwise: */
-                                      Window.width / 3) + (headerColumn.Layout.leftMargin + headerColumn.Layout.rightMargin)
+        // The labels are elided
+        Layout.minimumWidth: VLCStyle.dp(240, VLCStyle.scale)
 
         readonly property ListView listView: listView
 
@@ -125,9 +134,9 @@ T.Pane {
             Layout.fillHeight: false
             Layout.fillWidth: true
             Layout.leftMargin: VLCStyle.margin_normal
-            Layout.rightMargin: VLCStyle.margin_normal
+            Layout.rightMargin: VLCStyle.margin_xsmall
 
-            spacing: VLCStyle.margin_xxxsmall
+            spacing: 0
 
             RowLayout {
                 id: titleRowLayout
@@ -135,7 +144,7 @@ T.Pane {
                 anchors.left: parent.left
                 anchors.right: parent.right
 
-                spacing: VLCStyle.margin_normal
+                spacing: 0
 
                 Widgets.SubtitleLabel {
                     id: titleLabel
@@ -145,7 +154,63 @@ T.Pane {
                     text: qsTr("Play Queue")
                     color: root.Theme.fg.primary
                     font.weight: Font.Bold
-                    font.pixelSize: VLCStyle.dp(24, VLCStyle.scale)
+                    font.pixelSize: VLCStyle.dp(17, VLCStyle.scale)
+                }
+
+                Widgets.IconToolButton {
+                    id: closeButton
+
+                    visible: root.closable
+
+                    text: VLCIcons.close
+                    description: qsTr("Close")
+
+                    AccessibleCompat.id: "playqueueClose"
+
+                    onClicked: root.closeRequested()
+
+                    Navigation.parentItem: root
+                    Navigation.downItem: sort
+                }
+            }
+
+            RowLayout {
+                anchors.left: parent.left
+                anchors.right: parent.right
+
+                spacing: 0
+
+                Widgets.CaptionLabel {
+                    color: root.Theme.fg.secondary
+                    Layout.fillWidth: true
+
+                    elide: Text.ElideRight
+                    opacity: (listView.count !== 0) ? 1.0 : 0.0
+                    text: {
+                        if (listView.count <= 0)
+                            return "" // Not visible otherwise
+
+                        if (listView.count !== root.model.count)
+                            return qsTr("%1 of %2 elements").arg(listView.count).arg(root.model.count)
+
+                        let duration
+                        const model = listView.model
+                        if (model instanceof PlaylistListModel) {
+                            duration = model.duration
+                        } else {
+                            // Proxy model, we need to use `QAbstractItemModel` api:
+
+                            duration = []
+                            for (let i = 0; i < listView.count; ++i) {
+                                const itemDuration = model.data(model.index(i, 0), PlaylistListModel.DurationRole)
+                                console.assert(itemDuration !== undefined && itemDuration !== null) // typeof `vlcDuration`
+                                duration.push(itemDuration)
+                            }
+                            duration = duration[0].sum(duration)
+                        }
+
+                        return qsTr("%1 elements, %2").arg(listView.count).arg(duration.formatLong())
+                    }
                 }
 
                 Widgets.SortControl {
@@ -153,6 +218,7 @@ T.Pane {
 
                     font.pixelSize: VLCStyle.icon_banner
 
+                    text: VLCIcons.topbar_sort
                     description : qsTr("Sort")
 
                     AccessibleCompat.id: "playqueueSort"
@@ -191,6 +257,7 @@ T.Pane {
 
                     Navigation.parentItem: root
                     Navigation.rightItem: searchBox
+                    Navigation.upItem: closeButton.visible ? closeButton : null
                     Navigation.downItem: listView
                 }
 
@@ -211,6 +278,7 @@ T.Pane {
 
                     Navigation.parentItem: root
                     Navigation.leftItem: sort
+                    Navigation.upItem: closeButton.visible ? closeButton : null
                     Navigation.downItem: listView
 
                     Connections {
@@ -222,103 +290,6 @@ T.Pane {
                     }
                 }
             }
-
-            Widgets.CaptionLabel {
-                color: root.Theme.fg.secondary
-                visible: listView.count !== 0
-                text: {
-                    if (listView.count <= 0)
-                        return "" // Not visible otherwise
-
-                    let duration
-                    const model = listView.model
-                    if (model instanceof PlaylistListModel) {
-                        duration = model.duration
-                    } else {
-                        // Proxy model, we need to use `QAbstractItemModel` api:
-
-                        duration = []
-                        for (let i = 0; i < listView.count; ++i) {
-                            const itemDuration = model.data(model.index(i, 0), PlaylistListModel.DurationRole)
-                            console.assert(itemDuration !== undefined && itemDuration !== null) // typeof `vlcDuration`
-                            duration.push(itemDuration)
-                        }
-                        duration = duration[0].sum(duration)
-                    }
-
-                    return qsTr("%1 elements, %2").arg(listView.count).arg(duration.formatLong())
-                }
-            }
-        }
-
-        Item {
-            // Spacer
-
-            implicitHeight: VLCStyle.margin_xsmall
-        }
-
-        RowLayout {
-            visible: listView.count !== 0
-
-            Layout.fillHeight: false
-            Layout.leftMargin: VLCStyle.margin_normal
-            Layout.rightMargin: Math.max(listView.T.ScrollBar.vertical.width, VLCStyle.margin_normal)
-
-            spacing: VLCStyle.margin_large
-
-            Widgets.IconLabel {
-                // play queue cover column
-                Layout.preferredWidth: VLCStyle.icon_playlistArt
-
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                text: VLCIcons.album_cover
-                font.pixelSize: VLCStyle.icon_playlistHeader
-
-                color: root.Theme.fg.secondary
-
-                Accessible.role: Accessible.ColumnHeader
-                Accessible.name: qsTr("Cover")
-                Accessible.ignored: false
-            }
-
-            //Use Text here as we're redefining its Accessible.role
-            Text {
-                Layout.fillWidth: true
-
-                elide: Text.ElideRight
-                font.pixelSize: VLCStyle.fontSize_normal
-                textFormat: Text.PlainText
-
-                verticalAlignment: Text.AlignVCenter
-                text: qsTr("Title")
-                color: root.Theme.fg.secondary
-
-                Accessible.role: Accessible.ColumnHeader
-                Accessible.name: text
-            }
-
-            Widgets.IconLabel {
-                Layout.preferredWidth: durationMetric.width
-
-                text: VLCIcons.time
-                color: root.Theme.fg.secondary
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                font.pixelSize: VLCStyle.icon_playlistHeader
-
-                Accessible.role: Accessible.ColumnHeader
-                Accessible.name: qsTr("Duration")
-                Accessible.ignored: false
-
-                TextMetrics {
-                    id: durationMetric
-
-                    font.weight: Font.DemiBold
-                    font.pixelSize: VLCStyle.fontSize_normal
-                    text: "00:00"
-                }
-            }
         }
 
         Widgets.ListViewExt {
@@ -326,6 +297,9 @@ T.Pane {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
+
+            // the filter field must not hide the first items
+            Layout.topMargin: searchBox.expanded ? searchBox.popup.height : 0
 
             selectionModel: ListSelectionModel {
                 model: listView.model
@@ -498,7 +472,6 @@ T.Pane {
                 id: delegate
 
                 width: listView.contentWidth
-                rightPadding: Math.max(listView.T.ScrollBar.vertical.width, VLCStyle.margin_normal)
 
                 contextMenu: root.contextMenu
 
@@ -546,70 +519,42 @@ T.Pane {
                 if (index < 0)
                     return
 
+                // the list can be filtered
+                if (listView.proxyModel && listView.model === listView.proxyModel)
+                    index = listView.proxyModel.mapToSource(listView.proxyModel.index(index, 0)).row
+
                 MainPlaylistController.goTo(index, true)
             }
 
-            Column {
-                id: noContentInfoColumn
+            Widgets.EmptyState {
+                id: noContentInfo
+
+                readonly property bool filtered: !!listView.proxyModel
+                                                 && (listView.model === listView.proxyModel)
+                                                 && (listView.count !== root.model.count)
 
                 anchors.centerIn: parent
+
+                width: Math.min(implicitWidth, listView.width - 2 * VLCStyle.margin_normal)
 
                 visible: false
                 enabled: visible
 
-                opacity: (listView.activeFocus) ? 1.0 : 0.4
+                iconTxt: filtered ? VLCIcons.search : VLCIcons.playlist
+                text: filtered ? qsTr("No results") : qsTr("No content yet")
+                hint: filtered ? "" : qsTr("Drag & Drop some content here!")
+
+                Navigation.parentItem: listView
+                Navigation.upItem: sort
+
+                OpenFileSplitButton {
+                    visible: !noContentInfo.filtered
+                    focus: true
+                }
 
                 Binding on visible {
                     delayed: true
                     value: (listView.count === 0 && !listView.footerItem.firstItemIndicatorVisible)
-                }
-
-                Widgets.IconLabel {
-                    id: label
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-
-                    text: VLCIcons.playlist
-
-                    color: root.Theme.fg.primary
-
-                    font.pixelSize: VLCStyle.dp(48, VLCStyle.scale)
-                }
-
-                T.Label {
-                    anchors.topMargin: VLCStyle.margin_xlarge
-
-                    anchors.horizontalCenter: parent.horizontalCenter
-
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-
-                    text: (listView.proxyModel &&
-                           listView.model === listView.proxyModel &&
-                           listView.count !== root.model.count) ? qsTr("No results")
-                                                                : qsTr("No content yet")
-
-                    color: label.color
-
-                    font.pixelSize: VLCStyle.fontSize_xxlarge
-                }
-
-                T.Label {
-                    anchors.topMargin: VLCStyle.margin_normal
-
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-
-                    text: qsTr("Drag & Drop some content here!")
-                    visible: (listView.proxyModel && listView.model === listView.proxyModel) ? (listView.count === root.model.count)
-                                                                                             : true
-
-                    color: label.color
-
-                    font.pixelSize: VLCStyle.fontSize_large
                 }
             }
         }

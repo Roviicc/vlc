@@ -30,40 +30,19 @@ T.Popup {
     id: root
 
     // Settings
-    property var preferredWidth : stackView.currentItem.preferredWidth
+    property real maximumWidth: root.parent.width
+    property real maximumHeight: Number.MAX_VALUE
 
-    width: Math.min((typeof preferredWidth !== "undefined")
-                          ? preferredWidth : Number.MAX_VALUE
-                    , root.parent.width)
+    padding: VLCStyle.margin_normal
 
-    height: VLCStyle.dp(296, VLCStyle.scale)
-
-    // Animations
-
-    Behavior on width {
-        SmoothedAnimation {
-            duration: VLCStyle.duration_veryShort
-            easing.type: Easing.InOutSine
-        }
-    }
+    width: Math.min((stackView.currentItem?.preferredWidth ?? 0) + leftPadding + rightPadding, maximumWidth)
+    height: Math.min((stackView.currentItem?.implicitHeight ?? 0) + topPadding + bottomPadding, maximumHeight)
 
     // Children
 
     Theme.colorSet: Theme.Window
 
-    background: Rectangle {
-        // NOTE: The opacity should be stronger on a light background for readability.
-        color: root.Theme.bg.primary.alpha(root.Theme.palette?.isDark ? 0.8 : 0.96)
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-
-            height: VLCStyle.margin_xxxsmall
-
-            color: root.Theme.border
-        }
-    }
+    background: Widgets.PopupCard { }
 
     contentItem: T.StackView {
         id: stackView
@@ -80,6 +59,7 @@ T.Popup {
 
         initialItem: TracksListPage {
             trackMenuController: trackMenuController
+            maximumHeight: root.maximumHeight - root.topPadding - root.bottomPadding
         }
 
         pushEnter: Transition {
@@ -117,7 +97,6 @@ T.Popup {
 
       signal requestAudioPage()
       signal requestSubtitlePage()
-      signal requestPlaybackSpeedPage()
       signal requestBack()
 
       onRequestBack: {
@@ -130,10 +109,6 @@ T.Popup {
 
       onRequestSubtitlePage: {
           stackView.push("qrc:///qt/qml/VLC/Player/TracksPageSubtitle.qml", {"trackMenuController": trackMenuController})
-      }
-
-      onRequestPlaybackSpeedPage: {
-          stackView.push("qrc:///qt/qml/VLC/Player/TracksPageSpeed.qml", {"trackMenuController": trackMenuController})
       }
     }
 }

@@ -42,7 +42,6 @@ MainViewLoader {
     property bool enableBeginningFade: true
     property bool enableEndFade: true
 
-    property string listSectionProperty: model.sortCriteria === "title" ? "title_first_symbol" : "" // "", when as a row
 
     property int listCoverWidth: VLCStyle.trackListAlbumCover_width
     property int listCoverHeight: VLCStyle.trackListAlbumCover_heigth
@@ -163,8 +162,10 @@ MainViewLoader {
                 image: model.small_cover ?? ""
                 fallbackImage: model.isVideo ? VLCStyle.noArtVideoCover : VLCStyle.noArtAlbumCover
 
-                title: model.title || qsTr("Unknown Title")
-                subtitle: model.duration?.formatHMS() ?? "--:--"
+                title: model.title || qsTr("Unknown title")
+                missing: model.isMissing ?? false
+
+                subtitle: missing ? qsTr("File not found") : (model.duration?.formatHMS() ?? "--:--")
 
                 opacity: gridView.expandIndex !== -1 && gridView.expandIndex !== index ? 0.7 : 1
 
@@ -221,7 +222,7 @@ MainViewLoader {
                     placeHolder: VLCStyle.noArtAlbumCover // TODO: better fallback image
                 }
             }, {
-                size: 1,
+                size: 0.5,
 
                 model: {
                     criteria: "duration",
@@ -261,8 +262,6 @@ MainViewLoader {
             headerPositioning: root.listHeaderPositioning
 
             rowHeight: VLCStyle.tableCoverRow_height
-
-            section.property: root.listSectionProperty
 
             fadingEdge.enableBeginningFade: root.enableBeginningFade
             fadingEdge.enableEndFade: root.enableEndFade
@@ -310,12 +309,13 @@ MainViewLoader {
     Component {
         id: emptyLabelComponent
 
-        Widgets.EmptyLabelButton {
+        Widgets.EmptyPage {
+            listModel: root.model
+            emptyIcon: VLCIcons.album
+
             focus: true
 
-            cover: VLCStyle.noArtAlbumCover // TODO: better fallback image
-
-            text: qsTr("No media found\nPlease try adding sources")
+            emptyText: qsTr("No media found\nPlease try adding sources")
 
             Navigation.parentItem: root
         }

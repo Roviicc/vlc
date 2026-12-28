@@ -27,7 +27,58 @@
 #include <QThread>
 #include <QApplication>
 
+#include <QPainter>
+
 #include "util/color_svg_image_provider.hpp"
+
+namespace {
+
+// Follows the colors of the application, even when they change later
+class ThemedSvgIconEngine : public QIconEngine
+{
+public:
+    ThemedSvgIconEngine(const QString& fileName, bool highlightWhenOn)
+        : m_fileName(fileName), m_highlightWhenOn(highlightWhenOn) {}
+
+    void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override
+    {
+        const auto group = (mode == QIcon::Disabled) ? QPalette::Disabled : QPalette::Active;
+        const bool isHighlighted = m_highlightWhenOn && state == QIcon::On && mode != QIcon::Disabled;
+        const QColor color = qApp->palette().color(group, isHighlighted ? QPalette::Link : QPalette::Text);
+
+        const int index = isHighlighted ? 2 : (mode == QIcon::Disabled);
+        QIcon& icon = m_icons[index];
+        QColor& currentColor = m_colors[index];
+        if (icon.isNull() || currentColor != color)
+        {
+            icon = ColorizedSvgIcon(m_fileName, color);
+            currentColor = color;
+        }
+        icon.paint(painter, rect);
+    }
+
+    QPixmap pixmap(const QSize &size, QIcon::Mode mode, QIcon::State state) override
+    {
+        QPixmap pixmap(size);
+        pixmap.fill(Qt::transparent);
+        QPainter painter(&pixmap);
+        paint(&painter, QRect(QPoint(0, 0), size), mode, state);
+        return pixmap;
+    }
+
+    QIconEngine *clone() const override
+    {
+        return new ThemedSvgIconEngine(m_fileName, m_highlightWhenOn);
+    }
+
+private:
+    QString m_fileName;
+    bool m_highlightWhenOn;
+    QIcon m_icons[3];
+    QColor m_colors[3];
+};
+
+}
 
 ColorizedSvgIcon::ColorizedSvgIcon(const QString& filename, const QColor color1, const QColor color2, const QColor accentColor, const QList<QPair<QString, QString> > &otherReplacements)
 {
@@ -93,10 +144,14 @@ ColorizedSvgIcon::ColorizedSvgIcon(const QString& filename, const QColor color1,
     }
 }
 
-ColorizedSvgIcon ColorizedSvgIcon::colorizedIconForWidget(const QString &fileName, const QWidget *widget)
+ColorizedSvgIcon ColorizedSvgIcon::colorizedIconForWidget(const QString &fileName, const QWidget *widget, bool highlightWhenOn)
 {
     assert(widget);
-    return ColorizedSvgIcon(fileName, widget->palette().text().color());
+    Q_UNUSED(widget);
+
+    ColorizedSvgIcon icon;
+    static_cast<QIcon&>(icon) = QIcon(new ThemedSvgIconEngine(fileName, highlightWhenOn));
+    return icon;
 }
 
 QIconEngine *ColorizedSvgIcon::svgIconEngine()

@@ -31,10 +31,13 @@ Item {
     property bool showTitleText: true
     property bool showCriterias: false
 
+    // The files that are not found are told in the album column, or else under the title
+    property bool hasAlbumColumn: false
+
     // NOTE: That's useful when we want to enforce a cover criteria for the titleDelegate.
     property string criteriaCover: "cover"
 
-    property int fillMode: Image.PreserveAspectFit
+    property int fillMode: Image.PreserveAspectCrop
 
     property int titleCover_width: VLCStyle.trackListAlbumCover_width
     property int titleCover_height: VLCStyle.trackListAlbumCover_heigth
@@ -44,7 +47,7 @@ Item {
     // implement this function for providing custom text for title column
     property var _titleTextProvider: function (rowModel, colModel) {
         const text = rowModel?.[colModel.criteria]
-        return text || qsTr("Unknown Title")
+        return text || qsTr("Unknown title")
     }
 
     // this is called in reponse to user request to play
@@ -71,7 +74,7 @@ Item {
 
             if (value.formatShort) {
                 string += value.formatShort()
-            } else if (criteria === "nb_tracks") {
+            } else if (criteria === "nb_tracks" || criteria === "count") {
                 string += qsTr("%1 track", "%1 tracks", value).arg(value)
             } else if (criteria === "nb_videos") {
                 string += qsTr("%1 video", "%1 videos", value).arg(value)
@@ -90,7 +93,7 @@ Item {
 
         RowLayout {
             anchors.fill: parent
-            spacing: VLCStyle.margin_normal
+            spacing: VLCStyle.margin_small
 
             Widgets.MediaCover {
                 id: cover
@@ -107,8 +110,7 @@ Item {
 
                 fillMode: root.fillMode
 
-                playCoverShowPlay: (titleDel.currentlyFocused || titleDel.containsMouse)
-                playIconSize: VLCStyle.play_cover_small
+                playCoverShowPlay: false
                 radius: root.titleCover_radius
                 color: titleDel.Theme.bg.secondary
 
@@ -124,11 +126,26 @@ Item {
                     }
                 }
 
-                DefaultShadow {
+                Loader {
+                    anchors.fill: parent
 
+                    active: titleDel.rowModel?.isMissing ?? false
+
+                    sourceComponent: Widgets.MissingCover {
+                        radius: root.titleCover_radius
+                    }
                 }
 
-                onPlayIconClicked: root.playClicked(titleDel.rowModel)
+                Widgets.CoverOverlay {
+                    anchors.fill: parent
+
+                    radius: root.titleCover_radius
+
+                    isCurrent: titleDel.delegate?.isCurrent ?? false
+                    showPlay: titleDel.currentlyFocused || titleDel.containsMouse
+
+                    onPlayClicked: root.playClicked(titleDel.rowModel)
+                }
             }
 
             TitleText {
@@ -145,45 +162,45 @@ Item {
 
     property Component titleHeaderDelegate: TableHeaderDelegate {
         id: titleHeadDel
-        Row {
+        Widgets.TableHeaderLabel {
             anchors.fill: parent
+            anchors.leftMargin: root.titleCover_width + VLCStyle.margin_small
 
-            spacing: VLCStyle.margin_normal
+            visible: root.showTitleText
 
-            Widgets.IconLabel {
-                width: root.titleCover_width
-                height: parent.height
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                font.pixelSize: VLCStyle.icon_tableHeader
-
-                text: VLCIcons.album_cover
-                color: titleHeadDel.Theme.fg.secondary
-            }
-
-            TitleHeaderText {
-                height: parent.height
-
-                color: titleHeadDel.Theme.fg.secondary
-
-                text: titleHeadDel.colModel.text ?? ""
-            }
+            text: titleHeadDel.colModel.text ?? ""
+            sorted: titleHeadDel.sorted
+            sortOrder: titleHeadDel.sortOrder
         }
     }
 
     property Component timeHeaderDelegate: TableHeaderDelegate {
-        Widgets.IconLabel {
-            width: timeTextMetric.width
-            height: parent.height
+        id: timeHeadDel
 
-            anchors.centerIn: parent
+        Row {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
 
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+            spacing: VLCStyle.margin_xxsmall
 
-            text: VLCIcons.time
-            font.pixelSize: VLCStyle.icon_tableHeader
-            color: parent.Theme.fg.secondary
+            Widgets.IconLabel {
+                anchors.verticalCenter: parent.verticalCenter
+
+                visible: timeHeadDel.sorted
+
+                text: (timeHeadDel.sortOrder === Qt.AscendingOrder) ? VLCIcons.expand_inverted
+                                                                    : VLCIcons.expand
+                font.pixelSize: VLCStyle.fontSize_small
+                color: timeHeadDel.Theme.fg.primary
+            }
+
+            Widgets.IconLabel {
+                anchors.verticalCenter: parent.verticalCenter
+
+                text: VLCIcons.time
+                font.pixelSize: VLCStyle.icon_tableHeader
+                color: timeHeadDel.sorted ? timeHeadDel.Theme.fg.primary : timeHeadDel.Theme.fg.secondary
+            }
         }
     }
 
@@ -200,12 +217,14 @@ Item {
     property Component titleTextHeaderDelegate: TableHeaderDelegate {
         id: titleHeaderTextDel
 
-        TitleHeaderText {
-            height: parent.height
+        Widgets.TableHeaderLabel {
+            anchors.fill: parent
 
-            color: titleHeaderTextDel.Theme.fg.secondary
+            visible: root.showTitleText
 
             text: titleHeaderTextDel.colModel.text ?? ""
+            sorted: titleHeaderTextDel.sorted
+            sortOrder: titleHeaderTextDel.sortOrder
         }
     }
 
@@ -213,57 +232,69 @@ Item {
         id: timeDel
 
         Widgets.ListLabel {
-            width: timeTextMetric.width
-            height: parent.height
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
 
-            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width)
 
-            horizontalAlignment: Text.AlignHCenter
-            text: timeDel.rowModel?.[timeDel.colModel.criteria]?.formatShort() ?? ""
-            color: timeDel.selected
-                ? timeDel.Theme.fg.highlight
-                : timeDel.Theme.fg.primary
+            font.weight: Font.Normal
+            font.features: { "tnum": 1 }
+
+            text: timeDel.rowModel?.[timeDel.colModel.criteria]?.formatHMS() ?? ""
+            color: timeDel.delegate?.isCurrent ? timeDel.Theme.accent
+                                               : timeDel.Theme.fg.secondary
         }
     }
 
-    // Children
+    property Component albumDelegate: TableRowDelegate {
+        id: albumDel
 
-    TextMetrics {
-        id: timeTextMetric
+        readonly property bool _missing: rowModel?.isMissing ?? false
 
-        font.pixelSize: VLCStyle.fontSize_normal
-        text: "000h00"
-    }
+        Widgets.ElidedText {
+            anchors.fill: parent
 
-    component TitleHeaderText: Widgets.CaptionLabel {
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
+            label: albumLabel
+            showFullText: albumDel.currentlyFocused
 
-        visible: root.showTitleText
+            Widgets.ListLabel {
+                id: albumLabel
 
-        Accessible.ignored: true
+                anchors.verticalCenter: parent.verticalCenter
+
+                text: albumDel._missing ? qsTr("File not found")
+                                        : (albumDel.rowModel?.[albumDel.colModel.criteria] ?? "")
+
+                font.weight: Font.Normal
+
+                color: albumDel.delegate?.isCurrent ? albumDel.Theme.accent
+                                                    : albumDel.Theme.fg.secondary
+            }
+        }
     }
 
     component TitleText: Column {
         required property var source
 
-        Widgets.TextAutoScroller {
+        readonly property bool _missing: source.rowModel?.isMissing ?? false
+        readonly property bool _hasCaption: root.showCriterias || (_missing && !root.hasAlbumColumn)
+
+        Widgets.ElidedText {
             id: textRect
 
             anchors.left: parent.left
             anchors.right: parent.right
 
-            height: (root.showCriterias) ? Math.round(parent.height / 2)
+            height: _hasCaption ? Math.round(parent.height / 2)
                                          : parent.height
 
             visible: root.showTitleText
             enabled: visible
 
-            clip: scrolling
 
             label: text
 
-            forceScroll: source.currentlyFocused
+            showFullText: source.currentlyFocused
 
             Widgets.ListLabel {
                 id: text
@@ -273,10 +304,9 @@ Item {
                       ? root._titleTextProvider(source.rowModel, source.colModel)
                       : ""
 
-                color: source.selected
-                    ? source.Theme.fg.highlight
-                    : source.Theme.fg.primary
-
+                color: source.delegate?.isCurrent ? source.Theme.accent
+                                                  : (_missing ? source.Theme.fg.secondary
+                                                              : source.Theme.fg.primary)
             }
         }
 
@@ -286,14 +316,16 @@ Item {
 
             height: textRect.height
 
-            visible: root.showCriterias
+            visible: _hasCaption
             enabled: visible
 
-            text: (visible) ? root.getCriterias(source.colModel, source.rowModel) : ""
+            text: {
+                if (_missing)
+                    return qsTr("File not found")
+                return visible ? root.getCriterias(source.colModel, source.rowModel) : ""
+            }
 
-            color: source.selected
-                ? source.Theme.fg.highlight
-                : source.Theme.fg.secondary
+            color: source.Theme.fg.secondary
         }
     }
 

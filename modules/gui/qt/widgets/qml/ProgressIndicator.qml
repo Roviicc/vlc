@@ -23,25 +23,21 @@ import VLC.Style
 Control {
     id: root
 
-    padding: VLCStyle.margin_xxxsmall
+    padding: VLCStyle.margin_xsmall
     font.pixelSize: VLCStyle.fontSize_normal
 
     hoverEnabled: false
 
     required property string text
 
-    Theme.colorSet: Theme.Badge
+    Theme.colorSet: Theme.Window
 
-    background: Rectangle {
-        border.color: root.Theme.border
-        border.pixelAligned: (radius < Number.EPSILON)
-        radius: VLCStyle.dp(6, VLCStyle.scale)
-        color: root.Theme.bg.primary
-        opacity: 0.8
+    background: PopupCard {
+        radius: VLCStyle.button_radius
     }
 
     contentItem: Row {
-        spacing: VLCStyle.margin_xxxsmall
+        spacing: VLCStyle.margin_xsmall
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
@@ -53,8 +49,10 @@ Control {
             visible: (text.length > 0)
         }
 
-        BusyIndicator {
-            palette.dark: root.Theme.fg.primary
+        BusyIndicatorExt {
+            running: root.visible
+
+            color: root.Theme.fg.secondary
 
             anchors.verticalCenter: parent.verticalCenter
         }

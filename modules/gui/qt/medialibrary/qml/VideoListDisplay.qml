@@ -53,8 +53,6 @@ Widgets.TableViewExt {
             subCriterias: showGroupCountColumn ? [ "nb_videos", "duration" ]
                                                : [ "duration" ],
 
-            showSection: "title",
-
             text: qsTr("Title"),
 
             placeHolder: VLCStyle.noArtVideoCover,
@@ -70,8 +68,6 @@ Widgets.TableViewExt {
 
             model: ({
                 criteria: mainCriteria,
-
-                showSection: "title",
 
                 text: qsTr("Title"),
 
@@ -94,14 +90,13 @@ Widgets.TableViewExt {
         }
 
         medium.push({
-            size: showGroupCountColumn ? 0.5 : 1,
+            size: 0.5,
 
             model: ({
                 criteria: "duration",
 
                 text: qsTr("Duration"),
 
-                showSection: "",
                 showContextButton: true,
 
                 headerDelegate: tableColumns.timeHeaderDelegate,
@@ -116,8 +111,6 @@ Widgets.TableViewExt {
 
     sortModel: (_availableRowWidth < VLCStyle.colWidth(4)) ? _modelSmall
                                                            : _modelMedium
-
-    section.property: "title_first_symbol"
 
     rowHeight: VLCStyle.tableCoverRow_height
 

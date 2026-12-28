@@ -16,39 +16,129 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
 
+#ifdef HAVE_CONFIG_H
+# include "config.h"
+#endif
+
 #include "firstrunwizard.hpp"
-#include "util/color_scheme_model.hpp"
+
+#include "dialogs/preferences/settings_widgets.hpp"
 #include "maininterface/mainctx.hpp"
-#include "dialogs/toolbar/controlbar_profile_model.hpp"
 #include "medialibrary/medialib.hpp"
+#include "medialibrary/mlfoldersmodel.hpp"
+#include "util/colorizedsvgicon.hpp"
+#include "widgets/native/mlfolderseditor.hpp"
 
-#include <QPushButton>
-#include <QButtonGroup>
+#include <QCheckBox>
+#include <QDialogButtonBox>
+#include <QDir>
 #include <QFileDialog>
+#include <QFrame>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QStackedWidget>
+#include <QVBoxLayout>
 
-#include <vlc_common.h>
 #include <vlc_configuration.h>
 #include <vlc_url.h>
 #include <vlc_cxx_helpers.hpp>
 
-FirstRunWizard::FirstRunWizard( qt_intf_t *_p_intf, QWidget *parent)
-               : QWizard( parent )
-{
-    p_intf = _p_intf;
+namespace {
 
-    /* Set windown properties */
+QLabel *createTitle( const QString &text )
+{
+    const auto title = new QLabel( text );
+    title->setProperty( "title", true );
+    title->setWordWrap( true );
+    return title;
+}
+
+/// the content scrolls when the window is small
+QWidget *createPage( QLayout *layout )
+{
+    layout->setContentsMargins( 0, 0, 24, 0 );
+    layout->setSpacing( 20 );
+
+    const auto content = new QWidget;
+    content->setLayout( layout );
+
+    const auto area = new QScrollArea;
+    area->setFrameStyle( QFrame::NoFrame );
+    area->setWidgetResizable( true );
+    area->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
+    area->setFocusPolicy( Qt::NoFocus );
+    area->setWidget( content );
+    return area;
+}
+
+}
+
+FirstRunWizard::FirstRunWizard( qt_intf_t *_p_intf )
+    : QVLCDialog( static_cast<QWindow *>( nullptr ), _p_intf )
+{
     setWindowTitle( qtr( "Welcome" ) );
+    setWindowRole( "vlc-welcome" );
     setWindowModality( Qt::WindowModal );
 
-    // NOTE: Aero style seems to be incompatible with
-    //       Qt Modern Windows Style dark mode
-    setWizardStyle(QWizard::ModernStyle);
+    const auto cone = new QLabel;
+    {
+        constexpr int CONE_SIZE = 88;
+        QPixmap pixmap( ":/logo/vlc256.png" );
+        pixmap = pixmap.scaledToHeight( CONE_SIZE * devicePixelRatio(), Qt::SmoothTransformation );
+        pixmap.setDevicePixelRatio( devicePixelRatio() );
+        cone->setPixmap( pixmap );
+    }
 
-    /* Build the Ui */
-    ui.setupUi( this );
+    const auto welcome = new QLabel( qtr( "Welcome" ) );
+    welcome->setProperty( "pageTitle", true );
 
-    /* Set the privacy and network policy */
-    ui.policy->setHtml( qtr( "<p>In order to protect your privacy, <i>VLC media player</i> "
+    const auto side = new QVBoxLayout;
+    side->setSpacing( 12 );
+    side->addWidget( cone );
+    side->addWidget( welcome );
+    side->addStretch();
+
+    m_pages = new QStackedWidget;
+    m_pages->addWidget( createPrivacyPage() );
+    if( p_intf->p_mi && p_intf->p_mi->getMediaLibrary() )
+        m_pages->addWidget( createFolderPage() );
+
+    const auto content = new QHBoxLayout;
+    content->setContentsMargins( 48, 40, 24, 16 );
+    content->setSpacing( 56 );
+    content->addLayout( side );
+    content->addWidget( m_pages, 1 );
+
+    const auto line = new QFrame;
+    line->setFrameShape( QFrame::HLine );
+
+    m_backButton = new QPushButton( qtr( "Back" ) );
+    m_nextButton = new QPushButton;
+    m_nextButton->setDefault( true );
+
+    const auto buttons = new QDialogButtonBox;
+    buttons->setContentsMargins( 48, 14, 48, 14 );
+    buttons->addButton( m_backButton, QDialogButtonBox::RejectRole );
+    buttons->addButton( m_nextButton, QDialogButtonBox::AcceptRole );
+    connect( m_backButton, &QPushButton::clicked, this, [this]() { showPage( PRIVACY_PAGE ); } );
+    connect( m_nextButton, &QPushButton::clicked, this, &FirstRunWizard::next );
+
+    const auto layout = new QVBoxLayout( this );
+    layout->setContentsMargins( 0, 0, 0, 0 );
+    layout->setSpacing( 0 );
+    layout->addLayout( content, 1 );
+    layout->addWidget( line );
+    layout->addWidget( buttons );
+
+    resize( 940, 600 );
+    showPage( PRIVACY_PAGE );
+}
+
+QWidget *FirstRunWizard::createPrivacyPage()
+{
+    const auto policy = new QLabel( qtr( "<p>In order to protect your privacy, <i>VLC media player</i> "
         "does <b>not</b> collect personal data or transmit them, "
         "not even in anonymized form, to anyone."
         "</p>\n"
@@ -61,302 +151,110 @@ FirstRunWizard::FirstRunWizard( qt_intf_t *_p_intf, QWidget *parent)
         "entities. Therefore the <i>VLC</i> developers require your express "
         "consent for the media player to access the Internet automatically."
         "</p>\n" ) );
-    ui.policy->setReadOnly( true );
+    policy->setTextFormat( Qt::RichText );
+    policy->setWordWrap( true );
 
-    /* Set up the button group for colour schemes. */
-    /* Creating in Qt Designer has unstable ordering when calling buttons() */
-    colorSchemeGroup = new QButtonGroup( this );
-    colorSchemeGroup->addButton( ui.systemButton );
-    colorSchemeGroup->addButton( ui.lightButton );
-    colorSchemeGroup->addButton( ui.darkButton );
-    colorSchemeGroup->setExclusive( true );
+    // off until someone says yes
+    m_networkAccess = new QCheckBox( qtr( "Allow metadata network access" ) );
 
-    colorSchemeImages = new QButtonGroup( this );
-    colorSchemeImages->addButton( ui.daynightImage );
-    colorSchemeImages->addButton( ui.lightImage );
-    colorSchemeImages->addButton( ui.darkImage );
+    const auto section = new SettingsSection;
+    section->add( m_networkAccess );
 
-    /* Setup the layout page */
-    ui.layoutGroup->setId( ui.modernButton, 0 );
-    ui.layoutGroup->setId( ui.classicButton, 1 );
-
-    layoutImages = new QButtonGroup( this );
-    layoutImages->addButton( ui.modernImage );
-    layoutImages->addButton( ui.classicImage );
-    layoutImages->setId( ui.modernImage, MODERN );
-    layoutImages->setId( ui.classicImage, CLASSIC );
-
-    /* Set the tooltips for each of the layout choices */
-    ui.classicButton->setToolTip( qtr("<ul>"
-                                      "<li>No client-side decoration</li>"
-                                      "<li>Toolbar menu</li>"
-                                      "<li>Pinned video controls</li>"
-                                      "</ul>") );
-
-    ui.modernButton->setToolTip( qtr("<ul>"
-                                     "<li>Client-side decoration</li>"
-                                     "<li>No toolbar menu</li>"
-                                     "<li>Video controls unpinned</li>"
-                                     "</ul>") );
-
-    /* Remove the cancel button */
-    setOption( QWizard::NoCancelButton );
-
-    /* Create new instance of MLFoldersModel */
-    if ( vlc_ml_instance_get( p_intf ) )
-    {
-        const auto foldersModel = new MLFoldersModel( this );
-        foldersModel->setCtx( p_intf->p_mi );
-        ui.entryPoints->setMLFoldersModel( foldersModel );
-        mlFoldersEditor = ui.entryPoints;
-        mlFoldersModel = foldersModel;
-    }
-    else
-    {
-        ui.enableMl->setChecked( false );
-    }
-
-    /* Disable the ML button as toggling doesn't actually do anything */
-    ui.enableMl->setEnabled(false);
-
-    /* Slots and Signals */
-    connect( ui.addButton, &QPushButton::clicked, this, &FirstRunWizard::MLaddNewFolder );
-    connect( colorSchemeGroup, qOverload<QAbstractButton*>( &QButtonGroup::buttonClicked ), this, &FirstRunWizard::updateColorLabel );
-    connect( colorSchemeImages, qOverload<QAbstractButton*>( &QButtonGroup::buttonClicked ), this, &FirstRunWizard::imageColorSchemeClick );
-    connect( ui.layoutGroup, qOverload<QAbstractButton*>( &QButtonGroup::buttonClicked ), this, &FirstRunWizard::updateLayoutLabel );
-    connect( layoutImages, qOverload<QAbstractButton*>( &QButtonGroup::buttonClicked ), this, &FirstRunWizard::imageLayoutClick );
-    connect( this->button(QWizard::FinishButton), &QPushButton::clicked, this, &FirstRunWizard::finish );
+    const auto layout = new QVBoxLayout;
+    layout->addWidget( createTitle( qtr( "Privacy and Network Access Policy" ) ) );
+    layout->addWidget( policy );
+    layout->addWidget( section );
+    layout->addStretch();
+    return createPage( layout );
 }
 
-/**
- * Function called when the finish button is pressed.
- * Processes all inputted settings according to chosen options
- */
-void FirstRunWizard::finish()
+QWidget *FirstRunWizard::createFolderPage()
 {
-    /* Welcome Page settings  */
-    config_PutInt( "metadata-network-access", ui.privacyCheckbox->isChecked() );
-    config_PutInt( "qt-privacy-ask", 0 );
+    const auto model = new MLFoldersModel( this );
+    model->setCtx( p_intf->p_mi );
 
-    /* Colour Page settings */
-    p_intf->p_mi->getColorScheme()->setCurrentIndex( colorSchemeGroup->checkedId() );
+    m_folders = new MLFoldersEditor;
+    m_folders->setMLFoldersModel( model );
 
-    /* Layout Page settings */
-    config_PutInt( "qt-menubar", ui.layoutGroup->checkedId() );
-    config_PutInt( "qt-titlebar", ui.layoutGroup->checkedId() );
+    const auto add = new QPushButton( qtr( "Add scanned folder" ) );
+    add->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/folder_add.svg", add ) );
+    add->setAutoDefault( false );
+    connect( add, &QPushButton::clicked, this, &FirstRunWizard::addFolder );
 
-    config_PutInt( "qt-pin-controls", ui.layoutGroup->checkedId() );
+    const auto layout = new QVBoxLayout;
+    layout->addWidget( createTitle( qtr( "Folders scanned by the Media Library" ) ) );
+    layout->addWidget( m_folders );
+    layout->addWidget( add, 0, Qt::AlignLeading );
+    layout->addStretch();
+    return createPage( layout );
+}
 
+void FirstRunWizard::showPage( int index )
+{
+    if( index == FOLDER_PAGE )
+        addDefaultFolders();
+
+    m_pages->setCurrentIndex( index );
+    m_backButton->setVisible( index > 0 );
+    m_nextButton->setText( index + 1 < m_pages->count() ? qtr( "Next" ) : qtr( "Finish" ) );
+    m_nextButton->setFocus();
+}
+
+void FirstRunWizard::next()
+{
+    if( m_pages->currentIndex() + 1 < m_pages->count() )
     {
-        ControlbarProfileModel* controlbarModel = p_intf->p_mi->controlbarProfileModel();
-        assert(controlbarModel);
-
-        ControlbarProfileModel::Style style;
-        if( ui.layoutGroup->checkedId() )
-            style = ControlbarProfileModel::Style::CLASSIC_STYLE;
-        else
-            style = ControlbarProfileModel::Style::DEFAULT_STYLE;
-
-        std::unique_ptr<ControlbarProfile> profile( controlbarModel->generateProfileFromStyle( style ) );
-        assert( profile );
-        const std::optional<int> index = controlbarModel->findModel( profile.get() );
-        if( index )
-            controlbarModel->setSelectedProfile( *index );
-        else
-            controlbarModel->insertProfile( std::move( profile ), true );
+        showPage( m_pages->currentIndex() + 1 );
+        return;
     }
 
-    /* Commit changes to the scanned folders for the Media Library */
-    if( vlc_ml_instance_get( p_intf ) && mlFoldersEditor )
-        mlFoldersEditor->commit();
-
-    /* Reload the indexing service for the media library */
-    if( p_intf->p_mi->getMediaLibrary() )
-        p_intf->p_mi->getMediaLibrary()->reload();
-
-    p_intf->p_mi->reloadPrefs();
-    p_intf->p_mi->controlbarProfileModel()->save();
-    config_SaveConfigFile( p_intf );
+    if( m_folders )
+        m_folders->commit();
+    finish( m_networkAccess->isChecked() );
+    accept();
 }
 
-/**
- * Opens a QFileDialog for the user to select a folder to add to the Media Library
- * If a folder is selected, add it to the list of folders under MLFoldersEditor
- */
-void FirstRunWizard::MLaddNewFolder()
-{
-    QUrl newEntryPoint = QFileDialog::getExistingDirectoryUrl( this, qtr("Choose a folder to add to the Media Library"),
-                                                               QUrl( QDir::homePath() ));
-
-    if( !newEntryPoint.isEmpty() && !mlFoldersEditor->contains( newEntryPoint ) )
-        mlFoldersEditor->add( newEntryPoint );
-}
-
-/**
- * Automatically updates the label on the color scheme page depending
- * on the currently selected radio button choice
- * @param id The id of the button we are updating the label of
- */
-void FirstRunWizard::updateColorLabel( QAbstractButton* btn )
-{
-    switch ( colorSchemeGroup->id(btn) )
-    {
-        case ColorSchemeModel::System:
-            ui.explainerLabel->setText( qtr( "<i>VLC will automatically switch to dark mode accordingly with system settings</i>" ) );
-            break;
-        case ColorSchemeModel::Day:
-            ui.explainerLabel->setText( qtr( "<i>VLC will automatically use light mode</i>" ) );
-            break;
-        case ColorSchemeModel::Night:
-            ui.explainerLabel->setText( qtr( "<i>VLC will automatically use dark mode</i>" ) );
-            break;
-    }
-}
-
-/**
- * Automatically updates the label depending on the currently selected layout
- * @param id The id of the button we are updating the label of
- */
-void FirstRunWizard::updateLayoutLabel( QAbstractButton* btn )
-{
-    switch ( ui.layoutGroup->id( btn ) )
-    {
-        case MODERN:
-            ui.layoutExplainer->setText( qtr( "<i>VLC will use a modern layout with no menubar or pinned controls but with client-side decoration</i>" ) );
-            break;
-        case CLASSIC:
-            ui.layoutExplainer->setText( qtr( "<i>VLC will use a classic layout with a menubar and pinned controls but with no client-side decoration</i>" ) );
-            break;
-    }
-}
-
-/**
- * Checks the correct button when the corresponding image is clicked
- * for the color scheme page.
- * @param id The id of the image that was clicked
- */
-void FirstRunWizard::imageColorSchemeClick( QAbstractButton* btn )
-{
-    QAbstractButton* groupBtn = colorSchemeGroup->buttons().at( colorSchemeImages->id( btn ) );
-    assert( groupBtn );
-    groupBtn->setChecked( true );
-    updateColorLabel( groupBtn );
-}
-
-/**
- * Checks the correct button when the corresponding image is clicked
- * for the layouts page.
- * @param id The id of the image that was clicked
- */
-void FirstRunWizard::imageLayoutClick( QAbstractButton* btn )
-{
-    QAbstractButton* layoutBtn = ui.layoutGroup->buttons().at( layoutImages->id( btn ) );
-    assert( layoutBtn );
-    layoutBtn->setChecked( true );
-    updateLayoutLabel( layoutBtn );
-}
-
-/**
- * Defines the navigation of pages for the wizard
- * @return int - the page id to go to or -1 if we are done
- */
-int FirstRunWizard::nextId() const
-{
-    switch ( currentId() )
-    {
-        case WELCOME_PAGE:
-            if( ui.enableMl->isChecked() )
-                return FOLDER_PAGE;
-            else
-                return COLOR_SCHEME_PAGE;
-        case FOLDER_PAGE:
-            return COLOR_SCHEME_PAGE;
-        case COLOR_SCHEME_PAGE:
-            return LAYOUT_PAGE;
-        default:
-            return -1;
-    }
-}
-
-/**
- * Sets up the buttons and options for the color scheme page
- * Needs to be set up later or else the main interface hasn't been created yet
- * Color schemes are always in the order system/auto, day then night
- */
-void FirstRunWizard::initializePage( int id )
-{
-    if(id == COLOR_SCHEME_PAGE)
-    {
-        QVector<ColorSchemeModel::Item> schemes = p_intf->p_mi->getColorScheme()->getSchemes();
-        auto schemeButtons = colorSchemeGroup->buttons();
-        auto schemeImages = colorSchemeImages->buttons();
-
-        /* Number of buttons should be equal to the schemes we can choose from */
-        assert( schemes.size() == schemeButtons.size() );
-        assert( schemes.size() == schemeImages.size() );
-
-        for( int i = 0; i < schemes.size(); i++ )
-        {
-            colorSchemeGroup->setId( schemeButtons.at(i), schemes.at(i).scheme );
-            colorSchemeImages->setId( schemeImages.at(i), schemes.at(i).scheme );
-            schemeButtons.at(i)->setText( schemes.at(i).text );
-            if( !i ) updateColorLabel( schemeButtons.at(i) );
-        }
-    }
-    else if ( id == FOLDER_PAGE )
-        addDefaults();
-}
-
-/**
- * Processes the default options on rejection of the FirstRun Wizard.
- * The default options are:
- * - Yes to metadata
- * - System/Auto colour scheme
- * - Modern VLC layout
- */
 void FirstRunWizard::reject()
 {
-    assert(p_intf->p_mi);
-    /* Welcome Page settings  */
-    config_PutInt( "metadata-network-access", 1 );
+    finish( false );
+    QVLCDialog::reject();
+}
+
+void FirstRunWizard::finish( bool allowNetwork )
+{
+    config_PutInt( "metadata-network-access", allowNetwork );
     config_PutInt( "qt-privacy-ask", 0 );
 
-    /* Colour Page settings */
-    p_intf->p_mi->getColorScheme()->setCurrentIndex( 0 );
-
-    /* Layout Page settings */
-    config_PutInt( "qt-menubar", 0 );
-    config_PutInt( "qt-titlebar", 0 );
-    p_intf->p_mi->setPinVideoControls( 0 );
-
+    assert( p_intf->p_mi );
     if( p_intf->p_mi->getMediaLibrary() )
         p_intf->p_mi->getMediaLibrary()->reload();
 
-    config_SaveConfigFile( p_intf );
     p_intf->p_mi->reloadPrefs();
-    p_intf->p_mi->controlbarProfileModel()->save();
-
-    done( QDialog::Rejected );
+    config_SaveConfigFile( p_intf );
 }
 
-/**
- * Adds the default folders to the media library
- */
-void FirstRunWizard::addDefaults()
+void FirstRunWizard::addFolder()
 {
-    // Return if we already set the defaults or something is null
-    if( mlDefaults || !mlFoldersEditor || mlFoldersEditor->rowCount() )
+    const QUrl folder = QFileDialog::getExistingDirectoryUrl( this, qtr("Choose a folder to add to the Media Library"),
+                                                              QUrl::fromLocalFile( QDir::homePath() ) );
+
+    if( !folder.isEmpty() && !m_folders->contains( folder ) )
+        m_folders->add( folder );
+}
+
+/// the folders of the system, unless there are already some
+void FirstRunWizard::addDefaultFolders()
+{
+    if( m_folders->rowCount() || m_folders->isModified() )
         return;
 
-    for( auto&& target : { VLC_VIDEOS_DIR, VLC_MUSIC_DIR } )
+    for( const auto target : { VLC_VIDEOS_DIR, VLC_MUSIC_DIR } )
     {
-        auto folder = vlc::wrap_cptr( config_GetUserDir( target ) );
-        if( folder == nullptr )
+        const auto folder = vlc::wrap_cptr( config_GetUserDir( target ) );
+        if( !folder )
             continue;
-        auto folderMrl = vlc::wrap_cptr( vlc_path2uri( folder.get(), nullptr ) );
-        if ( !mlFoldersEditor->contains( QUrl( folderMrl.get() ) ) )
-            mlFoldersEditor->add( QUrl( folderMrl.get() ) );
+        const auto mrl = vlc::wrap_cptr( vlc_path2uri( folder.get(), nullptr ) );
+        if( mrl && !m_folders->contains( QUrl( mrl.get() ) ) )
+            m_folders->add( QUrl( mrl.get() ) );
     }
-
-    mlDefaults = true;
 }

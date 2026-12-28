@@ -35,10 +35,13 @@ T.AbstractButton {
 
     property bool paintOnly: false
 
+    // show the current time and the duration next to the title
+    property bool showTime: true
+
     Layout.minimumWidth: height
 
-    implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
-                            implicitContentWidth + leftPadding + rightPadding)
+    // takes the room left by the other controls, up to this width
+    implicitWidth: VLCStyle.dp(360, VLCStyle.scale)
     // implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
     //                          implicitContentHeight + topPadding + bottomPadding)
     implicitHeight: 0
@@ -56,7 +59,16 @@ T.AbstractButton {
 
     AccessibleCompat.id: "artworkInfoWidget"
 
-    padding: VLCStyle.focus_border
+    verticalPadding: 0
+    horizontalPadding: VLCStyle.margin_xsmall
+
+    T.ToolTip.visible: (root.hovered || root.visualFocus)
+    T.ToolTip.delay: VLCStyle.delayToolTipAppear
+    T.ToolTip.text: {
+        if (infoColumn.width >= infoColumn.implicitWidth)
+            return root.text
+        return [titleLabel.text, artistLabel.text].filter((text) => text.length > 0).join("\n")
+    }
 
     Accessible.onPressAction: root.clicked()
 
@@ -133,20 +145,25 @@ T.AbstractButton {
     }
 
     background: Widgets.AnimatedBackground {
+        radius: VLCStyle.button_radius
+
         enabled: root.Theme.initialized
         border.color: visualFocus ? root.Theme.visualFocus : Qt.alpha(root.Theme.visualFocus, 0.0)
     }
 
     contentItem: RowLayout {
-        spacing: VLCStyle.margin_xsmall
+        spacing: VLCStyle.margin_small
 
         property alias image: coverImage
 
-        Image {
+        Widgets.ImageExt {
             id: coverImage
 
-            Layout.fillHeight: true
-            Layout.preferredWidth: height
+            readonly property real eDPR: MainCtx.effectiveDevicePixelRatio(Window.window)
+
+            Layout.alignment: Qt.AlignVCenter
+            Layout.preferredWidth: Layout.preferredHeight
+            Layout.preferredHeight: Math.min(root.availableHeight, VLCStyle.dp(36, VLCStyle.scale))
 
             source: {
                 if (!paintOnly && Player.artwork && Player.artwork.toString())
@@ -155,47 +172,22 @@ T.AbstractButton {
                     return VLCStyle.noArtAlbumCover
             }
 
-            sourceSize.height: root.height * MainCtx.effectiveDevicePixelRatio(Window.window)
+            sourceSize: Qt.size(0, Layout.preferredHeight * eDPR)
 
-            fillMode: Image.PreserveAspectFit
+            radius: VLCStyle.trackListAlbumCover_radius
+
+            backgroundColor: root.Theme.bg.primary
+
+            fillMode: Image.PreserveAspectCrop
 
             asynchronous: true
 
             Accessible.role: Accessible.Graphic
             Accessible.name: qsTr("Cover")
 
-            T.ToolTip.visible: infoColumn.width < infoColumn.implicitWidth
-                             && (root.hovered || root.visualFocus)
-            T.ToolTip.delay: VLCStyle.delayToolTipAppear
-            T.ToolTip.text: qsTr("%1\n%2\n%3").arg(titleLabel.text)
-                                                .arg(artistLabel.text)
-                                                .arg(progressIndicator.text)
-
             onStatusChanged: {
                 if (source !== VLCStyle.noArtAlbumCover && status === Image.Error)
                     source = VLCStyle.noArtAlbumCover
-            }
-
-            Rectangle {
-                // NOTE: If the image is opaque and if there is depth buffer, this rectangle
-                //       is not going to be painted by the graphics backend. Though, it will
-                //       still have its own scene graph node, as well as QML item.
-                // TODO: Investigate if using `ImageExt` just for its built-in background
-                //       coloring is worth it.
-                anchors.centerIn: parent
-                anchors.alignWhenCentered: false
-                width: parent.paintedWidth
-                height: parent.paintedHeight
-                z: -1
-
-                color: root.Theme.bg.primary
-
-                visible: (coverImage.status === Image.Ready)
-            }
-
-            Widgets.DefaultShadow {
-                visible: (coverImage.status === Image.Ready)
-                z: -2
             }
         }
 
@@ -203,16 +195,15 @@ T.AbstractButton {
             id: infoColumn
 
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.alignment: Qt.AlignVCenter
             Layout.minimumWidth: 0.0
 
             spacing: 0
 
-            Widgets.MenuLabel {
+            Widgets.ListLabel {
                 id: titleLabel
 
                 Layout.fillWidth: true
-                Layout.fillHeight: true
 
                 visible: text.length > 0
 
@@ -231,51 +222,52 @@ T.AbstractButton {
                 id: artistLabel
 
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-
-                Binding on visible {
-                    delayed: true
-                    value: (infoColumn.height > infoColumn.implicitHeight) && (artistLabel.text.length > 0)
-                }
-
-                text: {
-                    if (paintOnly)
-                        qsTr("Artist")
-                    else
-                        Player.artist
-                }
-
-                color: root.Theme.fg.secondary
-            }
-
-            Widgets.MenuCaption {
-                id: progressIndicator
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
 
                 visible: text.length > 0
 
                 text: {
                     if (paintOnly)
-                        " -- / -- "
-                    else {
-                        const length = Player.length
-                        return Player.time.formatHMS(length.isSubSecond() ? VLCTick.SubSecondFormattedAsMS : 0) +
-                                " / " +
-                                length.formatHMS()
-                    }
+                        return qsTr("Artist")
+                    else
+                        return Player.artist
                 }
-                color: root.Theme.fg.secondary
 
-                // TODO: Do not use `Binding` when minimum Qt is 6.12:
-                Binding {
-                    target: progressIndicator
-                    property: "mutabilityGroup"
-                    when: progressIndicator.mutabilityGroup !== undefined
-                    value: (Player.playingState === Player.PLAYING_STATE_PLAYING) ? Item.ModerateMutabilityGroup
-                                                                                  : Item.StaticMutabilityGroup
-                }
+                color: root.Theme.fg.secondary
+            }
+        }
+
+        Widgets.MenuCaption {
+            id: progressIndicator
+
+            Layout.alignment: Qt.AlignVCenter
+
+            // the title is more important than the time when there is not enough room
+            visible: root.showTime && text.length > 0 && root.width > VLCStyle.dp(200, VLCStyle.scale)
+
+            text: {
+                if (paintOnly)
+                    return " -- / -- "
+
+                if (Player.isLive)
+                    return qsTr("Live")
+
+                const length = Player.length
+                return Player.time.formatHMS(length.isSubSecond() ? VLCTick.SubSecondFormattedAsMS : 0) +
+                        " / " +
+                        length.formatHMS()
+            }
+            color: root.Theme.fg.secondary
+
+            // digits don't move while the time changes
+            font.features: { "tnum": 1 }
+
+            // TODO: Do not use `Binding` when minimum Qt is 6.12:
+            Binding {
+                target: progressIndicator
+                property: "mutabilityGroup"
+                when: progressIndicator.mutabilityGroup !== undefined
+                value: (Player.playingState === Player.PLAYING_STATE_PLAYING) ? Item.ModerateMutabilityGroup
+                                                                              : Item.StaticMutabilityGroup
             }
         }
     }

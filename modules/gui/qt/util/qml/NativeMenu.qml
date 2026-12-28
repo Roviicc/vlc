@@ -38,6 +38,10 @@ QtObject {
         "visible" - (Boolean or function(dataList,options, indexes) -> Boolean) (optional) a boolean value or function which
                     controls whether the action is shown in the menu following 'popup' call
 
+        "icon" - (string) (optional) the icon of the action
+
+        "group" - (int) (optional) a separator is shown between two actions of different groups
+
        e.g see MLContextMenu.qml
     **/
 
@@ -83,6 +87,7 @@ QtObject {
         _dataList = data
 
         const textStrings = []
+        let previousGroup = undefined
         _effectiveActions = []
         for (let i in actions) {
             const action = actions[i]
@@ -91,7 +96,12 @@ QtObject {
                     || (typeof action.visible === "boolean" && action.visible)
                     || (typeof action.visible === "function" && action.visible(_dataList, _options, _indexes))) {
                 _effectiveActions.push(action)
-                textStrings.push(action.text)
+                textStrings.push({
+                    "text": action.text,
+                    "icon_svg": action.icon ?? "",
+                    "separator": previousGroup !== undefined && previousGroup !== action.group
+                })
+                previousGroup = action.group
             }
         }
 

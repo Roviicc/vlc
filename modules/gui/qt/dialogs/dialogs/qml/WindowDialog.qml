@@ -39,7 +39,7 @@ Window {
     height: VLCStyle.appHeight * 0.85
 
     Theme.palette: VLCStyle.palette
-    Theme.colorSet: Theme.Window
+    Theme.colorSet: Theme.View
 
     color: Theme.bg.primary
 
@@ -80,7 +80,8 @@ Window {
     ColumnLayout {
         id: layout
         anchors.fill: parent
-        anchors.margins: VLCStyle.margin_small
+        anchors.margins: VLCStyle.dp(24, VLCStyle.scale)
+        spacing: VLCStyle.dp(20, VLCStyle.scale)
 
         Loader {
             id: loader
@@ -95,7 +96,9 @@ Window {
             id: buttonBox
 
             padding: 0
-            spacing: VLCStyle.margin_small
+            spacing: VLCStyle.margin_xsmall
+            alignment: Qt.AlignRight
+            buttonLayout: DialogButtonBox.GnomeLayout
 
             Layout.fillWidth: true
             Layout.minimumHeight: VLCStyle.icon_normal
@@ -111,7 +114,9 @@ Window {
             onReset: root.reset()
 
             delegate: Widgets.ButtonExt {
-
+                // one main button
+                Theme.colorSet: (DialogButtonBox.buttonRole === DialogButtonBox.AcceptRole) ? Theme.ButtonAccent
+                                                                                            : Theme.ButtonStandard
             }
         }
     }

@@ -48,6 +48,9 @@ T.ItemDelegate {
     // if the item is selected
     property bool selected: false
 
+    // if the file was moved or deleted
+    property bool missing: false
+
     // Aliases
 
     property alias mediaCover: picture
@@ -68,8 +71,8 @@ T.ItemDelegate {
     property alias effectiveRadius: picture.effectiveRadius
     property alias pictureOverlay: picture.imageOverlay
 
-    property alias selectedShadow: selectedShadow
-    property alias unselectedShadow: unselectedShadow
+    // show the button of the context menu when the item is hovered
+    property bool showMenuButton: true
 
     property alias artworkTextureProvider: picture.textureProvider
 
@@ -96,7 +99,7 @@ T.ItemDelegate {
     Accessible.selected: root.selected
     Accessible.onPressAction: root.playClicked()
 
-    Keys.onMenuPressed: root.contextMenuButtonClicked(picture, root.mapToGlobal(0, root.height))
+    Keys.onMenuPressed: root.contextMenuButtonClicked(picture, root.mapToGlobal(VLCStyle.isRtl ? root.width : 0, root.height))
 
     Component.onCompleted: {
         // Qt Quick AbstractButton sets a cursor for itself, unset it so that if the view has
@@ -112,8 +115,7 @@ T.ItemDelegate {
             when: highlighted
 
             PropertyChanges {
-                selectedShadow.opacity: 1.0
-                unselectedShadow.opacity: 0
+                scrim.opacity: 1.0
                 picture.implicitPlayCoverShowPlay: true
             }
         }
@@ -133,8 +135,8 @@ T.ItemDelegate {
 
                 NumberAnimation {
                     properties: "opacity"
-                    duration: VLCStyle.duration_long
-                    easing.type: Easing.InSine
+                    duration: VLCStyle.duration_short
+                    easing.type: Easing.OutQuad
                 }
             }
         },
@@ -151,8 +153,8 @@ T.ItemDelegate {
 
                 NumberAnimation {
                     properties: "opacity"
-                    duration: VLCStyle.duration_long
-                    easing.type: Easing.OutSine
+                    duration: VLCStyle.duration_short
+                    easing.type: Easing.OutQuad
                 }
             }
         }
@@ -246,8 +248,10 @@ T.ItemDelegate {
         enabled: root.Theme.initialized
 
         //don't show the backgroud unless selected
-        color: root.selected ?  root.Theme.bg.highlight : root.Theme.bg.primary
+        color: root.selected ? root.Theme.bg.highlight : Qt.alpha(root.Theme.bg.highlight, 0.0)
         border.color: visualFocus ? root.Theme.visualFocus : Qt.alpha(root.Theme.visualFocus, 0.0)
+
+        radius: Math.min(root.pictureRadius + selectedBorderWidth, VLCStyle.panel_radius)
     }
 
     contentItem: ColumnLayout {
@@ -287,35 +291,78 @@ T.ItemDelegate {
                 }
              }
 
-            DefaultShadow {
-                id: unselectedShadow
+            Loader {
+                anchors.fill: parent
 
-                visible: opacity > 0
+                active: root.missing
+
+                sourceComponent: Widgets.MissingCover {
+                    radius: picture.radius
+                    iconSize: VLCStyle.icon_normal
+                }
             }
 
-            DoubleShadow {
-                id: selectedShadow
+            // only visible when the item is hovered or focused
+            Item {
+                id: scrim
+
+                anchors.fill: parent
+
+                // below the play button
+                z: 1
 
                 visible: opacity > 0
                 opacity: 0
 
-                primaryVerticalOffset: VLCStyle.dp(6, VLCStyle.scale)
-                primaryBlurRadius: VLCStyle.dp(18, VLCStyle.scale)
+                Rectangle {
+                    anchors.fill: parent
 
-                secondaryVerticalOffset: VLCStyle.dp(32, VLCStyle.scale)
-                secondaryBlurRadius: VLCStyle.dp(72, VLCStyle.scale)
+                    radius: picture.radius
 
-                z: -1
+                    color: Qt.rgba(0, 0, 0, 0.4)
+                }
+
+                Widgets.IconToolButton {
+                    id: menuButton
+
+                    // keep it inside of the round pictures
+                    readonly property real _margin: Math.max(VLCStyle.margin_xxsmall,
+                                                             Math.round(Math.min(picture.radius, picture.width / 2) * 0.3))
+
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: _margin
+
+                    width: VLCStyle.bannerButton_width
+                    height: VLCStyle.bannerButton_height
+
+                    visible: root.showMenuButton
+
+                    activeFocusOnTab: false
+                    focusPolicy: Qt.NoFocus
+
+                    text: VLCIcons.ellipsis
+                    description: qsTr("Menu")
+
+                    color: "white"
+                    backgroundColor: hovered ? Qt.rgba(1, 1, 1, 0.2) : "transparent"
+
+                    onClicked: {
+                        // the menu is about this item
+                        if (!root.selected)
+                            root.itemClicked(Qt.NoModifier, true)
+                        root.contextMenuButtonClicked(picture, menuButton.mapToGlobal(VLCStyle.isRtl ? menuButton.width : 0, menuButton.height))
+                    }
+                }
             }
         }
 
-        Widgets.TextAutoScroller {
+        Widgets.ElidedText {
             id: titleTextRect
 
             label: titleLabel
-            forceScroll: root.visualFocus
+            showFullText: root.visualFocus
             visible: root.title !== ""
-            clip: scrolling
 
             Layout.preferredWidth: Math.min(titleLabel.implicitWidth, root.width)
             Layout.preferredHeight: titleLabel.height

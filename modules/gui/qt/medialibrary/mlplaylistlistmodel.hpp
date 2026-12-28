@@ -20,6 +20,8 @@
 #define MLPLAYLISTLISTMODEL_HPP
 
 // MediaLibrary includes
+#include <functional>
+
 #include "mlbasemodel.hpp"
 #include <QQmlEngine>
 
@@ -78,6 +80,9 @@ public: // Interface
 
     Q_INVOKABLE bool deletePlaylists(const QVariantList & ids);
 
+    // asks for a name and creates an empty playlist
+    Q_INVOKABLE bool showDialogCreate();
+
     Q_INVOKABLE bool showDialogRename(const QModelIndex & index);
 
     Q_INVOKABLE MLItemId getItemId(int index) const;
@@ -96,7 +101,11 @@ protected: // MLBaseModel implementation
 
     std::unique_ptr<MLListCacheLoader> createMLLoader() const override;
 
-private: // Functions
+private:
+    /// tells if a playlist has this name already, except the current one
+    std::function<bool(const QString &)> nameCheck(const QString & current = {});
+
+// Functions
     QString getCover(const MLPlaylist* playlist) const;
 
     void endTransaction();

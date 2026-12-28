@@ -57,7 +57,6 @@ libqt_plugin_la_CPPFLAGS = $(AM_CPPFLAGS) $(CPPFLAGS_qt) \
 	-I$(srcdir) -I$(builddir) \
 	-I$(builddir)/dialogs/extended \
 	-I$(builddir)/dialogs/fingerprint \
-	-I$(builddir)/dialogs/firstrun \
 	-I$(builddir)/dialogs/help \
 	-I$(builddir)/dialogs/messages \
 	-I$(builddir)/dialogs/open \
@@ -149,9 +148,12 @@ libqt_plugin_la_SOURCES = \
 	dialogs/preferences/preferences.hpp \
 	dialogs/preferences/preferences_widgets.cpp \
 	dialogs/preferences/preferences_widgets.hpp \
+	dialogs/preferences/settings_widgets.cpp \
+	dialogs/preferences/settings_widgets.hpp \
 	dialogs/preferences/simple_preferences.cpp \
 	dialogs/preferences/simple_preferences.hpp \
 	dialogs/sout/convert.cpp dialogs/sout/convert.hpp \
+	dialogs/sout/convert_progress.cpp dialogs/sout/convert_progress.hpp \
 	dialogs/sout/profile_selector.cpp \
 	dialogs/sout/profile_selector.hpp \
 	dialogs/sout/profiles.hpp \
@@ -281,6 +283,9 @@ libqt_plugin_la_SOURCES = \
 	style/qtthemeprovider.hpp \
 	style/colorcontext.cpp \
 	style/colorcontext.hpp \
+	style/designtokens.hpp \
+	style/nativestyle.cpp \
+	style/nativestyle.hpp \
 	style/systempalette.cpp \
 	style/systempalette.hpp \
 	style/vlcicons.cpp 	style/vlcicons.hpp \
@@ -311,6 +316,7 @@ libqt_plugin_la_SOURCES = \
 	util/workerthreadset.hpp util/workerthreadset.cpp \
 	util/base_model.hpp util/base_model_p.hpp util/base_model.cpp \
 	util/color_scheme_model.cpp util/color_scheme_model.hpp \
+	util/toaster.cpp util/toaster.hpp \
 	util/ui_notifier.cpp util/ui_notifier.hpp \
 	util/color_svg_image_provider.cpp util/color_svg_image_provider.hpp \
 	util/vlcaccess_image_provider.cpp util/vlcaccess_image_provider.hpp \
@@ -443,8 +449,10 @@ nodist_libqt_plugin_la_SOURCES = \
 	dialogs/preferences/expert_view.moc.cpp \
 	dialogs/preferences/preferences.moc.cpp \
 	dialogs/preferences/preferences_widgets.moc.cpp \
+	dialogs/preferences/settings_widgets.moc.cpp \
 	dialogs/preferences/simple_preferences.moc.cpp \
 	dialogs/sout/convert.moc.cpp \
+	dialogs/sout/convert_progress.moc.cpp \
 	dialogs/sout/profile_selector.moc.cpp \
 	dialogs/sout/sout.moc.cpp \
 	dialogs/sout/sout_widgets.moc.cpp \
@@ -496,6 +504,7 @@ nodist_libqt_plugin_la_SOURCES = \
 	network/networkmediamodel.moc.cpp \
 	network/standardpathmodel.moc.cpp \
 	style/colorcontext.moc.cpp \
+	style/nativestyle.moc.cpp \
 	style/systempalette.moc.cpp \
 	style/vlcicons.moc.cpp \
 	player/delay_estimator.moc.cpp \
@@ -513,6 +522,7 @@ nodist_libqt_plugin_la_SOURCES = \
 	util/workerthreadset.moc.cpp \
 	util/base_model.moc.cpp \
 	util/color_scheme_model.moc.cpp \
+	util/toaster.moc.cpp \
 	util/ui_notifier.moc.cpp \
 	util/color_svg_image_provider.moc.cpp \
 	util/vlcaccess_image_provider.moc.cpp \
@@ -562,7 +572,6 @@ nodist_libqt_plugin_la_SOURCES += \
 	dialogs/extended/ui_equalizer.h \
 	dialogs/extended/ui_video_effects.h \
 	dialogs/fingerprint/ui_fingerprintdialog.h \
-	dialogs/firstrun/ui_firstrunwizard.h \
 	dialogs/help/ui_about.h \
 	dialogs/help/ui_update.h \
 	dialogs/messages/ui_messages_panel.h \
@@ -579,7 +588,6 @@ nodist_libqt_plugin_la_SOURCES += \
 	dialogs/preferences/ui_sprefs_subtitles.h \
 	dialogs/preferences/ui_sprefs_video.h \
 	dialogs/sout/ui_profiles.h \
-	dialogs/sout/ui_sout.h \
 	dialogs/vlm/ui_vlm.h
 
 
@@ -774,7 +782,6 @@ libqt_plugin_la_UI = \
 	dialogs/extended/equalizer.ui \
 	dialogs/extended/video_effects.ui \
 	dialogs/fingerprint/fingerprintdialog.ui \
-	dialogs/firstrun/firstrunwizard.ui \
 	dialogs/help/about.ui \
 	dialogs/help/update.ui \
 	dialogs/messages/messages_panel.ui \
@@ -791,7 +798,6 @@ libqt_plugin_la_UI = \
 	dialogs/preferences/sprefs_subtitles.ui \
 	dialogs/preferences/sprefs_video.ui \
 	dialogs/sout/profiles.ui \
-	dialogs/sout/sout.ui \
 	dialogs/vlm/vlm.ui
 EXTRA_DIST += $(libqt_plugin_la_UI)
 
@@ -807,6 +813,12 @@ ui_%.h: %.ui
 
 libqt_plugin_la_RES = \
 	pixmaps/VLCIcons.ttf \
+	fonts/Inter-Regular.otf \
+	fonts/Inter-Medium.otf \
+	fonts/Inter-SemiBold.otf \
+	fonts/Inter-Bold.otf \
+	fonts/OFL.txt \
+	fonts/README.md \
 	pixmaps/addons/addon_default.svg \
 	pixmaps/addons/addon_broken.svg \
 	pixmaps/addons/addon_blue.svg \
@@ -816,136 +828,200 @@ libqt_plugin_la_RES = \
 	pixmaps/addons/addon_red.svg \
 	pixmaps/addons/addon_yellow.svg \
 	pixmaps/addons/addon_score.svg \
-	pixmaps/icons/active_indicator.svg \
 	pixmaps/icons/add.svg \
-	pixmaps/icons/ic_album_cover.svg \
-	pixmaps/icons/ic_aspect_ratio.svg \
+	pixmaps/icons/album.svg \
+	pixmaps/icons/album_filled.svg \
+	pixmaps/icons/artist.svg \
+	pixmaps/icons/artist_filled.svg \
+	pixmaps/icons/aspect_ratio.svg \
 	pixmaps/icons/atob.svg \
-	pixmaps/icons/ic_audiosub.svg \
+	pixmaps/icons/audiosub.svg \
 	pixmaps/icons/back.svg \
-	pixmaps/icons/ic_fluent_bookmark.svg \
-	pixmaps/icons/breadcrumb_prev.svg \
-	pixmaps/icons/breadcrumb_sep.svg \
+	pixmaps/icons/bookmark.svg \
 	pixmaps/icons/check.svg \
+	pixmaps/icons/chevron_left.svg \
+	pixmaps/icons/chevron_right.svg \
+	pixmaps/icons/circle.svg \
 	pixmaps/icons/clear.svg \
 	pixmaps/icons/close.svg \
-	pixmaps/icons/ic_fluent_full_screen_minimize.svg \
+	pixmaps/icons/copy.svg \
+	pixmaps/icons/defullscreen.svg \
 	pixmaps/icons/del.svg \
+	pixmaps/icons/disconnected.svg \
 	pixmaps/icons/download.svg \
-	pixmaps/icons/dropzone.svg \
 	pixmaps/icons/dvd_menu.svg \
 	pixmaps/icons/dvd_next.svg \
 	pixmaps/icons/dvd_prev.svg \
-	pixmaps/icons/ic_fluent_arrow_eject.svg \
+	pixmaps/icons/effect_filter.svg \
+	pixmaps/icons/eject.svg \
 	pixmaps/icons/ellipsis.svg \
-	pixmaps/icons/ic_playlist_add.svg \
-	pixmaps/icons/expand_inverted.svg \
+	pixmaps/icons/enqueue.svg \
+	pixmaps/icons/error.svg \
 	pixmaps/icons/expand.svg \
-	pixmaps/icons/ic_fluent_options.svg \
-	pixmaps/icons/ic_fluent_fast_forward.svg \
-	pixmaps/icons/ic_fluent_next_frame.svg \
-	pixmaps/icons/ic_fluent_previous_frame.svg \
-	pixmaps/icons/ic_fluent_full_screen_maximize.svg \
-	pixmaps/icons/ic_fluent_grid.svg \
-	pixmaps/icons/history.svg \
-	pixmaps/icons/ic_fluent_home.svg \
-	pixmaps/icons/ic_fluent_info.svg \
-	pixmaps/icons/ic_fluent_apps_list.svg \
-	pixmaps/icons/ic_fluent_more_vertical.svg \
+	pixmaps/icons/expand_inverted.svg \
+	pixmaps/icons/faster.svg \
+	pixmaps/icons/filter.svg \
+	pixmaps/icons/folder.svg \
+	pixmaps/icons/folder_filled.svg \
+	pixmaps/icons/folder_open.svg \
+	pixmaps/icons/fullscreen.svg \
+	pixmaps/icons/genre.svg \
+	pixmaps/icons/genre_filled.svg \
+	pixmaps/icons/grid.svg \
+	pixmaps/icons/heart.svg \
+	pixmaps/icons/heart_filled.svg \
+	pixmaps/icons/home.svg \
+	pixmaps/icons/home_filled.svg \
+	pixmaps/icons/hourglass.svg \
+	pixmaps/icons/info.svg \
+	pixmaps/icons/link.svg \
+	pixmaps/icons/link_filled.svg \
+	pixmaps/icons/list.svg \
+	pixmaps/icons/lock.svg \
+	pixmaps/icons/lyrics.svg \
+	pixmaps/icons/match_case.svg \
+	pixmaps/icons/medialibrary_add.svg \
+	pixmaps/icons/medialibrary_remove.svg \
+	pixmaps/icons/more.svg \
+	pixmaps/icons/move.svg \
 	pixmaps/icons/multiselect.svg \
-	pixmaps/icons/ok.svg \
-	pixmaps/icons/ic_fluent_next.svg \
-	pixmaps/icons/ic_pause_filled.svg \
-	pixmaps/icons/pip.svg \
-	pixmaps/icons/ic_playlist_clear.svg \
-	pixmaps/icons/ic_playlist.svg \
-	pixmaps/icons/ic_fluent_play.svg \
-	pixmaps/icons/ic_fluent_play_reverse_filled.svg \
-	pixmaps/icons/ic_fluent_arrow_move.svg \
-	pixmaps/icons/ic_fluent_chevron_down_24.svg \
-	pixmaps/icons/ic_fluent_chevron_left_24.svg \
-	pixmaps/icons/ic_fluent_chevron_right_24.svg \
-	pixmaps/icons/ic_fluent_chevron_up_24.svg \
-	pixmaps/icons/ic_fluent_play_filled.svg \
-	pixmaps/icons/podcast.svg \
-	pixmaps/icons/ic_fluent_previous.svg \
-	pixmaps/icons/profile_new.svg \
-	pixmaps/icons/ic_fluent_record.svg \
-	pixmaps/icons/remove.svg \
-	pixmaps/icons/ic_fluent_cast.svg \
-	pixmaps/icons/ic_fluent_arrow_repeat_all.svg \
-	pixmaps/icons/ic_fluent_arrow_repeat_1.svg \
-	pixmaps/icons/ic_fluent_rewind.svg \
-	pixmaps/icons/ic_fluent_search.svg \
-	pixmaps/icons/ic_fluent_arrow_shuffle.svg \
-	pixmaps/icons/ic_fluent_skip_back_10.svg \
-	pixmaps/icons/ic_fluent_skip_forward_10.svg \
-	pixmaps/icons/ic_fluent_camera.svg \
-	pixmaps/icons/ic_fluent_spacebar.svg \
-	pixmaps/icons/ic_fluent_stop.svg \
-	pixmaps/icons/stream.svg \
+	pixmaps/icons/music.svg \
+	pixmaps/icons/music_filled.svg \
+	pixmaps/icons/next.svg \
+	pixmaps/icons/next_frame.svg \
+	pixmaps/icons/pause_filled.svg \
+	pixmaps/icons/play_filled.svg \
+	pixmaps/icons/play_reverse.svg \
+	pixmaps/icons/playlist.svg \
+	pixmaps/icons/playlist_filled.svg \
+	pixmaps/icons/preferences.svg \
+	pixmaps/icons/previous.svg \
+	pixmaps/icons/previous_frame.svg \
+	pixmaps/icons/record.svg \
+	pixmaps/icons/regex.svg \
+	pixmaps/icons/renderer.svg \
+	pixmaps/icons/repeat_all.svg \
+	pixmaps/icons/repeat_one.svg \
+	pixmaps/icons/search.svg \
+	pixmaps/icons/service.svg \
+	pixmaps/icons/service_filled.svg \
+	pixmaps/icons/shuffle.svg \
+	pixmaps/icons/sidebar.svg \
+	pixmaps/icons/skip_back.svg \
+	pixmaps/icons/skip_for.svg \
+	pixmaps/icons/slower.svg \
+	pixmaps/icons/snapshot.svg \
+	pixmaps/icons/space.svg \
+	pixmaps/icons/speed.svg \
+	pixmaps/icons/spinner.svg \
+	pixmaps/icons/stop.svg \
+	pixmaps/icons/success.svg \
 	pixmaps/icons/sync.svg \
-	pixmaps/icons/ic_fluent_clock.svg \
-	pixmaps/icons/ic_fluent_globe.svg \
-	pixmaps/icons/topbar_filter.svg \
-	pixmaps/icons/ic_fluent_music_note_2.svg \
-	pixmaps/icons/ic_fluent_wifi_1.svg \
-	pixmaps/icons/ic_fluent_arrow_sort.svg \
-	pixmaps/icons/ic_fluent_filmstrip.svg \
-	pixmaps/icons/ic_fluent_chevron_up.svg \
-	pixmaps/icons/ic_fluent_chevron_down.svg \
-	pixmaps/icons/ic_fluent_tv.svg \
-	pixmaps/icons/ic_tvtelx.svg \
+	pixmaps/icons/time.svg \
+	pixmaps/icons/timer.svg \
+	pixmaps/icons/topbar_sort.svg \
+	pixmaps/icons/transparency.svg \
+	pixmaps/icons/tv.svg \
+	pixmaps/icons/tvtelx.svg \
+	pixmaps/icons/video.svg \
+	pixmaps/icons/video_filled.svg \
 	pixmaps/icons/visualization.svg \
 	pixmaps/icons/volume_high.svg \
 	pixmaps/icons/volume_low.svg \
 	pixmaps/icons/volume_medium.svg \
 	pixmaps/icons/volume_muted.svg \
-	pixmaps/icons/volume_zero.svg \
+	pixmaps/icons/warning.svg \
 	pixmaps/icons/window_close.svg \
 	pixmaps/icons/window_maximize.svg \
 	pixmaps/icons/window_minimize.svg \
 	pixmaps/icons/window_restore.svg \
-	pixmaps/icons/ic_fluent_arrow_download_24_regular.svg \
-	pixmaps/icons/ic_fluent_arrow_sync_24_regular.svg \
-	pixmaps/icons/regex.svg \
-	pixmaps/icons/ic_fluent_text_change_case_24_regular.svg \
+	pixmaps/style/check_black.svg \
+	pixmaps/style/check_dark.svg \
+	pixmaps/style/check_light.svg \
+	pixmaps/style/check_white.svg \
+	pixmaps/style/chevron_down_dark.svg \
+	pixmaps/style/chevron_down_disabled.svg \
+	pixmaps/style/chevron_down_light.svg \
+	pixmaps/style/chevron_left_dark.svg \
+	pixmaps/style/chevron_left_disabled.svg \
+	pixmaps/style/chevron_left_light.svg \
+	pixmaps/style/chevron_right_dark.svg \
+	pixmaps/style/chevron_right_disabled.svg \
+	pixmaps/style/chevron_right_light.svg \
+	pixmaps/style/chevron_up_dark.svg \
+	pixmaps/style/chevron_up_disabled.svg \
+	pixmaps/style/chevron_up_light.svg \
+	pixmaps/style/dot_black.svg \
+	pixmaps/style/dot_white.svg \
 	pixmaps/menu/add.svg \
+	pixmaps/menu/arrow_left.svg \
+	pixmaps/menu/arrow_right.svg \
+	pixmaps/menu/atob.svg \
 	pixmaps/menu/capture-card.svg \
+	pixmaps/menu/chevron_left.svg \
+	pixmaps/menu/chevron_right.svg \
 	pixmaps/menu/clear.svg \
+	pixmaps/menu/clock.svg \
+	pixmaps/menu/closed_caption.svg \
+	pixmaps/menu/convert.svg \
 	pixmaps/menu/disc.svg \
 	pixmaps/menu/download.svg \
-	pixmaps/menu/ic_fluent_arrow_eject.svg \
+	pixmaps/menu/edit.svg \
+	pixmaps/menu/eject.svg \
 	pixmaps/menu/exit.svg \
-	pixmaps/menu/ic_fluent_fast_forward.svg \
+	pixmaps/menu/eye.svg \
+	pixmaps/menu/eye_off.svg \
+	pixmaps/menu/fast_forward.svg \
 	pixmaps/menu/file.svg \
 	pixmaps/menu/folder.svg \
+	pixmaps/menu/folder_add.svg \
+	pixmaps/menu/headphones.svg \
+	pixmaps/menu/heart.svg \
+	pixmaps/menu/heart_off.svg \
 	pixmaps/menu/help.svg \
+	pixmaps/menu/history.svg \
 	pixmaps/menu/info.svg \
+	pixmaps/menu/error.svg \
+	pixmaps/menu/warning.svg \
+	pixmaps/menu/link.svg \
 	pixmaps/menu/media_library.svg \
 	pixmaps/menu/messages.svg \
 	pixmaps/menu/movie.svg \
 	pixmaps/menu/music.svg \
 	pixmaps/menu/network.svg \
-	pixmaps/menu/ic_playlist.svg \
-	pixmaps/menu/ic_fluent_next.svg \
-	pixmaps/menu/ic_pause_filled.svg \
-	pixmaps/menu/ic_fluent_play_filled.svg \
+	pixmaps/menu/next.svg \
+	pixmaps/menu/next_frame.svg \
+	pixmaps/menu/options.svg \
+	pixmaps/menu/pause_filled.svg \
+	pixmaps/menu/play.svg \
+	pixmaps/menu/play_filled.svg \
+	pixmaps/menu/playlist.svg \
+	pixmaps/menu/playlist_add.svg \
+	pixmaps/menu/pref_audio.svg \
+	pixmaps/menu/pref_hotkeys.svg \
+	pixmaps/menu/pref_input.svg \
+	pixmaps/menu/pref_interface.svg \
+	pixmaps/menu/pref_subtitles.svg \
+	pixmaps/menu/pref_video.svg \
 	pixmaps/menu/preferences.svg \
-	pixmaps/menu/ic_fluent_previous.svg \
+	pixmaps/menu/previous.svg \
+	pixmaps/menu/previous_frame.svg \
 	pixmaps/menu/profile_new.svg \
-	pixmaps/menu/ic_fluent_record.svg \
+	pixmaps/menu/record.svg \
 	pixmaps/menu/remove.svg \
-	pixmaps/menu/ic_fluent_arrow_repeat_all.svg \
+	pixmaps/menu/repeat_all.svg \
 	pixmaps/menu/repeat_off.svg \
-	pixmaps/menu/ic_fluent_arrow_repeat_1.svg \
-	pixmaps/menu/ic_fluent_rewind.svg \
+	pixmaps/menu/repeat_one.svg \
+	pixmaps/menu/reset.svg \
+	pixmaps/menu/rewind.svg \
+	pixmaps/menu/save.svg \
+	pixmaps/menu/search.svg \
 	pixmaps/menu/search_clear.svg \
-	pixmaps/menu/ic_fluent_options.svg \
-	pixmaps/menu/ic_fluent_skip_back_10.svg \
-	pixmaps/menu/ic_fluent_skip_forward_10.svg \
-	pixmaps/menu/ic_fluent_arrow_shuffle.svg \
-	pixmaps/menu/ic_fluent_stop.svg \
+	pixmaps/menu/shuffle.svg \
+	pixmaps/menu/skip_back_10.svg \
+	pixmaps/menu/skip_forward_10.svg \
+	pixmaps/menu/snapshot.svg \
+	pixmaps/menu/stop.svg \
 	pixmaps/menu/stream.svg \
 	pixmaps/menu/sync.svg \
 	pixmaps/menu/update.svg \
@@ -963,31 +1039,16 @@ libqt_plugin_la_RES = \
 	pixmaps/misc/wait4.svg \
 	pixmaps/misc/volume-slider-inside.svg \
 	pixmaps/misc/volume-slider-outside.svg \
-	pixmaps/placeholder/add_service.svg \
 	pixmaps/placeholder/noart.png \
 	pixmaps/placeholder/noart_album.svg \
 	pixmaps/placeholder/noart_albumCover.svg \
+	pixmaps/placeholder/noart_albumCover_dark.svg \
 	pixmaps/placeholder/noart_artist.svg \
 	pixmaps/placeholder/noart_artistCover.svg \
+	pixmaps/placeholder/noart_artistCover_dark.svg \
 	pixmaps/placeholder/noart_artist_small.svg \
 	pixmaps/placeholder/noart_videoCover.svg \
-	pixmaps/prefs/advprefs_audio.svg \
-	pixmaps/prefs/advprefs_codec.svg \
-	pixmaps/prefs/advprefs_extended.svg \
-	pixmaps/prefs/advprefs_intf.svg \
-	pixmaps/prefs/advprefs_playlist.svg \
-	pixmaps/prefs/advprefs_sout.svg \
-	pixmaps/prefs/advprefs_video.svg \
-	pixmaps/prefs/sample_complete.png \
-	pixmaps/prefs/sample_minimal.png \
-	pixmaps/prefs/sample_skins.png \
-	pixmaps/prefs/spref_audio.png \
-	pixmaps/prefs/spref_hotkeys.png \
-	pixmaps/prefs/spref_input.png \
-	pixmaps/prefs/spref_interface.png \
-	pixmaps/prefs/spref_medialibrary.png \
-	pixmaps/prefs/spref_subtitles.png \
-	pixmaps/prefs/spref_video.png \
+	pixmaps/placeholder/noart_videoCover_dark.svg \
 	pixmaps/sd/assembleenationale.svg \
 	pixmaps/sd/capture-card.svg \
 	pixmaps/sd/directory.svg \
@@ -1058,7 +1119,9 @@ libqml_module_dialogs_a_CPPFLAGS = $(libqt_plugin_la_CPPFLAGS)
 libqml_module_dialogs_a_QML = \
 	dialogs/dialogs/qml/CustomDialog.qml \
 	dialogs/dialogs/qml/Dialogs.qml \
+	dialogs/dialogs/qml/DialogButtons.qml \
 	dialogs/dialogs/qml/ModalDialog.qml \
+	dialogs/dialogs/qml/Toast.qml \
 	dialogs/dialogs/qml/WindowDialog.qml \
 	dialogs/toolbar/qml/EditorDNDDelegate.qml \
 	dialogs/toolbar/qml/EditorDNDView.qml\
@@ -1077,13 +1140,13 @@ libqml_module_maininterface_a_ModulePath = VLC/MainInterface
 libqml_module_maininterface_a_CXXFLAGS = $(libqt_plugin_la_CXXFLAGS)
 libqml_module_maininterface_a_CPPFLAGS = $(libqt_plugin_la_CPPFLAGS)
 libqml_module_maininterface_a_QML = \
-	maininterface/qml/MenuTopbar.qml \
 	maininterface/qml/LocalTopbar.qml \
 	maininterface/qml/MainInterface.qml \
 	maininterface/qml/MainViewLoader.qml \
 	maininterface/qml/MainDisplay.qml \
 	maininterface/qml/SideNavigationPane.qml \
 	maininterface/qml/SideNavigationDelegate.qml \
+	maininterface/qml/SideSearchField.qml \
 	maininterface/qml/NoMedialibHome.qml \
 	maininterface/qml/OpenFileSplitButton.qml
 
@@ -1107,9 +1170,9 @@ libqml_module_medialibrary_a_QML = \
 	medialibrary/qml/HomePage.qml \
 	medialibrary/qml/MediaView.qml \
 	medialibrary/qml/VideoGroupDisplay.qml \
+	medialibrary/qml/MusicAlbumPage.qml \
 	medialibrary/qml/MusicAlbums.qml \
 	medialibrary/qml/MusicAlbumsDisplay.qml \
-	medialibrary/qml/MusicAlbumsGridExpandDelegate.qml \
 	medialibrary/qml/MusicArtist.qml \
 	medialibrary/qml/MusicArtistDelegate.qml \
 	medialibrary/qml/MusicArtistsAlbums.qml \
@@ -1118,7 +1181,6 @@ libqml_module_medialibrary_a_QML = \
 	medialibrary/qml/MusicDisplay.qml \
 	medialibrary/qml/MusicGenres.qml \
 	medialibrary/qml/MusicGenresDisplay.qml \
-	medialibrary/qml/MusicPlaylistsDisplay.qml \
 	medialibrary/qml/MusicTrackListDisplay.qml \
 	medialibrary/qml/MusicTracksDisplay.qml \
 	medialibrary/qml/UrlListDisplay.qml \
@@ -1129,7 +1191,9 @@ libqml_module_medialibrary_a_QML = \
 	medialibrary/qml/PlaylistMediaList.qml \
 	medialibrary/qml/PlaylistMedia.qml \
 	medialibrary/qml/PlaylistMediaDisplay.qml \
-	medialibrary/qml/VideoPlaylistsDisplay.qml \
+	medialibrary/qml/PlaylistsDisplay.qml \
+	medialibrary/qml/SearchDisplay.qml \
+	medialibrary/qml/SearchPage.qml \
 	medialibrary/qml/VideoGridItem.qml \
 	medialibrary/qml/VideoInfoExpandPanel.qml \
 	medialibrary/qml/VideoListDisplay.qml \
@@ -1164,15 +1228,12 @@ libqml_module_network_a_ModulePath = VLC/Network
 libqml_module_network_a_CXXFLAGS = $(libqt_plugin_la_CXXFLAGS)
 libqml_module_network_a_CPPFLAGS = $(libqt_plugin_la_CPPFLAGS)
 libqml_module_network_a_QML = \
-	network/qml/AddressbarButton.qml \
 	network/qml/BrowseDeviceView.qml \
 	network/qml/BrowseDisplay.qml \
 	network/qml/BrowseHomeDisplay.qml \
 	network/qml/BrowseTreeDisplay.qml \
-	network/qml/BrowseTreeHeader.qml \
 	network/qml/DiscoverDisplay.qml \
 	network/qml/DiscoverUrlDisplay.qml \
-	network/qml/NetworkAddressbar.qml \
 	network/qml/NetworkGridItem.qml \
 	network/qml/NetworkThumbnailItem.qml \
 	network/qml/ServicesHomeDisplay.qml \
@@ -1198,13 +1259,15 @@ libqml_module_player_a_QML = \
 	player/qml/PlayerPlaylistVisibilityFSM.qml \
 	player/qml/PlayerToolbarVisibilityFSM.qml \
 	player/qml/MinimalView.qml \
+	player/qml/BufferingIndicator.qml \
+	player/qml/DropChoice.qml \
+	player/qml/RecordingIndicator.qml \
 	player/qml/ResumeDialog.qml \
 	player/qml/SliderBar.qml \
 	player/qml/TopBar.qml \
 	player/qml/TracksMenu.qml \
 	player/qml/TracksPage.qml \
 	player/qml/TracksPageAudio.qml \
-	player/qml/TracksPageSpeed.qml \
 	player/qml/TracksPageSubtitle.qml \
 	player/qml/TracksListPage.qml \
 	player/qml/ControlLayout.qml \
@@ -1329,11 +1392,13 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/ActionButtonPrimary.qml \
 	widgets/qml/BannerTabButton.qml \
 	widgets/qml/BannerCone.qml \
+	widgets/qml/Breadcrumb.qml \
 	widgets/qml/BusyIndicatorExt.qml \
 	widgets/qml/CaptionLabel.qml \
 	widgets/qml/CheckButton.qml \
 	widgets/qml/CheckedDelegate.qml \
 	widgets/qml/ComboBoxExt.qml \
+	widgets/qml/CoverOverlay.qml \
 	widgets/qml/AcrylicBackground.qml \
 	widgets/qml/FloatingNotification.qml \
 	widgets/qml/AnimatedBackground.qml \
@@ -1348,10 +1413,12 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/DrawerExt.qml \
 	widgets/qml/ExpandGridView.qml \
 	widgets/qml/ExpandGridItemView.qml \
-	widgets/qml/EmptyLabel.qml \
-	widgets/qml/EmptyLabelButton.qml \
-	widgets/qml/EmptyLabelHint.qml \
+	widgets/qml/EmptyPage.qml \
+	widgets/qml/EmptyState.qml \
+	widgets/qml/LoadingShapes.qml \
+	widgets/qml/MissingCover.qml \
 	widgets/qml/GridItem.qml \
+	widgets/qml/GridListSwitch.qml \
 	widgets/qml/GridSortFilterControls.qml \
 	widgets/qml/HorizontalResizeHandle.qml \
 	widgets/qml/IconLabel.qml \
@@ -1364,6 +1431,8 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/TableViewDelegateExt.qml \
 	widgets/qml/TableRowDelegate.qml \
 	widgets/qml/TableHeaderDelegate.qml \
+	widgets/qml/PopupCard.qml \
+	widgets/qml/TableHeaderLabel.qml \
 	widgets/qml/DefaultShadow.qml \
 	widgets/qml/ListLabel.qml \
 	widgets/qml/MediaCover.qml \
@@ -1375,7 +1444,7 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/PlayCover.qml \
 	widgets/qml/RoundButtonExt.qml \
 	widgets/qml/ScaledImage.qml \
-	widgets/qml/TextAutoScroller.qml \
+	widgets/qml/ElidedText.qml \
 	widgets/qml/SearchBox.qml \
 	widgets/qml/SliderExt.qml \
 	widgets/qml/SortControl.qml \

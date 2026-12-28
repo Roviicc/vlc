@@ -69,6 +69,7 @@ layout(std140, binding = 0) uniform buf {
     float softEdgeMin;
     float softEdgeMax;
 #endif
+    float batchKey; // not used here, see `ImageExt`
 };
 
 layout(binding = 1) uniform sampler2D source;

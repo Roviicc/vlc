@@ -43,11 +43,14 @@ Row {
             id: label
 
             padding: VLCStyle.margin_xxxsmall
+            leftPadding: VLCStyle.margin_xxsmall
+            rightPadding: VLCStyle.margin_xxsmall
 
             visible: index < root.labels.length
             text: index >= root.labels.length ? "" :  root.labels[index]
 
-            font.pixelSize: VLCStyle.fontSize_normal
+            font.pixelSize: VLCStyle.fontSize_small
+            font.weight: Font.DemiBold
 
             horizontalAlignment: Text.AlignRight
 
@@ -56,8 +59,7 @@ Row {
             background: Rectangle {
                 anchors.fill: label
                 color: root.Theme.bg.primary
-                opacity: 0.5
-                radius: VLCStyle.dp(3, VLCStyle.scale)
+                radius: VLCStyle.dp(4, VLCStyle.scale)
             }
 
             Accessible.ignored: true

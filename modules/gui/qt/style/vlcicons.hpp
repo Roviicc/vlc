@@ -14,22 +14,27 @@ class VLCIcons : public QObject {
     QML_SINGLETON
 
     Q_PROPERTY(QString fontFamily MEMBER fontFamily CONSTANT FINAL)
-    Q_PROPERTY(QChar active_indicator MEMBER active_indicator CONSTANT FINAL)
     Q_PROPERTY(QChar add MEMBER add CONSTANT FINAL)
-    Q_PROPERTY(QChar album_cover MEMBER album_cover CONSTANT FINAL)
+    Q_PROPERTY(QChar album MEMBER album CONSTANT FINAL)
+    Q_PROPERTY(QChar album_filled MEMBER album_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar artist MEMBER artist CONSTANT FINAL)
+    Q_PROPERTY(QChar artist_filled MEMBER artist_filled CONSTANT FINAL)
     Q_PROPERTY(QChar aspect_ratio MEMBER aspect_ratio CONSTANT FINAL)
     Q_PROPERTY(QChar atob MEMBER atob CONSTANT FINAL)
     Q_PROPERTY(QChar audiosub MEMBER audiosub CONSTANT FINAL)
     Q_PROPERTY(QChar back MEMBER back CONSTANT FINAL)
-    Q_PROPERTY(QChar breadcrumb_sep MEMBER breadcrumb_sep CONSTANT FINAL)
-    Q_PROPERTY(QChar breadcrumb_prev MEMBER breadcrumb_prev CONSTANT FINAL)
     Q_PROPERTY(QChar bookmark MEMBER bookmark CONSTANT FINAL)
     Q_PROPERTY(QChar check MEMBER check CONSTANT FINAL)
+    Q_PROPERTY(QChar chevron_left MEMBER chevron_left CONSTANT FINAL)
+    Q_PROPERTY(QChar chevron_right MEMBER chevron_right CONSTANT FINAL)
+    Q_PROPERTY(QChar circle MEMBER circle CONSTANT FINAL)
     Q_PROPERTY(QChar clear MEMBER clear CONSTANT FINAL)
     Q_PROPERTY(QChar close MEMBER close CONSTANT FINAL)
+    Q_PROPERTY(QChar copy MEMBER copy CONSTANT FINAL)
     Q_PROPERTY(QChar defullscreen MEMBER defullscreen CONSTANT FINAL)
     Q_PROPERTY(QChar del MEMBER del CONSTANT FINAL)
-    Q_PROPERTY(QChar dropzone MEMBER dropzone CONSTANT FINAL)
+    Q_PROPERTY(QChar disconnected MEMBER disconnected CONSTANT FINAL)
+    Q_PROPERTY(QChar download MEMBER download CONSTANT FINAL)
     Q_PROPERTY(QChar dvd_menu MEMBER dvd_menu CONSTANT FINAL)
     Q_PROPERTY(QChar dvd_next MEMBER dvd_next CONSTANT FINAL)
     Q_PROPERTY(QChar dvd_prev MEMBER dvd_prev CONSTANT FINAL)
@@ -37,80 +42,85 @@ class VLCIcons : public QObject {
     Q_PROPERTY(QChar eject MEMBER eject CONSTANT FINAL)
     Q_PROPERTY(QChar ellipsis MEMBER ellipsis CONSTANT FINAL)
     Q_PROPERTY(QChar enqueue MEMBER enqueue CONSTANT FINAL)
-    Q_PROPERTY(QChar expand_inverted MEMBER expand_inverted CONSTANT FINAL)
+    Q_PROPERTY(QChar error MEMBER error CONSTANT FINAL)
     Q_PROPERTY(QChar expand MEMBER expand CONSTANT FINAL)
+    Q_PROPERTY(QChar expand_inverted MEMBER expand_inverted CONSTANT FINAL)
     Q_PROPERTY(QChar faster MEMBER faster CONSTANT FINAL)
-    Q_PROPERTY(QChar next_frame MEMBER next_frame CONSTANT FINAL)
-    Q_PROPERTY(QChar previous_frame MEMBER previous_frame CONSTANT FINAL)
+    Q_PROPERTY(QChar filter MEMBER filter CONSTANT FINAL)
+    Q_PROPERTY(QChar folder MEMBER folder CONSTANT FINAL)
+    Q_PROPERTY(QChar folder_filled MEMBER folder_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar folder_open MEMBER folder_open CONSTANT FINAL)
     Q_PROPERTY(QChar fullscreen MEMBER fullscreen CONSTANT FINAL)
+    Q_PROPERTY(QChar genre MEMBER genre CONSTANT FINAL)
+    Q_PROPERTY(QChar genre_filled MEMBER genre_filled CONSTANT FINAL)
     Q_PROPERTY(QChar grid MEMBER grid CONSTANT FINAL)
-    Q_PROPERTY(QChar history MEMBER history CONSTANT FINAL)
+    Q_PROPERTY(QChar heart MEMBER heart CONSTANT FINAL)
+    Q_PROPERTY(QChar heart_filled MEMBER heart_filled CONSTANT FINAL)
     Q_PROPERTY(QChar home MEMBER home CONSTANT FINAL)
+    Q_PROPERTY(QChar home_filled MEMBER home_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar hourglass MEMBER hourglass CONSTANT FINAL)
     Q_PROPERTY(QChar info MEMBER info CONSTANT FINAL)
+    Q_PROPERTY(QChar link MEMBER link CONSTANT FINAL)
+    Q_PROPERTY(QChar link_filled MEMBER link_filled CONSTANT FINAL)
     Q_PROPERTY(QChar list MEMBER list CONSTANT FINAL)
+    Q_PROPERTY(QChar lock MEMBER lock CONSTANT FINAL)
+    Q_PROPERTY(QChar lyrics MEMBER lyrics CONSTANT FINAL)
+    Q_PROPERTY(QChar match_case MEMBER match_case CONSTANT FINAL)
+    Q_PROPERTY(QChar medialibrary_add MEMBER medialibrary_add CONSTANT FINAL)
+    Q_PROPERTY(QChar medialibrary_remove MEMBER medialibrary_remove CONSTANT FINAL)
     Q_PROPERTY(QChar more MEMBER more CONSTANT FINAL)
+    Q_PROPERTY(QChar move MEMBER move CONSTANT FINAL)
+    Q_PROPERTY(QChar multiselect MEMBER multiselect CONSTANT FINAL)
+    Q_PROPERTY(QChar music MEMBER music CONSTANT FINAL)
+    Q_PROPERTY(QChar music_filled MEMBER music_filled CONSTANT FINAL)
     Q_PROPERTY(QChar next MEMBER next CONSTANT FINAL)
-    Q_PROPERTY(QChar ok MEMBER ok CONSTANT FINAL)
+    Q_PROPERTY(QChar next_frame MEMBER next_frame CONSTANT FINAL)
     Q_PROPERTY(QChar pause_filled MEMBER pause_filled CONSTANT FINAL)
     Q_PROPERTY(QChar play_filled MEMBER play_filled CONSTANT FINAL)
-    Q_PROPERTY(QChar play MEMBER play CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_arrow_move MEMBER ic_fluent_arrow_move CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_chevron_down_24 MEMBER ic_fluent_chevron_down_24 CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_chevron_left_24 MEMBER ic_fluent_chevron_left_24 CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_chevron_right_24 MEMBER ic_fluent_chevron_right_24 CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_chevron_up_24 MEMBER ic_fluent_chevron_up_24 CONSTANT FINAL)
-    Q_PROPERTY(QChar panel_left MEMBER panel_left CONSTANT FINAL)
     Q_PROPERTY(QChar play_reverse MEMBER play_reverse CONSTANT FINAL)
     Q_PROPERTY(QChar playlist MEMBER playlist CONSTANT FINAL)
-    Q_PROPERTY(QChar playlist_clear MEMBER playlist_clear CONSTANT FINAL)
+    Q_PROPERTY(QChar playlist_filled MEMBER playlist_filled CONSTANT FINAL)
+    Q_PROPERTY(QChar preferences MEMBER preferences CONSTANT FINAL)
     Q_PROPERTY(QChar previous MEMBER previous CONSTANT FINAL)
-    Q_PROPERTY(QChar profile_new MEMBER profile_new CONSTANT FINAL)
+    Q_PROPERTY(QChar previous_frame MEMBER previous_frame CONSTANT FINAL)
     Q_PROPERTY(QChar record MEMBER record CONSTANT FINAL)
-    Q_PROPERTY(QChar remove MEMBER remove CONSTANT FINAL)
+    Q_PROPERTY(QChar regex MEMBER regex CONSTANT FINAL)
     Q_PROPERTY(QChar renderer MEMBER renderer CONSTANT FINAL)
     Q_PROPERTY(QChar repeat_all MEMBER repeat_all CONSTANT FINAL)
     Q_PROPERTY(QChar repeat_one MEMBER repeat_one CONSTANT FINAL)
     Q_PROPERTY(QChar search MEMBER search CONSTANT FINAL)
-    Q_PROPERTY(QChar settings MEMBER settings CONSTANT FINAL)
+    Q_PROPERTY(QChar service MEMBER service CONSTANT FINAL)
+    Q_PROPERTY(QChar service_filled MEMBER service_filled CONSTANT FINAL)
     Q_PROPERTY(QChar shuffle MEMBER shuffle CONSTANT FINAL)
+    Q_PROPERTY(QChar sidebar MEMBER sidebar CONSTANT FINAL)
     Q_PROPERTY(QChar skip_back MEMBER skip_back CONSTANT FINAL)
     Q_PROPERTY(QChar skip_for MEMBER skip_for CONSTANT FINAL)
     Q_PROPERTY(QChar slower MEMBER slower CONSTANT FINAL)
     Q_PROPERTY(QChar snapshot MEMBER snapshot CONSTANT FINAL)
     Q_PROPERTY(QChar space MEMBER space CONSTANT FINAL)
+    Q_PROPERTY(QChar speed MEMBER speed CONSTANT FINAL)
+    Q_PROPERTY(QChar spinner MEMBER spinner CONSTANT FINAL)
     Q_PROPERTY(QChar stop MEMBER stop CONSTANT FINAL)
-    Q_PROPERTY(QChar stream MEMBER stream CONSTANT FINAL)
+    Q_PROPERTY(QChar success MEMBER success CONSTANT FINAL)
+    Q_PROPERTY(QChar sync MEMBER sync CONSTANT FINAL)
     Q_PROPERTY(QChar time MEMBER time CONSTANT FINAL)
-    Q_PROPERTY(QChar topbar_discover MEMBER topbar_discover CONSTANT FINAL)
-    Q_PROPERTY(QChar topbar_music MEMBER topbar_music CONSTANT FINAL)
-    Q_PROPERTY(QChar topbar_network MEMBER topbar_network CONSTANT FINAL)
+    Q_PROPERTY(QChar timer MEMBER timer CONSTANT FINAL)
     Q_PROPERTY(QChar topbar_sort MEMBER topbar_sort CONSTANT FINAL)
-    Q_PROPERTY(QChar topbar_video MEMBER topbar_video CONSTANT FINAL)
-    Q_PROPERTY(QChar chevron_up MEMBER chevron_up CONSTANT FINAL)
-    Q_PROPERTY(QChar chevron_down MEMBER chevron_down CONSTANT FINAL)
+    Q_PROPERTY(QChar transparency MEMBER transparency CONSTANT FINAL)
     Q_PROPERTY(QChar tv MEMBER tv CONSTANT FINAL)
     Q_PROPERTY(QChar tvtelx MEMBER tvtelx CONSTANT FINAL)
-    Q_PROPERTY(QChar transparency MEMBER transparency CONSTANT FINAL)
-    Q_PROPERTY(QChar circle MEMBER circle CONSTANT FINAL)
+    Q_PROPERTY(QChar video MEMBER video CONSTANT FINAL)
+    Q_PROPERTY(QChar video_filled MEMBER video_filled CONSTANT FINAL)
     Q_PROPERTY(QChar visualization MEMBER visualization CONSTANT FINAL)
     Q_PROPERTY(QChar volume_high MEMBER volume_high CONSTANT FINAL)
     Q_PROPERTY(QChar volume_low MEMBER volume_low CONSTANT FINAL)
     Q_PROPERTY(QChar volume_medium MEMBER volume_medium CONSTANT FINAL)
     Q_PROPERTY(QChar volume_muted MEMBER volume_muted CONSTANT FINAL)
-    Q_PROPERTY(QChar volume_zero MEMBER volume_zero CONSTANT FINAL)
+    Q_PROPERTY(QChar warning MEMBER warning CONSTANT FINAL)
     Q_PROPERTY(QChar window_close MEMBER window_close CONSTANT FINAL)
     Q_PROPERTY(QChar window_maximize MEMBER window_maximize CONSTANT FINAL)
     Q_PROPERTY(QChar window_minimize MEMBER window_minimize CONSTANT FINAL)
     Q_PROPERTY(QChar window_restore MEMBER window_restore CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_document_add_24_regular MEMBER ic_fluent_document_add_24_regular CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_document_copy_24_regular MEMBER ic_fluent_document_copy_24_regular CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_arrow_download_24_regular MEMBER ic_fluent_arrow_download_24_regular CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_arrow_sync_24_regular MEMBER ic_fluent_arrow_sync_24_regular CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_folder_open_24_regular MEMBER ic_fluent_folder_open_24_regular CONSTANT FINAL)
-    Q_PROPERTY(QChar medialibrary_add MEMBER medialibrary_add CONSTANT FINAL)
-    Q_PROPERTY(QChar medialibrary_remove MEMBER medialibrary_remove CONSTANT FINAL)
-    Q_PROPERTY(QChar regex MEMBER regex CONSTANT FINAL)
-    Q_PROPERTY(QChar ic_fluent_text_change_case_24_regular MEMBER ic_fluent_text_change_case_24_regular CONSTANT FINAL)
 
 
 public:
@@ -121,103 +131,113 @@ public:
 
     // Icons
 public:
-    static constexpr inline QChar active_indicator{ u'\ue000' };
-    static constexpr inline QChar add{ u'\ue001' };
-    static constexpr inline QChar album_cover{ u'\ue002' };
-    static constexpr inline QChar aspect_ratio{ u'\ue003' };
-    static constexpr inline QChar atob{ u'\ue004' };
-    static constexpr inline QChar audiosub{ u'\ue005' };
-    static constexpr inline QChar back{ u'\ue006' };
-    static constexpr inline QChar breadcrumb_sep{ u'\ue007' };
-    static constexpr inline QChar breadcrumb_prev{ u'\ue008' };
+    static constexpr inline QChar add{ u'\ue000' };
+    static constexpr inline QChar album{ u'\ue001' };
+    static constexpr inline QChar album_filled{ u'\ue002' };
+    static constexpr inline QChar artist{ u'\ue003' };
+    static constexpr inline QChar artist_filled{ u'\ue004' };
+    static constexpr inline QChar aspect_ratio{ u'\ue005' };
+    static constexpr inline QChar atob{ u'\ue006' };
+    static constexpr inline QChar audiosub{ u'\ue007' };
+    static constexpr inline QChar back{ u'\ue008' };
     static constexpr inline QChar bookmark{ u'\ue009' };
     static constexpr inline QChar check{ u'\ue00a' };
-    static constexpr inline QChar clear{ u'\ue00b' };
-    static constexpr inline QChar close{ u'\ue00c' };
-    static constexpr inline QChar defullscreen{ u'\ue00d' };
-    static constexpr inline QChar del{ u'\ue00e' };
-    static constexpr inline QChar dropzone{ u'\ue00f' };
-    static constexpr inline QChar dvd_menu{ u'\ue010' };
-    static constexpr inline QChar dvd_next{ u'\ue011' };
-    static constexpr inline QChar dvd_prev{ u'\ue012' };
-    static constexpr inline QChar effect_filter{ u'\ue013' };
-    static constexpr inline QChar eject{ u'\ue014' };
-    static constexpr inline QChar ellipsis{ u'\ue015' };
-    static constexpr inline QChar enqueue{ u'\ue016' };
-    static constexpr inline QChar expand_inverted{ u'\ue017' };
-    static constexpr inline QChar expand{ u'\ue018' };
-    static constexpr inline QChar faster{ u'\ue019' };
-    static constexpr inline QChar next_frame{ u'\ue01a' };
-    static constexpr inline QChar previous_frame{ u'\ue01b' };
-    static constexpr inline QChar fullscreen{ u'\ue01c' };
-    static constexpr inline QChar grid{ u'\ue01d' };
-    static constexpr inline QChar history{ u'\ue01e' };
-    static constexpr inline QChar home{ u'\ue01f' };
-    static constexpr inline QChar info{ u'\ue020' };
-    static constexpr inline QChar list{ u'\ue021' };
-    static constexpr inline QChar more{ u'\ue022' };
-    static constexpr inline QChar next{ u'\ue023' };
-    static constexpr inline QChar ok{ u'\ue024' };
-    static constexpr inline QChar pause_filled{ u'\ue025' };
-    static constexpr inline QChar play_filled{ u'\ue026' };
-    static constexpr inline QChar play{ u'\ue027' };
-    static constexpr inline QChar ic_fluent_arrow_move{ u'\ue028' };
-    static constexpr inline QChar ic_fluent_chevron_down_24{ u'\ue029' };
-    static constexpr inline QChar ic_fluent_chevron_left_24{ u'\ue02a' };
-    static constexpr inline QChar ic_fluent_chevron_right_24{ u'\ue02b' };
-    static constexpr inline QChar ic_fluent_chevron_up_24{ u'\ue02c' };
-    static constexpr inline QChar panel_left{ u'\ue02d' };
-    static constexpr inline QChar play_reverse{ u'\ue02e' };
-    static constexpr inline QChar playlist{ u'\ue02f' };
-    static constexpr inline QChar playlist_clear{ u'\ue030' };
-    static constexpr inline QChar previous{ u'\ue031' };
-    static constexpr inline QChar profile_new{ u'\ue032' };
-    static constexpr inline QChar record{ u'\ue033' };
-    static constexpr inline QChar remove{ u'\ue034' };
-    static constexpr inline QChar renderer{ u'\ue035' };
-    static constexpr inline QChar repeat_all{ u'\ue036' };
-    static constexpr inline QChar repeat_one{ u'\ue037' };
-    static constexpr inline QChar search{ u'\ue038' };
-    static constexpr inline QChar settings{ u'\ue039' };
-    static constexpr inline QChar shuffle{ u'\ue03a' };
-    static constexpr inline QChar skip_back{ u'\ue03b' };
-    static constexpr inline QChar skip_for{ u'\ue03c' };
-    static constexpr inline QChar slower{ u'\ue03d' };
-    static constexpr inline QChar snapshot{ u'\ue03e' };
-    static constexpr inline QChar space{ u'\ue03f' };
-    static constexpr inline QChar stop{ u'\ue040' };
-    static constexpr inline QChar stream{ u'\ue041' };
-    static constexpr inline QChar time{ u'\ue042' };
-    static constexpr inline QChar topbar_discover{ u'\ue043' };
-    static constexpr inline QChar topbar_music{ u'\ue044' };
-    static constexpr inline QChar topbar_network{ u'\ue045' };
-    static constexpr inline QChar topbar_sort{ u'\ue046' };
-    static constexpr inline QChar topbar_video{ u'\ue047' };
-    static constexpr inline QChar chevron_up{ u'\ue048' };
-    static constexpr inline QChar chevron_down{ u'\ue049' };
-    static constexpr inline QChar tv{ u'\ue04a' };
-    static constexpr inline QChar tvtelx{ u'\ue04b' };
-    static constexpr inline QChar transparency{ u'\ue04c' };
-    static constexpr inline QChar circle{ u'\ue04d' };
-    static constexpr inline QChar visualization{ u'\ue04e' };
-    static constexpr inline QChar volume_high{ u'\ue04f' };
-    static constexpr inline QChar volume_low{ u'\ue050' };
-    static constexpr inline QChar volume_medium{ u'\ue051' };
-    static constexpr inline QChar volume_muted{ u'\ue052' };
-    static constexpr inline QChar volume_zero{ u'\ue053' };
-    static constexpr inline QChar window_close{ u'\ue054' };
-    static constexpr inline QChar window_maximize{ u'\ue055' };
-    static constexpr inline QChar window_minimize{ u'\ue056' };
-    static constexpr inline QChar window_restore{ u'\ue057' };
-    static constexpr inline QChar ic_fluent_document_add_24_regular{ u'\ue058' };
-    static constexpr inline QChar ic_fluent_document_copy_24_regular{ u'\ue059' };
-    static constexpr inline QChar ic_fluent_arrow_download_24_regular{ u'\ue05a' };
-    static constexpr inline QChar ic_fluent_arrow_sync_24_regular{ u'\ue05b' };
-    static constexpr inline QChar ic_fluent_folder_open_24_regular{ u'\ue05c' };
-    static constexpr inline QChar medialibrary_add{ u'\ue05d' };
-    static constexpr inline QChar medialibrary_remove{ u'\ue05e' };
-    static constexpr inline QChar regex{ u'\ue05f' };
-    static constexpr inline QChar ic_fluent_text_change_case_24_regular{ u'\ue060' };
+    static constexpr inline QChar chevron_left{ u'\ue00b' };
+    static constexpr inline QChar chevron_right{ u'\ue00c' };
+    static constexpr inline QChar circle{ u'\ue00d' };
+    static constexpr inline QChar clear{ u'\ue00e' };
+    static constexpr inline QChar close{ u'\ue00f' };
+    static constexpr inline QChar copy{ u'\ue010' };
+    static constexpr inline QChar defullscreen{ u'\ue011' };
+    static constexpr inline QChar del{ u'\ue012' };
+    static constexpr inline QChar disconnected{ u'\ue013' };
+    static constexpr inline QChar download{ u'\ue014' };
+    static constexpr inline QChar dvd_menu{ u'\ue015' };
+    static constexpr inline QChar dvd_next{ u'\ue016' };
+    static constexpr inline QChar dvd_prev{ u'\ue017' };
+    static constexpr inline QChar effect_filter{ u'\ue018' };
+    static constexpr inline QChar eject{ u'\ue019' };
+    static constexpr inline QChar ellipsis{ u'\ue01a' };
+    static constexpr inline QChar enqueue{ u'\ue01b' };
+    static constexpr inline QChar error{ u'\ue01c' };
+    static constexpr inline QChar expand{ u'\ue01d' };
+    static constexpr inline QChar expand_inverted{ u'\ue01e' };
+    static constexpr inline QChar faster{ u'\ue01f' };
+    static constexpr inline QChar filter{ u'\ue020' };
+    static constexpr inline QChar folder{ u'\ue021' };
+    static constexpr inline QChar folder_filled{ u'\ue022' };
+    static constexpr inline QChar folder_open{ u'\ue023' };
+    static constexpr inline QChar fullscreen{ u'\ue024' };
+    static constexpr inline QChar genre{ u'\ue025' };
+    static constexpr inline QChar genre_filled{ u'\ue026' };
+    static constexpr inline QChar grid{ u'\ue027' };
+    static constexpr inline QChar heart{ u'\ue028' };
+    static constexpr inline QChar heart_filled{ u'\ue029' };
+    static constexpr inline QChar home{ u'\ue02a' };
+    static constexpr inline QChar home_filled{ u'\ue02b' };
+    static constexpr inline QChar hourglass{ u'\ue02c' };
+    static constexpr inline QChar info{ u'\ue02d' };
+    static constexpr inline QChar link{ u'\ue02e' };
+    static constexpr inline QChar link_filled{ u'\ue02f' };
+    static constexpr inline QChar list{ u'\ue030' };
+    static constexpr inline QChar lock{ u'\ue031' };
+    static constexpr inline QChar lyrics{ u'\ue032' };
+    static constexpr inline QChar match_case{ u'\ue033' };
+    static constexpr inline QChar medialibrary_add{ u'\ue034' };
+    static constexpr inline QChar medialibrary_remove{ u'\ue035' };
+    static constexpr inline QChar more{ u'\ue036' };
+    static constexpr inline QChar move{ u'\ue037' };
+    static constexpr inline QChar multiselect{ u'\ue038' };
+    static constexpr inline QChar music{ u'\ue039' };
+    static constexpr inline QChar music_filled{ u'\ue03a' };
+    static constexpr inline QChar next{ u'\ue03b' };
+    static constexpr inline QChar next_frame{ u'\ue03c' };
+    static constexpr inline QChar pause_filled{ u'\ue03d' };
+    static constexpr inline QChar play_filled{ u'\ue03e' };
+    static constexpr inline QChar play_reverse{ u'\ue03f' };
+    static constexpr inline QChar playlist{ u'\ue040' };
+    static constexpr inline QChar playlist_filled{ u'\ue041' };
+    static constexpr inline QChar preferences{ u'\ue042' };
+    static constexpr inline QChar previous{ u'\ue043' };
+    static constexpr inline QChar previous_frame{ u'\ue044' };
+    static constexpr inline QChar record{ u'\ue045' };
+    static constexpr inline QChar regex{ u'\ue046' };
+    static constexpr inline QChar renderer{ u'\ue047' };
+    static constexpr inline QChar repeat_all{ u'\ue048' };
+    static constexpr inline QChar repeat_one{ u'\ue049' };
+    static constexpr inline QChar search{ u'\ue04a' };
+    static constexpr inline QChar service{ u'\ue04b' };
+    static constexpr inline QChar service_filled{ u'\ue04c' };
+    static constexpr inline QChar shuffle{ u'\ue04d' };
+    static constexpr inline QChar sidebar{ u'\ue04e' };
+    static constexpr inline QChar skip_back{ u'\ue04f' };
+    static constexpr inline QChar skip_for{ u'\ue050' };
+    static constexpr inline QChar slower{ u'\ue051' };
+    static constexpr inline QChar snapshot{ u'\ue052' };
+    static constexpr inline QChar space{ u'\ue053' };
+    static constexpr inline QChar speed{ u'\ue054' };
+    static constexpr inline QChar spinner{ u'\ue055' };
+    static constexpr inline QChar stop{ u'\ue056' };
+    static constexpr inline QChar success{ u'\ue057' };
+    static constexpr inline QChar sync{ u'\ue058' };
+    static constexpr inline QChar time{ u'\ue059' };
+    static constexpr inline QChar timer{ u'\ue05a' };
+    static constexpr inline QChar topbar_sort{ u'\ue05b' };
+    static constexpr inline QChar transparency{ u'\ue05c' };
+    static constexpr inline QChar tv{ u'\ue05d' };
+    static constexpr inline QChar tvtelx{ u'\ue05e' };
+    static constexpr inline QChar video{ u'\ue05f' };
+    static constexpr inline QChar video_filled{ u'\ue060' };
+    static constexpr inline QChar visualization{ u'\ue061' };
+    static constexpr inline QChar volume_high{ u'\ue062' };
+    static constexpr inline QChar volume_low{ u'\ue063' };
+    static constexpr inline QChar volume_medium{ u'\ue064' };
+    static constexpr inline QChar volume_muted{ u'\ue065' };
+    static constexpr inline QChar warning{ u'\ue066' };
+    static constexpr inline QChar window_close{ u'\ue067' };
+    static constexpr inline QChar window_maximize{ u'\ue068' };
+    static constexpr inline QChar window_minimize{ u'\ue069' };
+    static constexpr inline QChar window_restore{ u'\ue06a' };
 
 };
 

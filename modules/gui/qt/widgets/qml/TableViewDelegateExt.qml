@@ -21,6 +21,7 @@ import QtQuick.Templates as T
 import QtQuick.Layouts
 
 import VLC.MainInterface
+import VLC.Player
 import VLC.Widgets as Widgets
 import VLC.Style
 import VLC.Util
@@ -41,6 +42,19 @@ T.Control {
     readonly property bool topContainsDrag: dropAreaLayout.higherDropArea.containsDrag
     readonly property bool bottomContainsDrag: dropAreaLayout.lowerDropArea.containsDrag
     readonly property bool containsDrag: (topContainsDrag || bottomContainsDrag)
+
+    // The item is the one that is played
+    readonly property bool isCurrent: {
+        const mrl = rowModel?.mrl
+        if (!mrl || !Player.isStarted)
+            return false
+        return Qt.url(mrl).toString() === Player.url.toString()
+    }
+
+    // Where the buttons are shown, see `TableViewExt`
+    property bool actionsBeforeLast: false
+    property real actionsWidth: VLCStyle.contextButton_width
+    property bool hasFavorite: false
 
     required property real fixedColumnWidth
     required property real weightedColumnWidth
@@ -70,6 +84,8 @@ T.Control {
 
     signal selectAndFocus(int modifiers, int focusReason)
 
+    signal favoriteToggled()
+
     Connections {
         target: contextMenu
 
@@ -80,13 +96,12 @@ T.Control {
 
     property Component defaultDelegate: TableRowDelegate {
         id: defaultDelId
-        Widgets.TextAutoScroller {
+        Widgets.ElidedText {
 
             anchors.fill: parent
 
             label: text
-            forceScroll: defaultDelId.currentlyFocused
-            clip: scrolling
+            showFullText: defaultDelId.currentlyFocused
 
             Widgets.ListLabel {
                 id: text
@@ -99,9 +114,10 @@ T.Control {
 
                 text: defaultDelId.rowModel[defaultDelId.colModel.criteria] ?? ""
 
-                color: defaultDelId.selected
-                    ? defaultDelId.Theme.fg.highlight
-                    : defaultDelId.Theme.fg.primary
+                font.weight: Font.Normal
+
+                color: delegate.isCurrent ? defaultDelId.Theme.accent
+                                          : defaultDelId.Theme.fg.secondary
             }
         }
     }
@@ -196,7 +212,16 @@ T.Control {
     background: AnimatedBackground {
         animationDuration: VLCStyle.duration_short
         enabled: delegate.Theme.initialized
-        color: delegate.selected ? delegate.Theme.bg.highlight : delegate.Theme.bg.primary
+        radius: VLCStyle.button_radius
+
+        color: {
+            if (delegate.selected || delegate.isCurrent)
+                return delegate.Theme.bg.highlight
+            // one row out of two is slightly darker, it helps to follow the line
+            if ((delegate.index % 2) && !delegate.hovered && !delegate.visualFocus)
+                return delegate.Theme.bg.secondary
+            return delegate.Theme.bg.primary
+        }
         border.color: visualFocus ? delegate.Theme.visualFocus : Qt.alpha(delegate.Theme.visualFocus, 0.0)
     }
 
@@ -212,7 +237,10 @@ T.Control {
             Item {
                 id: loader
                 required property var modelData
+                required property int index
                 property TableRowDelegate item: null
+
+                readonly property real extraWidth: (delegate.actionsBeforeLast && index === delegate.sortModel.length - 1) ? delegate.actionsWidth : 0
 
                 onItemChanged: {
                     if (item) {
@@ -223,7 +251,9 @@ T.Control {
                     }
                 }
 
-                width: {
+                width: extraWidth + columnWidth
+
+                readonly property real columnWidth: {
                     if (!!modelData.size)
                         return modelData.size * delegate.fixedColumnWidth
                     else if (!!modelData.weight)
@@ -244,7 +274,8 @@ T.Control {
                             selected: Qt.binding(() => delegate.selected),
                             containsMouse: Qt.binding(() => delegate.hovered),
                             delegate: delegate,
-                            width: Qt.binding(() => loader.width),
+                            x: Qt.binding(() => loader.LayoutMirroring.enabled ? 0 : loader.extraWidth),
+                            width: Qt.binding(() => loader.columnWidth),
                             height: Qt.binding(() => loader.height),
                         }, 1 /* QQmlIncubator::AsynchronousIfNested */
                     )
@@ -265,49 +296,86 @@ T.Control {
                 }
             }
         }
+    }
 
-        Item {
+    Row {
+        id: actions
+
+        // before the last column, or at the end of the row
+        x: {
+            let pos = delegate.width - delegate.rightPadding - width
+            if (delegate.actionsBeforeLast) {
+                const last = delegate.sortModel[delegate.sortModel.length - 1]
+                pos -= (last.size ?? 0) * delegate.fixedColumnWidth
+            }
+            return delegate.LayoutMirroring.enabled ? (delegate.width - pos - width) : pos
+        }
+
+        anchors.verticalCenter: parent.verticalCenter
+
+        width: delegate.actionsWidth
+        layoutDirection: Qt.RightToLeft
+
+        readonly property bool shown: delegate.hovered || delegate.visualFocus || _menuShown
+
+        readonly property bool _menuShown: !!delegate.contextMenu
+                                           && ((delegate.contextMenu.currentRequest ?? delegate._defaultContextMenuRequestID)
+                                                    === delegate._contextMenuRequestID)
+                                           && !!delegate.contextMenu.visible
+
+        Widgets.IconToolButton {
+            id: contextButton
+
             width: VLCStyle.contextButton_width
+            height: width
 
-            height: parent.height
+            text: VLCIcons.ellipsis
+
+            description: qsTr("Menu")
 
             visible: !!delegate.contextMenu
+            opacity: actions.shown ? 1.0 : 0.0
 
-            Widgets.IconToolButton {
-                id: contextButton
+            hoverEnabled: true
 
-                // place it at the end of the last column, we don't want spacing for this column
-                x: - contentItemRow.spacing + VLCStyle.contextButton_margin
+            onClicked: {
+                if (!delegate.selected)
+                    delegate.selectAndFocus(Qt.NoModifier, Qt.MouseFocusReason)
 
-                anchors.verticalCenter: parent.verticalCenter
+                const pos = contextButton.mapToGlobal(VLCStyle.margin_xsmall, contextButton.height / 2 + VLCStyle.fontHeight_normal)
+                const selectionIndexes = delegate.ListView.view.selectionModel.selectedIndexes
 
-                text: VLCIcons.ellipsis
-
-                font.pixelSize: VLCStyle.icon_normal
-
-                description: qsTr("Menu")
-
-                visible: delegate.hovered
-                         || ((delegate.contextMenu?.currentRequest ?? delegate._defaultContextMenuRequestID)
-                                    === delegate._contextMenuRequestID
-                                && delegate.contextMenu.visible)
-
-                hoverEnabled: true
-
-                onClicked: {
-                    if (!delegate.selected)
-                        delegate.selectAndFocus(Qt.NoModifier, Qt.MouseFocusReason)
-
-                    const pos = contextButton.mapToGlobal(VLCStyle.margin_xsmall, contextButton.height / 2 + VLCStyle.fontHeight_normal)
-                    const selectionIndexes = delegate.ListView.view.selectionModel.selectedIndexes
-
-                    delegate._contextMenuRequestID
-                            = delegate.contextMenu.tableView_popup(delegate.index, selectionIndexes, pos)
-                                ?? delegate._defaultContextMenuRequestID
-                }
-
-                activeFocusOnTab: false
+                delegate._contextMenuRequestID
+                        = delegate.contextMenu.tableView_popup(delegate.index, selectionIndexes, pos)
+                            ?? delegate._defaultContextMenuRequestID
             }
+
+            activeFocusOnTab: false
+        }
+
+        Widgets.IconToolButton {
+            id: favoriteButton
+
+            readonly property bool favorite: !!delegate.rowModel?.isFavorite
+
+            width: VLCStyle.contextButton_width
+            height: width
+
+            visible: delegate.hasFavorite
+            // the favorites always show it
+            opacity: (actions.shown || favorite) ? 1.0 : 0.0
+
+            text: favorite ? VLCIcons.heart_filled : VLCIcons.heart
+            color: favorite ? Theme.accent : Theme.fg.primary
+
+            description: favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+
+            Accessible.checkable: true
+            Accessible.checked: favorite
+
+            onClicked: delegate.favoriteToggled()
+
+            activeFocusOnTab: false
         }
     }
 

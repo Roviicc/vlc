@@ -29,6 +29,7 @@
 #endif
 
 #include <cassert>
+#include <functional>
 
 #include "qt.hpp"
 
@@ -80,6 +81,7 @@ class OpenDialog;
 class FirstRunWizard;
 class ExtendedDialog;
 class MessagesDialog;
+class ConvertProgressDialog;
 class GotoTimeDialog;
 class VLMDialog;
 class HelpDialog;
@@ -147,6 +149,17 @@ public:
                                               const QString& placeholder,
                                               bool* ok = nullptr);
 
+    using NameCheck = std::function<bool(const QString&)>;
+
+    /**
+     * Ask a name that is not used yet
+     *
+     * @param isUsed called each time the name changes
+     * @return the name without spaces around, empty if it was cancelled
+     */
+    static QString getNewName(const QString& title, const QString& label,
+                              const QString& name, const NameCheck& isUsed);
+
 protected:
     void customEvent( QEvent *) override;
 
@@ -173,6 +186,9 @@ private:
     std::unique_ptr<ExtendedDialog> m_extendedDialog;
     std::unique_ptr<MessagesDialog> m_messagesDialog;
     std::unique_ptr<GotoTimeDialog> m_gotoTimeDialog;
+    std::unique_ptr<ConvertProgressDialog> m_convertProgressDialog;
+    bool m_quitConfirmed = false;
+    bool m_askingToQuit = false;
     std::unique_ptr<VLMDialog> m_vlmDialog;
     std::unique_ptr<HelpDialog> m_helpDialog;
     std::unique_ptr<AboutDialog> m_aboutDialog;
@@ -206,6 +222,10 @@ public slots:
     void mediaInfoDialog( const MLItemId& itemId );
     void mediaCodecDialog();
     bool questionDialog(const QString& text, const QString& title = {}) const;
+    /// ask before quitting when something would be lost
+    bool confirmQuit();
+    /// ask before something that can't be undone, the default is to cancel
+    bool confirmDestruction(const QString& text, const QString& details, const QString& action) const;
     QMessageBox::StandardButton messageDialog(const QString& text,
                                               const QString& title = {},
                                               const QMessageBox::StandardButtons buttons = QMessageBox::NoButton,
@@ -217,9 +237,7 @@ public slots:
     void synchroDialog();
     void messagesDialog( int page = 0 );
     void sendKey( int key );
-#ifdef ENABLE_VLM
     void vlmDialog();
-#endif
     void helpDialog();
 #if defined(UPDATE_CHECK)
     void updateDialog(Mode mode = Toggle);
@@ -242,6 +260,9 @@ public slots:
     void openCaptureDialog();
 
     void PLOpenDir();
+
+    /// choose a folder that the media library scans
+    void addScannedFolder();
     void PLAppendDir();
 
     void streamingDialog( QWindow *parent, const QStringList& mrls, bool b_stream = true,

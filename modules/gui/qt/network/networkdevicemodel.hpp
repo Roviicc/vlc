@@ -96,6 +96,8 @@ signals:
     void sourceNameChanged();
     void nameChanged();
     void itemsUpdated();
+    /// a device was unplugged, or a share is not reachable anymore
+    void disconnected(const QString& name);
 
 private:
     Q_DECLARE_PRIVATE(NetworkDeviceModel)

@@ -127,6 +127,17 @@ public:
         URL
     };
 
+    /// why the content of the folder can't be listed
+    enum Error {
+        BROWSE_ERROR_NONE = 0,
+        BROWSE_ERROR_NOT_FOUND,
+        BROWSE_ERROR_PERMISSION,
+        BROWSE_ERROR_UNREACHABLE,
+    };
+    Q_ENUM(Error)
+
+    Q_PROPERTY(Error error READ getError NOTIFY errorChanged)
+
     Q_PROPERTY(MainCtx* ctx READ getCtx WRITE setCtx NOTIFY ctxChanged)
     Q_PROPERTY(QVariant tree READ getTree WRITE setTree NOTIFY treeChanged)
     Q_PROPERTY(QVariantList path READ getPath NOTIFY pathChanged)
@@ -159,6 +170,10 @@ public:
     ItemType getType() const;
     bool isIndexed() const;
     bool canBeIndexed() const;
+    Error getError() const;
+
+    /// list the content of the folder again
+    Q_INVOKABLE void retry();
 
     Q_INVOKABLE bool insertIntoPlaylist( const QModelIndexList& itemIdList, ssize_t playlistIndex );
     Q_INVOKABLE bool addToPlaylist( int index );
@@ -183,6 +198,7 @@ signals:
     void isOnProviderListChanged();
     void sdSourceChanged();
     void pathChanged();
+    void errorChanged();
 
 private:
     Q_DECLARE_PRIVATE(NetworkMediaModel);

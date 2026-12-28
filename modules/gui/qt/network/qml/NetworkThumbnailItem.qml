@@ -70,7 +70,7 @@ Widgets.TableRowDelegate {
 
     Row {
         anchors.fill: parent
-        spacing: VLCStyle.margin_normal
+        spacing: VLCStyle.margin_small
 
         Widgets.MediaCover {
             id: cover
@@ -80,10 +80,12 @@ Widgets.TableRowDelegate {
             width: VLCStyle.listAlbumCover_width
             height: VLCStyle.listAlbumCover_height
 
+            radius: VLCStyle.trackListAlbumCover_radius
+
             pictureWidth: 0 // preserve aspect ratio
             pictureHeight: height
 
-            fillMode: Image.PreserveAspectFit
+            fillMode: Image.PreserveAspectCrop
 
             source: {
                 if (root.rowModel?.artwork && root.rowModel.artwork.length > 0)
@@ -106,17 +108,19 @@ Widgets.TableRowDelegate {
                 return img.uri()
             }
 
-            color: root.Theme.bg.secondary
+            color: root.Theme.bg.highlight
 
-            playCoverShowPlay: root._showPlayCover
-            playIconSize: VLCStyle.play_cover_small
+            playCoverShowPlay: false
 
-            onPlayIconClicked: () => {
-                root.playClicked(root.index)
-            }
+            Widgets.CoverOverlay {
+                anchors.fill: parent
 
-            Widgets.DefaultShadow {
+                radius: cover.radius
 
+                isCurrent: root.delegate?.isCurrent ?? false
+                showPlay: root._showPlayCover
+
+                onPlayClicked: root.playClicked(root.index)
             }
         }
 
@@ -129,7 +133,7 @@ Widgets.TableRowDelegate {
 
             width: Math.max(0, parent.width - x)
 
-            Widgets.TextAutoScroller {
+            Widgets.ElidedText {
                 id: itemText
 
                 anchors.left: parent.left
@@ -140,11 +144,10 @@ Widgets.TableRowDelegate {
 
                 visible: (listLabel.text)
 
-                clip: scrolling
 
                 label: listLabel
 
-                forceScroll: root.currentlyFocused
+                showFullText: root.currentlyFocused
 
                 Widgets.ListLabel {
                     id: listLabel
@@ -153,9 +156,8 @@ Widgets.TableRowDelegate {
 
                     text: root.rowModel?.[root.colModel.title] ?? ""
 
-                    color: root.selected
-                        ? root.Theme.fg.highlight
-                        : root.Theme.fg.primary
+                    color: root.delegate?.isCurrent ? root.Theme.accent
+                                                    : root.Theme.fg.primary
                 }
             }
 
@@ -169,9 +171,7 @@ Widgets.TableRowDelegate {
 
                 visible: (text)
 
-                color: root.selected
-                    ? root.Theme.fg.highlight
-                    : root.Theme.fg.secondary
+                color: root.Theme.fg.secondary
 
                 text: root.getCriterias(root.colModel, root.rowModel)
             }

@@ -24,25 +24,66 @@ import VLC.MainInterface
 import VLC.Style
 import VLC.Widgets as Widgets
 
-Widgets.PageExt {
+Widgets.PageLoader {
     id: root
 
-    title: qsTr("Albums")
+    pageModel: [{
+        name: "all",
+        default: true,
+        component: albumsComponent
+    }, {
+        name: "album",
+        component: albumComponent,
+        guard: function (prop) { return !!prop.album }
+    }]
 
-    contentItem: MusicAlbums {
-        focus: true
+    property int displayMarginBeginning: 0
+    property int displayMarginEnd: 0
 
-        searchPattern: root.search.pattern
-        sortCriteria: root.sort.criteria
-        sortOrder: root.sort.order
+    property bool enableBeginningFade: true
+    property bool enableEndFade: true
 
-        displayMarginBeginning: root.displayMarginBeginning
-        displayMarginEnd: root.displayMarginEnd
+    Component {
+        id: albumsComponent
 
-        enableBeginningFade: root.enableBeginningFade
-        enableEndFade: root.enableEndFade
+        Widgets.PageExt {
+            id: albumsPage
 
-        onCurrentIndexChanged: History.viewProp.initialIndex = currentIndex
+            title: qsTr("Albums")
+
+            defaultSortCriteria: "title"
+
+            displayMarginBeginning: root.displayMarginBeginning
+            displayMarginEnd: root.displayMarginEnd
+
+            contentItem: MusicAlbums {
+                focus: true
+
+                searchPattern: albumsPage.search.pattern
+                sortCriteria: albumsPage.sort.criteria
+                sortOrder: albumsPage.sort.order
+
+                displayMarginBeginning: root.displayMarginBeginning
+                displayMarginEnd: root.displayMarginEnd
+
+                enableBeginningFade: root.enableBeginningFade
+                enableEndFade: root.enableEndFade
+
+                onCurrentIndexChanged: History.viewProp.initialIndex = currentIndex
+            }
+
+        }
     }
 
+    Component {
+        id: albumComponent
+
+        MusicAlbumPage {
+            displayMarginBeginning: root.displayMarginBeginning
+            displayMarginEnd: root.displayMarginEnd
+
+            enableBeginningFade: root.enableBeginningFade
+            enableEndFade: root.enableEndFade
+        }
+    }
 }

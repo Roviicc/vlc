@@ -47,6 +47,8 @@ public:
         MEDIA_VIDEO_TRACK,
         MEDIA_AUDIO_TRACK,
         MEDIA_TITLE_FIRST_SYMBOL,
+        MEDIA_ALBUM,
+        MEDIA_ARTIST,
     };
 
 public:

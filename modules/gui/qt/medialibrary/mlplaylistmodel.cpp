@@ -24,6 +24,7 @@
 
 // Util includes
 #include "util/shared_input_item.hpp"
+#include "util/toaster.hpp"
 #include "util/vlctick.hpp"
 
 // MediaLibrary includes
@@ -81,7 +82,7 @@
                     continue;
             }
             mediaIdList.push_back(ml_media->i_id);
-            ctx.medias.emplace_back(std::make_unique<MLPlaylistMedia>(ml_media));
+            ctx.medias.emplace_back(std::make_unique<MLPlaylistMedia>(ml, ml_media));
             vlc_ml_media_release(ml_media);
         }
         if (mediaIdList.size() == 0)
@@ -258,6 +259,62 @@ void MLPlaylistModel::removeImpl(int64_t playlistId, const std::vector<std::pair
     auto rangeList = getSortedRowsRanges(indexes, false);
     assert(rangeList.size() > 0);
 
+    // from the first to the last, so that each media is restored at its own place
+    std::vector<std::pair<int, int64_t>> removed;
+    QString title;
+    bool complete = true;
+    for (auto it = rangeList.crbegin(); it != rangeList.crend(); ++it)
+    {
+        for (int row = it->first; row <= it->second; ++row)
+        {
+            const auto media = static_cast<const MLPlaylistMedia*>(item(row));
+            if (!media)
+            {
+                complete = false;
+                continue;
+            }
+            if (removed.empty())
+                title = media->title();
+            removed.emplace_back(row, media->getId().id);
+        }
+    }
+
+    // some of the media may not be loaded, it can't be restored then
+    if (complete)
+    {
+        const QString text = removed.size() == 1 ? title
+                                                 : qfu(vlc_ngettext("%1 Track", "%1 Tracks", removed.size())).arg(removed.size());
+
+        const auto undo = [mediaLib = QPointer(m_mediaLib), id, removed]()
+        {
+            if (!mediaLib)
+                return;
+
+            // the models are updated by the event of the media library
+            mediaLib->runOnMLThread(mediaLib,
+            //ML thread
+            [id, removed](vlc_medialibrary_t* ml) {
+                for (const auto& [position, mediaId] : removed)
+                    vlc_ml_playlist_insert(ml, id, &mediaId, 1, position);
+            });
+        };
+
+        struct Ctx { QString name; };
+        m_mediaLib->runOnMLThread<Ctx>(this,
+        //ML thread
+        [id](vlc_medialibrary_t* ml, Ctx& ctx) {
+            ml_unique_ptr<vlc_ml_playlist_t> playlist { vlc_ml_get_playlist(ml, id) };
+            if (playlist)
+                ctx.name = qfu(playlist->psz_name);
+        },
+        //UI thread
+        [text, undo](quint64, Ctx& ctx) {
+            Toaster::getInstance()->show(Toaster::Success,
+                                         qtr("Removed from %1").arg(ctx.name),
+                                         text, undo);
+        });
+    }
+
     setTransactionPending(true);
     removeImpl(id, std::move(rangeList), 0);
 }
@@ -307,7 +364,9 @@ QHash<int, QByteArray> MLPlaylistModel::roleNames() const /* override */
         { MEDIA_DISPLAY_MRL,        QByteArrayLiteral("display_mrl")        },
         { MEDIA_AUDIO_TRACK,        QByteArrayLiteral("audioDesc")          },
         { MEDIA_VIDEO_TRACK,        QByteArrayLiteral("videoDesc")          },
-        { MEDIA_TITLE_FIRST_SYMBOL, QByteArrayLiteral("title_first_symbol") }
+        { MEDIA_TITLE_FIRST_SYMBOL, QByteArrayLiteral("title_first_symbol") },
+        { MEDIA_ALBUM,              QByteArrayLiteral("album_title")        },
+        { MEDIA_ARTIST,             QByteArrayLiteral("main_artist")        }
     };
 }
 
@@ -358,6 +417,10 @@ QVariant MLPlaylistModel::itemRoleData(const MLItem *item, int role) const /* ov
             return QVariant::fromValue(media->getAudio());
         case MEDIA_TITLE_FIRST_SYMBOL:
             return QVariant::fromValue(getFirstSymbol(media->title()));
+        case MEDIA_ALBUM:
+            return QVariant::fromValue(media->getAlbumTitle());
+        case MEDIA_ARTIST:
+            return QVariant::fromValue(media->getArtist());
         default:
             return QVariant();
     }
@@ -505,7 +568,7 @@ MLPlaylistModel::Loader::load(vlc_medialibrary_t* ml, const vlc_ml_query_params_
 
     for (const vlc_ml_media_t & media : ml_range_iterate<vlc_ml_media_t> (list))
     {
-        result.emplace_back(std::make_unique<MLPlaylistMedia>(&media));
+        result.emplace_back(std::make_unique<MLPlaylistMedia>(ml, &media));
     }
 
     return result;
@@ -518,5 +581,5 @@ MLPlaylistModel::Loader::loadItemById(vlc_medialibrary_t* ml, MLItemId itemId) c
     ml_unique_ptr<vlc_ml_media_t> media(vlc_ml_get_media(ml, itemId.id));
     if (!media)
         return nullptr;
-    return std::make_unique<MLPlaylistMedia>(media.get());
+    return std::make_unique<MLPlaylistMedia>(ml, media.get());
 }

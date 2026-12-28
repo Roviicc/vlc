@@ -30,5 +30,17 @@ Text {
     }
     textFormat: Text.PlainText
 
+    // the icons that show a direction follow the one of the page
+    readonly property bool _mirrored: LayoutMirroring.enabled
+                                      && (text === VLCIcons.back
+                                          || text === VLCIcons.chevron_left
+                                          || text === VLCIcons.chevron_right
+                                          || text === VLCIcons.sidebar)
+
+    transform: Scale {
+        origin.x: width / 2
+        xScale: _mirrored ? -1 : 1
+    }
+
     Accessible.ignored: true
 }

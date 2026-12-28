@@ -37,6 +37,7 @@
 #include "ui_open.h"
 
 class QString;
+class QLabel;
 
 class OpenDialog : public QVLCDialog
 {
@@ -94,6 +95,7 @@ private:
     QStringList SeparateEntries( const QString& );
 
     QPushButton *cancelButton, *selectButton;
+    QLabel *stopTimeError;
     QToolButton *playButton;
 
 private slots:

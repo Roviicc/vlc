@@ -66,8 +66,6 @@ T.Control {
     property real dragYMin: undefined
     property real dragYMax: undefined
 
-    property int textStyle: Text.Outline
-
     // `hideControls` being `false` does not necessarily mean that the buttons are shown:
     property bool hideControls: MainCtx.usingTouch // By default controls are hidden with touch
 
@@ -138,10 +136,8 @@ T.Control {
         id: videoSurface
         videoSurfaceProvider: MainCtx.videoSurfaceProvider
 
-        color: (hovered ||
-                playButton?.hovered ||
-                closeButton?.hovered ||
-                fullscreenButton?.hovered) ? "#10000000" : "transparent"
+        // Darker behind the buttons, they have to be readable on any video
+        color: root.contentItem?.visible ? Qt.rgba(0, 0, 0, 0.4) : "transparent"
 
         // It is acceptable for effects to exceed the boundaries of the
         // parent. They are an exception to the "hypothetical clip test".
@@ -157,12 +153,23 @@ T.Control {
                  closeButton.hovered ||
                  fullscreenButton.hovered)
 
-        Widgets.IconButton {
+        component PIPButton: Widgets.IconToolButton {
+            implicitWidth: VLCStyle.bannerButton_width
+            implicitHeight: VLCStyle.bannerButton_height
+
+            overVideo: true
+            color: "white"
+        }
+
+        PIPButton {
             id: playButton
 
             anchors.centerIn: parent
 
-            font.pixelSize: VLCStyle.icon_large
+            implicitWidth: VLCStyle.dp(44, VLCStyle.scale)
+            implicitHeight: implicitWidth
+
+            font.pixelSize: VLCStyle.icon_normal
 
             description: qsTr("play/pause")
 
@@ -173,52 +180,41 @@ T.Control {
                   ? VLCIcons.pause_filled
                   : VLCIcons.play_filled
 
-            textStyle: root.textStyle
-
             onClicked: MainPlaylistController.togglePlayPause()
         }
 
-        Widgets.IconButton {
+        PIPButton {
             id: closeButton
 
             anchors {
                 top: parent.top
-                topMargin: VLCStyle.margin_small
                 right: parent.right
-                rightMargin: VLCStyle.margin_small
+                margins: VLCStyle.margin_xsmall
             }
 
-            font.pixelSize: VLCStyle.icon_PIP
             description: qsTr("close video")
 
             AccessibleCompat.id: "pipCloseButton"
 
             text: VLCIcons.close
 
-            textStyle: root.textStyle
-
             onClicked: MainPlaylistController.stop()
         }
 
-        Widgets.IconButton {
+        PIPButton {
             id: fullscreenButton
 
             anchors {
                 top: parent.top
-                topMargin: VLCStyle.margin_small
                 left: parent.left
-                leftMargin: VLCStyle.margin_small
+                margins: VLCStyle.margin_xsmall
             }
-
-            font.pixelSize: VLCStyle.icon_PIP
 
             description: qsTr("maximize player")
 
             AccessibleCompat.id: "pipFullscreenButton"
 
             text: VLCIcons.fullscreen
-
-            textStyle: root.textStyle
 
             onClicked: MainCtx.playerView = true
         }

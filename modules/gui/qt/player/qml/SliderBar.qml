@@ -28,6 +28,10 @@ import VLC.MainInterface
 T.ProgressBar {
     id: control
 
+    // the time always goes from left to right
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
+
     readonly property real _hoveredScalingFactor: 1.8
     property int barHeight: VLCStyle.dp(5, VLCStyle.scale)
     readonly property real _scaledBarHeight: control.barHeight * _hoveredScalingFactor
@@ -42,6 +46,15 @@ T.ProgressBar {
     property real _tooltipPosition: (Widgets.PointingToolTipAttached.instance?.pos.x ?? 0.0) / width
 
     property color backgroundColor: Theme.bg.primary
+
+    // color of the handle
+    property color handleColor: Theme.fg.primary
+
+    // otherwise the handle is shown when the bar is hovered or focused
+    property bool handleAlwaysVisible: false
+
+    // extra distance above and below the bar where the mouse is accepted
+    property real hitMargin: 0
     property real touchHandlerMargin: VLCStyle.touchHandlerMargin
 
     Keys.onRightPressed: Player.jumpFwd()
@@ -204,6 +217,8 @@ T.ProgressBar {
     HoverHandler {
         id: hoverHandler
 
+        margin: control.hitMargin
+
         onHoveredChanged: () => {
             if (hovered) {
                 if(Player.hasChapters)
@@ -226,7 +241,7 @@ T.ProgressBar {
             gesturePolicy: TapHandler.WithinBounds
 
             // Make it easier to tap with touch screen:
-            margin: MainCtx.usingTouch ? control.touchHandlerMargin : 0.0
+            margin: MainCtx.usingTouch ? control.touchHandlerMargin : control.hitMargin
 
             onPressedChanged: {
                 if (pressed) {
@@ -243,7 +258,7 @@ T.ProgressBar {
             acceptedButtons: Qt.LeftButton
 
             // Make it easier to drag with touch screen:
-            margin: MainCtx.usingTouch ? control.touchHandlerMargin : 0
+            margin: MainCtx.usingTouch ? control.touchHandlerMargin : control.hitMargin
 
             target: null
             dragThreshold: 0
@@ -539,7 +554,7 @@ T.ProgressBar {
                     from: 0.0
                     to: bufferRect.bufferFrames
                     duration: VLCStyle.durationSliderBouncing
-                    easing.type: "OutBounce"
+                    easing.type: Easing.InOutCubic
                 }
                 PauseAnimation {
                     duration: VLCStyle.duration_veryLong
@@ -548,7 +563,7 @@ T.ProgressBar {
                     from: bufferRect.bufferFrames
                     to: 0.0
                     duration: VLCStyle.durationSliderBouncing
-                    easing.type: "OutBounce"
+                    easing.type: Easing.InOutCubic
                 }
                 PauseAnimation {
                     duration: VLCStyle.duration_veryLong
@@ -560,15 +575,15 @@ T.ProgressBar {
     Rectangle {
         id: sliderHandle
 
-        property int _size: control.barHeight * 3
+        property int _size: VLCStyle.dp(12, VLCStyle.scale)
 
         x: (control.visualPosition * control.availableWidth) - width / 2
         y: (control.barHeight - height) / 2
 
         implicitWidth: sliderHandle._size
         implicitHeight: sliderHandle._size
-        radius: VLCStyle.margin_small
-        color: control.Theme.fg.primary
+        radius: width / 2
+        color: control.handleColor
 
         // We use dynamic mutability group because time interpolation
         // may induce rapid change:
@@ -610,14 +625,17 @@ T.ProgressBar {
                     PropertyAction { target: sliderHandle; property: "visible"; value: true; }
                     NumberAnimation {
                         target: sliderHandle; properties: "implicitWidth,implicitHeight"
-                        to: sliderHandle._size * (0.8 * control._hoveredScalingFactor)
+                        to: Math.round(sliderHandle._size * 1.33)
                         duration: VLCStyle.duration_short; easing.type: Easing.InSine
                     }
                 }
             }
         ]
 
-        state: (hoverHandler.hovered || control.visualFocus)
+        // shown by the transitions
+        visible: false
+
+        state: (control.handleAlwaysVisible || hoverHandler.hovered || control.visualFocus)
                ? ((control._currentChapterHovered || (Player.hasChapters && fsm._state === fsm.fsmHeld)) ? "visibleLarge" : "visible")
                : "hidden"
     }

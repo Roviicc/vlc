@@ -41,7 +41,10 @@ Loader {
     required property Component grid
     required property Component list
 
-    // component to load when provided model is empty
+    // always use the grid, for the views that are displayed as a row
+    property bool gridOnly: false
+
+    // component to load when provided model is empty, see also `Widgets.EmptyPage`
     required property Component emptyLabel
 
     // view's model
@@ -50,15 +53,10 @@ Loader {
     // behave like a Page
     property var pagePrefix: []
 
-    // default `loadingComponent` which is instantiated as `_loadingItem`
-    // only once, i.e., when the model is loading for the first time
-    property Component loadingComponent: Component {
-        Widgets.ProgressIndicator {
-            text: ""
-        }
-    }
+    // component to load when the model takes a very long time
+    property Component slowLabel: null
 
-    property Item _loadingItem: null
+    property bool _slow: false
 
     readonly property bool isLoading: model.loading
 
@@ -76,13 +74,7 @@ Loader {
             MainCtx.unsetCursor(root)
         }
 
-        if (isLoading && !_loadingItem && loadingComponent)
-            _loadingItem = loadingComponent.createObject(this, {
-                "anchors.centerIn": root,
-                "visible": false,
-                "z": 1
-            })
-        else if (!isLoading && _loadingItem) _loadingItem.visible = false
+        _slow = false
     }
 
     readonly property int count: model.count
@@ -122,7 +114,7 @@ Loader {
 
     // NOTE: We have to use a Component here. When using a var the onCurrentComponentChanged event
     //       gets called multiple times even when the currentComponent stays the same.
-    property Component currentComponent: MainCtx.gridView ? grid : list
+    property Component currentComponent: (gridOnly || MainCtx.gridView) ? grid : list
 
     // ### StackView compat:
     property alias initialItem: root.sourceComponent
@@ -243,14 +235,21 @@ Loader {
             setCurrentItemFocus(reason)
     }
 
+    Widgets.LoadingShapes {
+        anchors.fill: parent
+
+        z: 1
+
+        view: root.currentItem
+        loading: root.isLoading && root.count === 0 && !root._slow
+    }
+
     Timer {
-        running: isLoading && _loadingItem
+        running: root.isLoading && root.slowLabel && root.count === 0
 
-        interval: VLCStyle.duration_humanMoment
+        interval: 10000
 
-        onTriggered: {
-            _loadingItem.visible = true
-        }
+        onTriggered: root._slow = true
     }
 
     Loader {
@@ -260,23 +259,15 @@ Loader {
 
         z: 1
 
-        // We can not depend on the existence of loading indicator here, unless we want this to be a delayed binding.
-        // Instead, use the condition where loading indicator is created (either shown, or pending to be shown):
-        active: (root.count === 0) && root.emptyLabel && (!root.isLoading || !root.loadingComponent)
+        active: (root.count === 0) && (root._slow || (root.emptyLabel && !root.isLoading))
 
-        sourceComponent: emptyLabel
+        sourceComponent: root._slow ? root.slowLabel : root.emptyLabel
 
         onLoaded: {
             item.focus = true
             if (root.activeFocus)
                 root.setCurrentItemFocus()
         }
-    }
-
-    Binding {
-        target: emptyLabelLoader.item as Widgets.EmptyLabel
-        property: "heightLimit"
-        value: root.height
     }
 
     // Keep focus in the visible view when the loader is focused.

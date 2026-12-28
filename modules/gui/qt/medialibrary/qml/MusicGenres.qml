@@ -293,10 +293,12 @@ MainViewLoader {
     Component {
         id: emptyLabelComponent
 
-        Widgets.EmptyLabelButton {
-            text: qsTr("No genres found\nPlease try adding sources")
+        Widgets.EmptyPage {
+            listModel: genreModel
+            emptyIcon: VLCIcons.genre
+
+            emptyText: qsTr("No genres found\nPlease try adding sources")
             Navigation.parentItem: root
-            cover: VLCStyle.noArtAlbumCover
         }
     }
 }

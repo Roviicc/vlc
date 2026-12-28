@@ -35,10 +35,18 @@ Dialog {
 
     anchors.centerIn: T.Overlay.overlay
 
-    padding: VLCStyle.margin_normal
-    margins: VLCStyle.margin_large
+    // shown in front of the title when the answer matters
+    property bool warning: false
 
-    implicitWidth: contentWidth > 0 ? contentWidth + leftPadding + rightPadding : 0
+    property int preferredWidth: VLCStyle.dp(480, VLCStyle.scale)
+
+    padding: VLCStyle.margin_large
+    topPadding: VLCStyle.margin_xsmall
+    margins: VLCStyle.margin_normal
+
+    width: Math.min(preferredWidth,
+                    Math.max(0, (T.Overlay.overlay?.width ?? preferredWidth) - leftMargin - rightMargin))
+
     implicitHeight: (header && header.visible ? header.implicitHeight + spacing : 0)
                     + (footer && footer.visible ? footer.implicitHeight + spacing : 0)
                     + (contentHeight > 0 ? contentHeight + topPadding + bottomPadding : 0)
@@ -48,72 +56,79 @@ Dialog {
     Theme.palette: VLCStyle.palette
     Theme.colorSet: Theme.Window
 
-    T.Overlay.modal: Item {
-        Rectangle {
-            anchors.fill: blur
+    T.Overlay.modal: Rectangle {
+        color: Qt.rgba(0, 0, 0, (VLCStyle.palette?.isDark ?? false) ? 0.6 : 0.4)
 
-            visible: !blur.visible
-
-            color: control.Theme.bg.primary
-
-            opacity: 0.6
-        }
-
-        Widgets.DualKawaseBlur {
-            id: blur
-
-            anchors.fill: parent
-            anchors.margins: MainCtx.windowExtendedMargin
-
-            visible: MainCtx.backdropBlurRequested() && blur.available
-
-            mode: Widgets.DualKawaseBlur.Mode.SixPass
-
-            source: ShaderEffectSource {
-                sourceItem: blur.visible ? control.rootWindow : null
-                live: true
-                hideSource: true
-            }
-
-            radius: 2
+        Behavior on opacity {
+            NumberAnimation { duration: VLCStyle.duration_short }
         }
     }
 
     background: Rectangle {
-        color: control.Theme.bg.primary
+        color: control.Theme.bg.secondary
+
+        radius: VLCStyle.panel_radius
+
+        border.width: VLCStyle.border
+        border.color: control.Theme.border
 
         Widgets.RoundedRectangleShadow {
-            yOffset: VLCStyle.dp(4, VLCStyle.scale)
-            blurRadius: VLCStyle.dp(3, VLCStyle.scale)
+            yOffset: VLCStyle.dp(24, VLCStyle.scale)
+            blurRadius: VLCStyle.dp(64, VLCStyle.scale)
 
-            visible: (parent.color.a > 0.0)
-
-            opacity: 0.2
-
-            color: "black"
+            color: Qt.rgba(0, 0, 0, 0.24)
         }
     }
 
-    //FIXME use the right xxxLabel class
-    header: T.Label {
-        text: control.title
-        visible: control.title
-        elide: Label.ElideRight
-        font.bold: true
-        color: control.Theme.fg.primary
-        padding: 6
-        background: Rectangle {
-            x: 1; y: 1
-            width: parent.width - 2
-            height: parent.height - 1
-            color: control.Theme.bg.primary
+    header: ColumnLayout {
+        visible: control.title.length > 0 || control.warning
+
+        spacing: VLCStyle.margin_xsmall
+
+        Widgets.IconLabel {
+            Layout.topMargin: VLCStyle.margin_large
+            Layout.leftMargin: VLCStyle.margin_large
+            Layout.bottomMargin: titleLabel.visible ? -VLCStyle.margin_normal : 0
+
+            visible: control.warning
+
+            text: VLCIcons.warning
+
+            color: control.Theme.fg.neutral
+
+            font.pixelSize: VLCStyle.icon_normal
+        }
+
+        T.Label {
+            id: titleLabel
+
+            Layout.fillWidth: true
+            Layout.topMargin: VLCStyle.margin_large
+            Layout.leftMargin: VLCStyle.margin_large
+            Layout.rightMargin: VLCStyle.margin_large
+
+            visible: text.length > 0
+
+            text: control.title
+            textFormat: Text.PlainText
+
+            horizontalAlignment: Text.AlignLeft
+
+            wrapMode: Text.Wrap
+
+            font.pixelSize: VLCStyle.fontSize_xxlarge
+            font.weight: Font.DemiBold
+
+            color: control.Theme.fg.primary
+
+            Accessible.role: Accessible.Heading
         }
     }
 
     exit: Transition {
-        OpacityAnimator { from: 1.0; to: 0.0 }
+        OpacityAnimator { from: 1.0; to: 0.0; duration: VLCStyle.duration_short; easing.type: Easing.InCubic }
     }
     enter: Transition {
-        OpacityAnimator { from: 0.0; to: 1.0 }
+        OpacityAnimator { from: 0.0; to: 1.0; duration: VLCStyle.duration_long; easing.type: Easing.OutCubic }
     }
 }

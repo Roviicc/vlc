@@ -16,13 +16,25 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
 #include "systempalette.hpp"
+#include "designtokens.hpp"
+#include "nativestyle.hpp"
 #include <QGuiApplication>
 #include <QPalette>
+#include <QStyleHints>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+# include <QAccessibilityHints>
+#endif
 #include <QSettings>
 #include <QFile>
 #include <maininterface/mainctx.hpp>
 #include <vlc_modules.h>
 #include <vlc_picture.h>
+
+#include <cmath>
+
+#ifdef _WIN32
+# include <windows.h>
+#endif
 
 namespace {
 
@@ -95,6 +107,21 @@ bool isGTKBasedEnvironment()
 }
 #endif
 
+
+static bool systemColorsRequested()
+{
+#ifdef _WIN32
+    HIGHCONTRASTW contrast {};
+    contrast.cbSize = sizeof(contrast);
+    return SystemParametersInfoW(SPI_GETHIGHCONTRAST, contrast.cbSize, &contrast, 0)
+        && (contrast.dwFlags & HCF_HIGHCONTRASTON);
+#elif QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
+    const auto accessibility = QGuiApplication::styleHints()->accessibility();
+    return accessibility && accessibility->contrastPreference() == Qt::ContrastPreference::HighContrast;
+#else
+    return false;
+#endif
+}
 
 static void PaletteChangedCallback(vlc_qt_theme_provider_t*, void* data)
 {
@@ -318,13 +345,11 @@ void SystemPalette::componentComplete()
             assert(qApp);
             const auto palette = qApp->palette();
 
-            orange500 = palette.color(QPalette::Normal, QPalette::Accent);
-            orange800 = orange500.lighter(150);
+            m_accent = palette.color(QPalette::Normal, QPalette::Accent);
         }
         else
         {
-            orange500 = QColor(accentColor);
-            orange800 = orange500.lighter(150);
+            m_accent = QColor(accentColor);
         }
 
         free(accentColor);
@@ -470,434 +495,258 @@ QColor SystemPalette::getColor(Theme::ColorSet colorSet, Theme::ColorSection sec
 void SystemPalette::makeLightPalette()
 {
     m_isDark = false;
-
-    typedef Theme C;
-
-    m_colorMap.clear();
-
-    //base set
-    {
-        C::ColorSet CS = C::View;
-        setColor(CS, C::Bg, C::Primary, C::Normal, lightGrey100 );
-        setColor(CS, C::Bg, C::Secondary, C::Normal, Qt::white );
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, darkGrey300);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.3));
-
-        setColor(CS, C::Fg, C::Secondary, C::Normal, setColorAlpha(Qt::black, 0.7));
-
-        setColor(CS, C::Bg, C::Negative, C::Normal, QColor("#fde7e9")); //FIXME
-        setColor(CS, C::Fg, C::Negative, C::Normal, Qt::red);
-
-        setColor(CS, C::Bg, C::Neutral, C::Normal, QColor("#e4dab8")); //FIXME
-        setColor(CS, C::Fg, C::Neutral, C::Normal, orange800);
-
-        setColor(CS, C::Bg, C::Positive, C::Normal, QColor("#dff6dd")); //FIXME
-        setColor(CS, C::Fg, C::Positive, C::Normal, Qt::green);
-
-        setColor(CS, C::Decoration, C::VisualFocus, C::Normal, setColorAlpha(Qt::black, 0.0) );
-        setColor(CS, C::Decoration, C::VisualFocus, C::Focused, Qt::black );
-
-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::black, 0.4) );
-        setColor(CS, C::Decoration, C::Border, C::Focused, setColorAlpha(Qt::black, 0.7) );
-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::black, 0.7) );
-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::black, 0.0) );
-
-        setColor(CS, C::Decoration, C::Separator, C::Normal, QColor("#E0E0E0")); //FIXME not a predef
-
-        setColor(CS, C::Decoration, C::Shadow, C::Normal, setColorAlpha(Qt::black, 0.22));
-
-        setColor(CS, C::Decoration, C::Accent, C::Normal, orange800);
-        setColor(CS, C::Fg, C::Link, C::Normal, orange800 /* accent */);
-    }
-
-    //window banner & miniplayer
-    {
-        C::ColorSet CS = C::Window;
-        setColor(CS, C::Bg, C::Primary, C::Normal, lightGrey400); //looks not white in figma more like #FDFDFD
-        setColor(CS, C::Bg, C::Secondary, C::Normal, lightGrey400);
-        setColor(CS, C::Decoration, C::Border, C::Normal, QColor{"#E0E0E0"}); //FIXME not a predef
-    }
-
-    //badges
-    {
-        C::ColorSet CS = C::Badge;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.6));
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
-    }
-
-    //tab button
-    {
-        C::ColorSet CS = C::TabButton;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(lightGrey300, 0.0));
-        setColor(CS, C::Bg, C::Primary, C::Focused, lightGrey300);
-        setColor(CS, C::Bg, C::Primary, C::Hovered, lightGrey300);
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.6));
-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::black);
-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::black);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.2));
-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::black);
-    }
-
-    //tool button
-    {
-        C::ColorSet CS = C::ToolButton;
-        setColor(CS, C::Bg, C::Primary, C::Normal, Qt::transparent);
-        setColor(CS, C::Bg, C::Primary, C::Hovered, setColorAlpha(Qt::black, 0.08));
-        setColor(CS, C::Bg, C::Primary, C::Pressed, setColorAlpha(Qt::black, 0.15));
-        setColor(CS, C::Bg, C::Secondary, C::Normal, lightGrey400);
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.6));
-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::black);
-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::black);
-        setColor(CS, C::Fg, C::Primary, C::Pressed, Qt::black);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.2));
-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::black);
-
-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
-    }
-
-    //menubar
-    {
-        C::ColorSet CS = C::MenuBar;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(lightGrey700, 0.0));
-        setColor(CS, C::Bg, C::Primary, C::Focused, lightGrey700);
-        setColor(CS, C::Bg, C::Primary, C::Hovered, lightGrey700);
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.2));
-    }
-
-    //Item
-    {
-        C::ColorSet CS = C::Item;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(lightGrey600, 0.0));
-        setColor(CS, C::Bg, C::Primary, C::Focused, setColorAlpha(lightGrey600, 0.5));
-        setColor(CS, C::Bg, C::Primary, C::Hovered, setColorAlpha(lightGrey600, 0.5));
-
-        setColor(CS, C::Bg, C::Highlight, C::Normal, lightGrey600);
-        setColor(CS, C::Bg, C::Highlight, C::Focused, setColorAlpha(lightGrey600, 0.8));
-        setColor(CS, C::Bg, C::Highlight, C::Hovered, setColorAlpha(lightGrey600, 0.8));
-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::black);
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
-        setColor(CS, C::Fg, C::Secondary, C::Normal, setColorAlpha(Qt::black, 0.6));
-
-        setColor(CS, C::Decoration, C::Indicator, C::Normal, QColor("#9e9e9e")); //FIXME not a predef
-
-    }
-
-    //Accent Buttons
-    {
-        C::ColorSet CS = C::ButtonAccent;
-        setColor(CS, C::Bg, C::Primary, C::Normal, orange800);
-        setColor(CS, C::Bg, C::Primary, C::Pressed, QColor("#e65609"));  //FIXME not a predef
-        setColor(CS, C::Bg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.2));
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.3));
-
-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
-    }
-
-    //Standard Buttons
-    {
-        C::ColorSet CS = C::ButtonStandard;
-        setColor(CS, C::Bg, C::Primary, C::Normal, Qt::transparent);
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.6));
-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::black);
-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::black);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::black, 0.3));
-
-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
-    }
-
-    //tooltip
-    {
-        C::ColorSet CS = C::Tooltip;
-        setColor(CS, C::Bg, C::Primary, C::Normal, lightGrey200);
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
-    }
-
-    //slider
-    {
-        C::ColorSet CS = C::Slider;
-        setColor(CS, C::Bg, C::Primary, C::Normal, lightGrey400); //#EEEEEE on the designs
-        setColor(CS, C::Bg, C::Secondary, C::Normal, setColorAlpha("#lightGrey400", 0.2));
-        setColor(CS, C::Fg, C::Primary, C::Normal, orange800);
-        setColor(CS, C::Fg, C::Positive, C::Normal, "#0F7B0F");  //FIXME
-        setColor(CS, C::Fg, C::Neutral, C::Normal, "#9D5D00");  //FIXME
-        setColor(CS, C::Fg, C::Negative, C::Normal, "#C42B1C");  //FIXME
-    }
-
-    //Combo box
-    {
-        C::ColorSet CS = C::ComboBox;
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.8));
-        setColor(CS, C::Bg, C::Secondary, C::Normal, lightGrey500);
-    }
-
-    //TextField
-    {
-        C::ColorSet CS = C::TextField;
-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::black, 0.4) );
-        setColor(CS, C::Decoration, C::Border, C::Focused, orange800);
-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::black, 0.7) );
-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::black, 0.0) );
-
-        setColor(CS, C::Bg, C::Highlight, C::Normal, darkGrey800); //FIXME
-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::white); //FIXME
-    }
-
-    //Switch
-    {
-        C::ColorSet CS = C::Switch;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.05));
-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.55));
-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::black, 0.55));
-
-        setColor(CS, C::Bg, C::Secondary, C::Normal, orange800);
-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::white);
-    }
-
-    //SpinBox
-    {
-        C::ColorSet CS = C::SpinBox;
-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::black, 0.4) );
-        setColor(CS, C::Decoration, C::Border, C::Focused, orange800);
-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::black, 0.7) );
-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::black, 0.0) );
-
-        setColor(CS, C::Bg, C::Highlight, C::Normal, darkGrey800); //FIXME
-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::white); //FIXME
-    }
+    makePalette();
 }
 
 void SystemPalette::makeDarkPalette()
 {
     m_isDark = true;
+    makePalette();
+}
+
+void SystemPalette::makePalette()
+{
+    typedef Theme C;
+
+    using namespace DesignTokens;
+
+    Tokens t = m_isDark ? darkTokens() : lightTokens();
+    if (m_accent.isValid())
+        applyAccent(t, m_accent, m_isDark);
+
+    if (m_appliesToWidgets)
+        NativeStyle::setTokens(t, m_isDark);
 
     m_colorMap.clear();
 
-    typedef Theme C;
+    // sets the color of all the interactive states at once
+    const auto setStates = [this](C::ColorSet CS, C::ColorSection section, C::ColorName name,
+                                  const QColor& normal, const QColor& hovered,
+                                  const QColor& pressed, const QColor& disabled)
+    {
+        setColor(CS, section, name, C::Normal, normal);
+        setColor(CS, section, name, C::Focused, hovered);
+        setColor(CS, section, name, C::Hovered, hovered);
+        setColor(CS, section, name, C::Pressed, pressed);
+        setColor(CS, section, name, C::Disabled, disabled);
+    };
 
+    const auto setNoBorder = [this](C::ColorSet CS)
+    {
+        for (const auto state : { C::Normal, C::Focused, C::Hovered, C::Disabled })
+            setColor(CS, C::Decoration, C::Border, state, Qt::transparent);
+    };
+
+    const auto setFieldBorder = [this, &t](C::ColorSet CS)
+    {
+        setColor(CS, C::Decoration, C::Border, C::Normal, t.borderField);
+        setColor(CS, C::Decoration, C::Border, C::Focused, t.borderFocus);
+        setColor(CS, C::Decoration, C::Border, C::Hovered, t.text);
+        setColor(CS, C::Decoration, C::Border, C::Disabled, t.borderSubtle);
+    };
+
+    //base set, the other sets fall back on this one
     {
         C::ColorSet CS = C::View;
-        setColor(CS, C::Bg, C::Primary, C::Normal, darkGrey300 );
-        setColor(CS, C::Bg, C::Secondary, C::Normal, Qt::black );
+        setColor(CS, C::Bg, C::Primary, C::Normal, t.bgWindow);
+        setColor(CS, C::Bg, C::Secondary, C::Normal, t.bgSurface);
+        setColor(CS, C::Bg, C::Highlight, C::Normal, t.bgSelected);
 
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white );
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.3) );
+        setColor(CS, C::Fg, C::Primary, C::Normal, t.text);
+        setColor(CS, C::Fg, C::Primary, C::Disabled, t.textDisabled);
+        setColor(CS, C::Fg, C::Secondary, C::Normal, t.textSecondary);
+        setColor(CS, C::Fg, C::Secondary, C::Disabled, t.textDisabled);
+        setColor(CS, C::Fg, C::Highlight, C::Normal, t.text);
+        setColor(CS, C::Fg, C::Link, C::Normal, t.textBrand);
 
-        setColor(CS, C::Fg, C::Secondary, C::Normal, setColorAlpha(Qt::white, 0.6));
+        setColor(CS, C::Bg, C::Negative, C::Normal, t.bgDanger);
+        setColor(CS, C::Fg, C::Negative, C::Normal, t.textDanger);
+        setColor(CS, C::Bg, C::Neutral, C::Normal, t.bgWarning);
+        setColor(CS, C::Fg, C::Neutral, C::Normal, t.textWarning);
+        setColor(CS, C::Bg, C::Positive, C::Normal, t.bgSuccess);
+        setColor(CS, C::Fg, C::Positive, C::Normal, t.textSuccess);
 
-        setColor(CS, C::Bg, C::Negative, C::Normal, QColor(Qt::darkRed));
-        setColor(CS, C::Fg, C::Negative, C::Normal, Qt::red);
+        setColor(CS, C::Decoration, C::VisualFocus, C::Normal, setColorAlpha(t.borderFocus, 0.0));
+        setColor(CS, C::Decoration, C::VisualFocus, C::Focused, t.borderFocus);
 
-        setColor(CS, C::Bg, C::Neutral, C::Normal, QColor(Qt::darkYellow));
-        setColor(CS, C::Fg, C::Neutral, C::Normal, orange500);
+        setColor(CS, C::Decoration, C::Border, C::Normal, t.borderDefault);
+        setColor(CS, C::Decoration, C::Border, C::Focused, t.borderField);
+        setColor(CS, C::Decoration, C::Border, C::Hovered, t.borderField);
+        setColor(CS, C::Decoration, C::Border, C::Disabled, t.borderSubtle);
 
-        setColor(CS, C::Bg, C::Positive, C::Normal, QColor(Qt::darkGreen));
-        setColor(CS, C::Fg, C::Positive, C::Normal, Qt::green);
+        setColor(CS, C::Decoration, C::Separator, C::Normal, t.borderSubtle);
+        setColor(CS, C::Decoration, C::Indicator, C::Normal, t.borderField);
+        setColor(CS, C::Decoration, C::Shadow, C::Normal, setColorAlpha(Qt::black, m_isDark ? 0.4 : 0.14));
 
-        setColor(CS, C::Decoration, C::VisualFocus, C::Normal, setColorAlpha(Qt::white, 0.0) );
-        setColor(CS, C::Decoration, C::VisualFocus, C::Focused, Qt::white );
-
-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::white, 0.4) );
-        setColor(CS, C::Decoration, C::Border, C::Focused, setColorAlpha(Qt::white, 0.7) );
-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::white, 0.7) );
-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::white, 0.0) );
-
-        setColor(CS, C::Decoration, C::Shadow, C::Normal, setColorAlpha(Qt::black, 0.22));
-
-        setColor(CS, C::Decoration, C::Separator, C::Normal, darkGrey800);
-
-        setColor(CS, C::Decoration, C::Accent, C::Normal, orange500);
-        setColor(CS, C::Fg, C::Link, C::Normal, orange500);
+        setColor(CS, C::Decoration, C::Accent, C::Normal, t.textBrand);
     }
 
-    //window banner & miniplayer
+    //side bar, panels, player bar
     {
         C::ColorSet CS = C::Window;
-        setColor(CS, C::Bg, C::Primary, C::Normal, Qt::black); //FIXME
-        setColor(CS, C::Bg, C::Secondary, C::Normal, Qt::black);
-        setColor(CS, C::Decoration, C::Border, C::Normal, darkGrey800); //FIXME not a predef
+        setColor(CS, C::Bg, C::Primary, C::Normal, t.bgSurface);
+        setColor(CS, C::Bg, C::Secondary, C::Normal, t.bgRaised);
+        setColor(CS, C::Decoration, C::Border, C::Normal, t.borderSubtle);
     }
 
-    //badges
+    //badges, always drawn over a picture
     {
         C::ColorSet CS = C::Badge;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.8));
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::black);
+        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::black, 0.7));
+        setColor(CS, C::Bg, C::Secondary, C::Normal, setColorAlpha(Qt::white, 0.5));
+        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
+        setColor(CS, C::Decoration, C::Accent, C::Normal, m_accent.isValid() ? m_accent : QColor("#fe8a15"));
     }
 
-    //tab button
+    //tab button, side bar pages
     {
         C::ColorSet CS = C::TabButton;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey800, 0.0));
-        setColor(CS, C::Bg, C::Primary, C::Focused, darkGrey800);
-        setColor(CS, C::Bg, C::Primary, C::Hovered, darkGrey800);
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.6));
-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.2));
-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::white);
+        setStates(CS, C::Bg, C::Primary, setColorAlpha(t.quiet, 0.0), t.bgSelected, t.quietHover,
+                  setColorAlpha(t.quiet, 0.0));
+        setColor(CS, C::Bg, C::Secondary, C::Normal, t.bgSelected);
+        setStates(CS, C::Fg, C::Primary, t.text, t.text, t.text, t.textDisabled);
+        setColor(CS, C::Fg, C::Secondary, C::Normal, t.textBrand);
     }
 
     //tool button
     {
         C::ColorSet CS = C::ToolButton;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey800, 0.0));
-        setColor(CS, C::Bg, C::Primary, C::Hovered, darkGrey800);
-        setColor(CS, C::Bg, C::Primary, C::Pressed, darkGrey100);
-        setColor(CS, C::Bg, C::Secondary, C::Normal, Qt::black);
+        setStates(CS, C::Bg, C::Primary, setColorAlpha(t.quiet, 0.0), t.quiet, t.quietHover,
+                  setColorAlpha(t.quiet, 0.0));
+        setColor(CS, C::Bg, C::Secondary, C::Normal, t.quiet);
 
-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.6));
-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Pressed, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.2));
-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::white);
-
-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
+        setStates(CS, C::Fg, C::Primary, t.text, t.text, t.text, t.textDisabled);
+        setColor(CS, C::Fg, C::Secondary, C::Normal, t.text);
+        setNoBorder(CS);
     }
 
     //menubar
     {
         C::ColorSet CS = C::MenuBar;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey800, 0.0));
-        setColor(CS, C::Bg, C::Primary, C::Focused, darkGrey800);
-        setColor(CS, C::Bg, C::Primary, C::Hovered, darkGrey800);
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.2));
+        setStates(CS, C::Bg, C::Primary, setColorAlpha(t.quiet, 0.0), t.quiet, t.quietHover,
+                  setColorAlpha(t.quiet, 0.0));
+        setStates(CS, C::Fg, C::Primary, t.text, t.text, t.text, t.textDisabled);
     }
 
     //Item
     {
         C::ColorSet CS = C::Item;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey800, 0.0));
-        setColor(CS, C::Bg, C::Primary, C::Focused, setColorAlpha(darkGrey800, 0.5));
-        setColor(CS, C::Bg, C::Primary, C::Hovered, setColorAlpha(darkGrey800, 0.5));
+        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(t.bgHover, 0.0));
+        setColor(CS, C::Bg, C::Primary, C::Focused, t.bgHover);
+        setColor(CS, C::Bg, C::Primary, C::Hovered, t.bgHover);
 
-        setColor(CS, C::Bg, C::Highlight, C::Normal, darkGrey800);
-        setColor(CS, C::Bg, C::Highlight, C::Focused, setColorAlpha(darkGrey800, 0.8));
-        setColor(CS, C::Bg, C::Highlight, C::Hovered, setColorAlpha(darkGrey800, 0.8));
-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::white);
+        setColor(CS, C::Bg, C::Highlight, C::Normal, t.bgSelected);
+        setColor(CS, C::Bg, C::Highlight, C::Focused, t.quietHover);
+        setColor(CS, C::Bg, C::Highlight, C::Hovered, t.quietHover);
+        setColor(CS, C::Fg, C::Highlight, C::Normal, t.text);
 
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
-        setColor(CS, C::Fg, C::Secondary, C::Normal, setColorAlpha(Qt::white, 0.6));
+        setColor(CS, C::Fg, C::Primary, C::Normal, t.text);
+        setColor(CS, C::Fg, C::Secondary, C::Normal, t.textSecondary);
 
-        setColor(CS, C::Decoration, C::Indicator, C::Normal, QColor("#666666"));  //FIXME not a predef
+        setColor(CS, C::Decoration, C::Indicator, C::Normal, t.borderField);
     }
 
-    //Accent Buttons
+    //Accent Buttons, the main action
     {
         C::ColorSet CS = C::ButtonAccent;
-        setColor(CS, C::Bg, C::Primary, C::Normal, orange500);
-        setColor(CS, C::Bg, C::Primary, C::Pressed, QColor("#e67a30"));  //FIXME not a predef
-        setColor(CS, C::Bg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.2));
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.3));
-
-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
+        setStates(CS, C::Bg, C::Primary, t.fill, t.fillHover, t.fillPressed, t.quiet);
+        setStates(CS, C::Fg, C::Primary, t.onFill, t.onFill, t.onFill, t.textDisabled);
+        setNoBorder(CS);
     }
 
     //Standard Buttons
     {
         C::ColorSet CS = C::ButtonStandard;
-        setColor(CS, C::Bg, C::Primary, C::Normal, Qt::transparent);
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.6));
-        setColor(CS, C::Fg, C::Primary, C::Focused, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Hovered, Qt::white);
-        setColor(CS, C::Fg, C::Primary, C::Disabled, setColorAlpha(Qt::white, 0.3));
-
-        setColor(CS, C::Decoration, C::Border, C::Normal, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Focused, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Hovered, Qt::transparent);
-        setColor(CS, C::Decoration, C::Border, C::Disabled, Qt::transparent);
+        setStates(CS, C::Bg, C::Primary, t.quiet, t.quietHover, t.quietPressed, t.quiet);
+        setStates(CS, C::Fg, C::Primary, t.text, t.text, t.text, t.textDisabled);
+        setNoBorder(CS);
     }
 
     //tooltip
     {
         C::ColorSet CS = C::Tooltip;
-        setColor(CS, C::Bg, C::Primary, C::Normal, darkGrey200);
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
+        setColor(CS, C::Bg, C::Primary, C::Normal, t.bgRaised);
+        setColor(CS, C::Fg, C::Primary, C::Normal, t.text);
+        setColor(CS, C::Decoration, C::Border, C::Normal, t.borderDefault);
     }
 
     //slider
     {
         C::ColorSet CS = C::Slider;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha("#929292", 0.2)); //FIXME not in the palette
-        setColor(CS, C::Bg, C::Primary, C::Focused, setColorAlpha("#929292", 0.4));
-        setColor(CS, C::Bg, C::Primary, C::Hovered, setColorAlpha("#929292", 0.4));
-
-        setColor(CS, C::Fg, C::Primary, C::Normal, orange500);
-        setColor(CS, C::Fg, C::Positive, C::Normal, "#0F7B0F");  //FIXME
-        setColor(CS, C::Fg, C::Neutral, C::Normal, "#9D5D00");  //FIXME
-        setColor(CS, C::Fg, C::Negative, C::Normal, "#C42B1C");  //FIXME
+        setColor(CS, C::Bg, C::Primary, C::Normal, t.borderDefault);
+        setColor(CS, C::Bg, C::Secondary, C::Normal, setColorAlpha(t.borderDefault, 0.4));
+        setColor(CS, C::Fg, C::Primary, C::Normal, t.progress);
+        setColor(CS, C::Fg, C::Positive, C::Normal, t.textSuccess);
+        setColor(CS, C::Fg, C::Neutral, C::Normal, t.textWarning);
+        setColor(CS, C::Fg, C::Negative, C::Normal, t.textDanger);
     }
 
     //Combo box
     {
         C::ColorSet CS = C::ComboBox;
-        setColor(CS, C::Fg, C::Primary, C::Normal, Qt::white);
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(darkGrey300, 0.8));
-        setColor(CS, C::Bg, C::Secondary, C::Normal, darkGrey500);
+        setColor(CS, C::Fg, C::Primary, C::Normal, t.text);
+        setColor(CS, C::Fg, C::Primary, C::Disabled, t.textDisabled);
+        setColor(CS, C::Bg, C::Primary, C::Normal, t.bgRaised);
+        setColor(CS, C::Bg, C::Secondary, C::Normal, t.bgSelected);
+        setFieldBorder(CS);
     }
 
-    //TextField
+    //TextField, SpinBox
+    for (const auto CS : { C::TextField, C::SpinBox })
     {
-        C::ColorSet CS = C::TextField;
-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::white, 0.4) );
-        setColor(CS, C::Decoration, C::Border, C::Focused, orange500 );
-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::white, 0.7) );
-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::white, 0.0) );
-
-        setColor(CS, C::Bg, C::Highlight, C::Normal, lightGrey600); //FIXME
-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::black); //FIXME
+        setColor(CS, C::Fg, C::Negative, C::Normal, t.textDanger);
+        setFieldBorder(CS);
+        setColor(CS, C::Bg, C::Highlight, C::Normal, t.borderFocus);
+        setColor(CS, C::Fg, C::Highlight, C::Normal, m_isDark ? Qt::black : Qt::white);
     }
 
     //Switch
     {
         C::ColorSet CS = C::Switch;
-        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.05));
-        setColor(CS, C::Fg, C::Primary, C::Normal, setColorAlpha(Qt::white, 0.55));
-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::white, 0.55));
-        setColor(CS, C::Bg, C::Secondary, C::Normal, orange500);
-        setColor(CS, C::Fg, C::Secondary, C::Normal, Qt::black);
-    }
+        setColor(CS, C::Bg, C::Primary, C::Normal, setColorAlpha(t.quiet, 0.0));
+        setColor(CS, C::Fg, C::Primary, C::Normal, t.borderField);
+        setColor(CS, C::Decoration, C::Border, C::Normal, t.borderField);
 
-    //Spinbox
+        setColor(CS, C::Bg, C::Secondary, C::Normal, t.fill);
+        setColor(CS, C::Fg, C::Secondary, C::Normal, t.onFill);
+    }
+}
+
+// The providers don't know all the colors that the interface uses. The other
+// sets fall back on the view, so it must have them all.
+void SystemPalette::completePalette()
+{
+    typedef Theme C;
+
+    const auto complete = [this](C::ColorSection section, C::ColorName name,
+                                 C::ColorSection fromSection, C::ColorName fromName)
     {
-        C::ColorSet CS = C::SpinBox;
-        setColor(CS, C::Decoration, C::Border, C::Normal, setColorAlpha(Qt::white, 0.4) );
-        setColor(CS, C::Decoration, C::Border, C::Focused, orange500 );
-        setColor(CS, C::Decoration, C::Border, C::Hovered, setColorAlpha(Qt::white, 0.7) );
-        setColor(CS, C::Decoration, C::Border, C::Disabled, setColorAlpha(Qt::white, 0.0) );
+        if (!m_colorMap.contains(makeKey(C::View, section, name, C::Normal)))
+            setColor(C::View, section, name, C::Normal,
+                     getColor(C::View, fromSection, fromName, C::Normal));
+    };
 
-        setColor(CS, C::Bg, C::Highlight, C::Normal, lightGrey600); //FIXME
-        setColor(CS, C::Fg, C::Highlight, C::Normal, Qt::black); //FIXME
+    complete(C::Bg, C::Secondary, C::Bg, C::Primary);
+    complete(C::Fg, C::Secondary, C::Fg, C::Primary);
+
+    complete(C::Decoration, C::Border, C::Fg, C::Primary);
+    complete(C::Decoration, C::Accent, C::Fg, C::Primary);
+    complete(C::Decoration, C::VisualFocus, C::Fg, C::Primary);
+    complete(C::Decoration, C::Separator, C::Decoration, C::Border);
+    complete(C::Decoration, C::Shadow, C::Decoration, C::Border);
+    complete(C::Decoration, C::Indicator, C::Decoration, C::Border);
+
+    // a background and what is written on it go together
+    for (const auto name : { C::Highlight, C::Negative, C::Neutral, C::Positive })
+    {
+        if (m_colorMap.contains(makeKey(C::View, C::Bg, name, C::Normal))
+            && m_colorMap.contains(makeKey(C::View, C::Fg, name, C::Normal)))
+            continue;
+        setColor(C::View, C::Bg, name, C::Normal, getColor(C::View, C::Bg, C::Secondary, C::Normal));
+        setColor(C::View, C::Fg, name, C::Normal, getColor(C::View, C::Fg, C::Primary, C::Normal));
     }
+
+    complete(C::Fg, C::Link, C::Decoration, C::Accent);
 }
 
 void SystemPalette::makeSystemPalette()
@@ -917,8 +766,11 @@ void SystemPalette::makeSystemPalette()
         return;
     }
 
+    // The colors of the interface are ours, the system only tells if they should
+    // be light or dark. If the user asked the system for more contrast, use the
+    // system colors as they are.
     m_colorMap.clear();
-    int ret = palette->update();
+    int ret = systemColorsRequested() ? palette->update() : VLC_EGENERIC;
     if (ret != VLC_SUCCESS)
     {
         if (palette->isThemeDark())
@@ -929,6 +781,7 @@ void SystemPalette::makeSystemPalette()
     else
     {
         m_isDark = palette->isThemeDark();
+        completePalette();
     }
 
     m_palettePriv = std::move(palette);

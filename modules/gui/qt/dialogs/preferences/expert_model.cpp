@@ -38,6 +38,7 @@
 #include <QContextMenuEvent>
 
 #include "expert_model.hpp"
+#include "settings_widgets.hpp"
 #include "preferences_widgets.hpp"
 
 #include <vlc_config_cat.h>
@@ -80,6 +81,20 @@ ExpertPrefsTableItem::ExpertPrefsTableItem( module_config_t *config,
 
     updateMatchesDefault();
     updateValueDisplayString();
+    initial_value = currentValue();
+}
+
+QVariant ExpertPrefsTableItem::currentValue() const
+{
+    switch ( CONFIG_CLASS( cfg_item->i_type ) )
+    {
+        case CONFIG_ITEM_FLOAT:
+            return cfg_item->value.f;
+        case CONFIG_ITEM_STRING:
+            return QString( qfu( cfg_item->value.psz ) );
+        default:
+            return QVariant::fromValue<qint64>( cfg_item->value.i );
+    }
 }
 
 ExpertPrefsTableItem::~ExpertPrefsTableItem()
@@ -107,6 +122,7 @@ const QString &ExpertPrefsTableItem::getDescription()
 
 void ExpertPrefsTableItem::updateMatchesDefault()
 {
+    last_edit = SettingsRow::nextEdit();
     switch ( CONFIG_CLASS( getType() ) )
     {
         case CONFIG_ITEM_FLOAT:
@@ -178,6 +194,7 @@ void ExpertPrefsTableItem::setToDefault()
         cfg_item->value = cfg_item->orig;
 
     matches_default = true;
+    last_edit = SettingsRow::nextEdit();
     updateValueDisplayString();
 }
 
@@ -422,6 +439,11 @@ bool ExpertPrefsTableModel::submit()
     {
         ExpertPrefsTableItem *item = items[i];
 
+        /* the other views may have changed the ones which were not changed here,
+         * or have changed them later */
+        if( !item->isModified() || other_edits.value( item->cfg_item->psz_name ) > item->last_edit )
+            continue;
+
         /* save from copy to actual */
         switch ( CONFIG_CLASS( item->getType() ) )
         {
@@ -438,4 +460,15 @@ bool ExpertPrefsTableModel::submit()
         }
     }
     return true;
+}
+
+QStringList ExpertPrefsTableModel::modifiedNames() const
+{
+    QStringList names;
+    for( const ExpertPrefsTableItem *item : items )
+    {
+        if( item->isModified() )
+            names.append( item->name );
+    }
+    return names;
 }

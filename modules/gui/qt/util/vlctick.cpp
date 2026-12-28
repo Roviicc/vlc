@@ -214,7 +214,7 @@ VLCDuration& VLCDuration::operator+=(const VLCDuration &rhs)
 VLCDuration VLCDuration::operator-(const VLCDuration &rhs) const
 {
     if (m_valid || rhs.m_valid)
-        return VLCDuration{m_ticks + rhs.m_ticks};
+        return VLCDuration{m_ticks - rhs.m_ticks};
     return VLCDuration{};
 }
 

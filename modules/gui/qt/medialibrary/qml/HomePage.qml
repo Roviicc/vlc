@@ -33,20 +33,22 @@ Widgets.PageExt {
 
     property var pagePrefix: [] // behave like a Page
 
-    property var sortModel: [
-        { text: qsTr("Alphabetic"), criteria: "title" },
-        { text: qsTr("Duration"), criteria: "duration" }
-    ]
-
     title: qsTr("Home")
 
-    hasGridListMode: true
+    // The rows show the last items, the pages opened with "See All" can be sorted
+    // and filtered
+    sortModel: null
+    hasGridListMode: false
+    isSearchable: false
 
-    isSearchable: true
+    headerAction: flickable._hasMedias ? openFileComponent : null
 
-    property real listCoverHeight: VLCStyle.listAlbumCover_height
-    property real listCoverWidth: VLCStyle.listAlbumCover_width
-    property real listCoverRadius: VLCStyle.listAlbumCover_radius
+    Component {
+        id: openFileComponent
+
+        OpenFileSplitButton {}
+    }
+
 
     Theme.colorSet: Theme.View
 
@@ -58,28 +60,41 @@ Widgets.PageExt {
         contentYBehavior.enabled = false
     }
 
+    readonly property var _rows: [continueWatchingRow, favoritesRow, newVideoRow, newMusicRow]
+
+    // changes when the media are loaded
+    readonly property Item _firstRow: _rows.find((row) => row.visible) ?? null
+
+    property int _focusReason: Qt.OtherFocusReason
+
+    on_FirstRowChanged: {
+        // The page is given the focus before its content is known
+        if (activeFocus && !_rows.some((row) => row.visible && row.activeFocus)
+                && !(header?.activeFocus))
+            Qt.callLater(setCurrentItemFocus, _focusReason)
+    }
+
     function setCurrentItemFocus(reason) {
+        _focusReason = reason
+
         // `focus` is checked, because that indicates the item that has the focus within the focus scope
-        if (continueWatchingRow.focus)
-            continueWatchingRow.setCurrentItemFocus(reason)
-        else if (favoritesRow.focus)
-            favoritesRow.setCurrentItemFocus(reason)
-        else if (newVideoRow.focus)
-            newVideoRow.setCurrentItemFocus(reason)
-        else if (newMusicRow.focus)
-            newMusicRow.setCurrentItemFocus(reason)
+        const row = _rows.find((row) => row.focus && row.visible) ?? _firstRow
+        if (row)
+            row.setCurrentItemFocus(reason)
+        else if (emptyState.visible)
+            emptyState.forceActiveFocus(reason)
         else
-            coneNButtons.forceActiveFocus(reason)
+            root.forceActiveFocus(reason)
     }
 
     contentItem: Flickable {
         id: flickable
 
-        implicitWidth: Math.max(coneNButtons.implicitWidth, mediaRows.implicitWidth)
-        implicitHeight: coneNButtons.implicitHeight + (_hasMedias ? mediaRows.implicitHeight : 0)
+        implicitWidth: Math.max(emptyState.implicitWidth, mediaRows.implicitWidth)
+        implicitHeight: _hasMedias ? mediaRows.implicitHeight : emptyState.implicitHeight
 
         contentWidth: width
-        contentHeight: _hasMedias ? coneNButtons.implicitHeight + mediaRows.implicitHeight
+        contentHeight: _hasMedias ? mediaRows.implicitHeight
                                   : height - topMargin - bottomMargin
 
         flickableDirection: Flickable.AutoFlickIfNeeded
@@ -149,40 +164,49 @@ Widgets.PageExt {
             // jumps when it is enabled again later on.
         }
 
-        NoMedialibHome.ConeNButtons {
-            id: coneNButtons
+        Widgets.EmptyState {
+            id: emptyState
 
-            focus: true
+            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width - 2 * VLCStyle.margin_normal)
 
-            orientation: flickable._hasMedias ? Qt.Horizontal : Qt.Vertical
+            visible: !flickable._hasMedias
+            enabled: visible
 
-            anchors.centerIn: flickable._hasMedias ? undefined : parent
-            anchors.top: flickable._hasMedias ? parent.top : undefined
-            anchors.left: flickable._hasMedias ? parent.left : undefined
-            anchors.leftMargin: flickable._hasMedias ? newVideoRow.contentLeftMargin : 0
+            onVisibleChanged: {
+                if (visible && root.activeFocus)
+                    root.setCurrentItemFocus(root._focusReason)
+            }
+
+            iconTxt: VLCIcons.video
+            text: qsTr("No media found")
+            hint: qsTr("Add a folder and its videos and music show up here.")
 
             Navigation.parentItem: root
             Navigation.upItem: root.header
-            Navigation.downItem: mediaRows
 
-            onActiveFocusChanged: {
-                contentYBehavior.enabled = true
-                Helpers.positionFlickableToContainItem(flickable, this)
-                contentYBehavior.enabled = false
+            Widgets.ButtonExt {
+                text: qsTr("Browse")
+
+                onClicked: History.push(["network"], focusReason)
+            }
+
+            OpenFileSplitButton {
+                focus: true
             }
         }
 
         Widgets.NavigableCol {
             id: mediaRows
 
-            anchors.top: coneNButtons.bottom
+            anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
 
             spacing: 0 // NOTE: We depend on the top padding of view header currently.
 
             Navigation.parentItem: root
-            Navigation.upItem: coneNButtons
+            Navigation.upItem: root.header
 
             Widgets.ViewHeader {
                 visible: continueWatchingRow.visible
@@ -210,33 +234,25 @@ Widgets.PageExt {
                 headerPositioning: ListView.InlineHeader
                 enableBeginningFade: false
                 enableEndFade: false
-                sectionProperty: ""
-
                 interactive: false
+                gridOnly: true
 
                 emptyLabel: null
 
                 // FIXME: `ExpandGridView` causes extreme performance degradation when `reuseItems`
                 //        is true and items provided by the model change (#29084).
-                reuseItems: !MainCtx.gridView
+                reuseItems: false
 
-                listCoverWidth: root.listCoverWidth
-                listCoverHeight: root.listCoverHeight
-                listCoverRadius: root.listCoverRadius
 
                 Navigation.parentItem: mediaRows
 
                 model: MLRecentVideoModel {
                     ml: MediaLib
 
-                    sortCriteria: root.sort.criteria
-                    sortOrder: root.sort.order
-                    searchPattern: root.search.pattern
-
                     chunkSize: VLCStyle.gridView_maxNbItemPerRow_wide
 
                     // FIXME: Make limit 0 load no items, instead of loading all items.
-                    limit: MainCtx.gridView ? Math.max(continueWatchingRow.currentItem?.nbItemPerRow ?? null, 1) : 5
+                    limit: Math.max(continueWatchingRow.currentItem?.nbItemPerRow ?? null, 1)
                 }
 
                 contextMenu: MLContextMenu {
@@ -267,6 +283,8 @@ Widgets.PageExt {
             }
 
             Widgets.ViewHeader {
+                topPadding: VLCStyle.margin_xlarge
+
                 visible: favoritesRow.visible
                 text: qsTr("Favorites")
                 view: favoritesRow
@@ -292,19 +310,16 @@ Widgets.PageExt {
                 listHeaderPositioning: ListView.InlineHeader
                 enableBeginningFade: false
                 enableEndFade: false
-                listSectionProperty: ""
 
                 interactive: false
+                gridOnly: true
 
                 emptyLabel: null
 
                 // FIXME: `ExpandGridView` causes extreme performance degradation when `reuseItems`
                 //        is true and items provided by the model change (#29084).
-                reuseItems: !MainCtx.gridView
+                reuseItems: false
 
-                listCoverWidth: root.listCoverWidth
-                listCoverHeight: root.listCoverHeight
-                listCoverRadius: root.listCoverRadius
 
                 Navigation.parentItem: mediaRows
 
@@ -313,14 +328,13 @@ Widgets.PageExt {
 
                     ml: MediaLib
 
-                    sortCriteria: root.sort.criteria || "insertion"
-                    sortOrder: root.sort.order
-                    searchPattern: root.search.pattern
+                    sortCriteria: "insertion"
+                    sortOrder: Qt.DescendingOrder
 
                     chunkSize: VLCStyle.gridView_maxNbItemPerRow_square
 
                     // FIXME: Make limit 0 load no items, instead of loading all items.
-                    limit: MainCtx.gridView ? Math.max(favoritesRow.currentItem?.nbItemPerRow ?? null, 1) : 5
+                    limit: Math.max(favoritesRow.currentItem?.nbItemPerRow ?? null, 1)
                 }
 
                 onActiveFocusChanged: {
@@ -345,6 +359,8 @@ Widgets.PageExt {
             }
 
             Widgets.ViewHeader {
+                topPadding: VLCStyle.margin_xlarge
+
                 text: qsTr("New Videos")
                 visible: newVideoRow.visible
                 view: newVideoRow
@@ -370,33 +386,28 @@ Widgets.PageExt {
                 headerPositioning: ListView.InlineHeader
                 enableBeginningFade: false
                 enableEndFade: false
-                sectionProperty: ""
-
                 interactive: false
+                gridOnly: true
 
                 emptyLabel: null
 
                 // FIXME: `ExpandGridView` causes extreme performance degradation when `reuseItems`
                 //        is true and items provided by the model change (#29084).
-                reuseItems: !MainCtx.gridView
+                reuseItems: false
 
-                listCoverWidth: root.listCoverWidth
-                listCoverHeight: root.listCoverHeight
-                listCoverRadius: root.listCoverRadius
 
                 Navigation.parentItem: mediaRows
 
                 model: MLVideoModel {
                     ml: MediaLib
 
-                    sortCriteria: root.sort.criteria || "insertion"
-                    sortOrder: root.sort.order
-                    searchPattern: root.search.pattern
+                    sortCriteria: "insertion"
+                    sortOrder: Qt.DescendingOrder
 
                     chunkSize: VLCStyle.gridView_maxNbItemPerRow_wide
 
                     // FIXME: Make limit 0 load no items, instead of loading all items.
-                    limit: MainCtx.gridView ? Math.max(newVideoRow.currentItem?.nbItemPerRow ?? null, 1) : 5
+                    limit: Math.max(newVideoRow.currentItem?.nbItemPerRow ?? null, 1)
                 }
 
                 contextMenu: MLContextMenu {
@@ -427,6 +438,8 @@ Widgets.PageExt {
             }
 
             Widgets.ViewHeader {
+                topPadding: VLCStyle.margin_xlarge
+
                 text: qsTr("New Music")
                 visible: newMusicRow.visible
                 view: newMusicRow
@@ -452,33 +465,29 @@ Widgets.PageExt {
                 listHeaderPositioning: ListView.InlineHeader
                 enableBeginningFade: false
                 enableEndFade: false
-                listSectionProperty: ""
 
                 interactive: false
+                gridOnly: true
 
                 emptyLabel: null
 
                 // FIXME: `ExpandGridView` causes extreme performance degradation when `reuseItems`
                 //        is true and items provided by the model change (#29084).
-                reuseItems: !MainCtx.gridView
+                reuseItems: false
 
-                listCoverWidth: root.listCoverWidth
-                listCoverHeight: root.listCoverHeight
-                listCoverRadius: root.listCoverRadius
 
                 Navigation.parentItem: mediaRows
 
                 model: MLAudioModel {
                     ml: MediaLib
 
-                    sortCriteria: root.sort.criteria || "insertion"
-                    sortOrder: root.sort.order
-                    searchPattern: root.search.pattern
+                    sortCriteria: "insertion"
+                    sortOrder: Qt.DescendingOrder
 
                     chunkSize: VLCStyle.gridView_maxNbItemPerRow_square
 
                     // FIXME: Make limit 0 load no items, instead of loading all items.
-                    limit: MainCtx.gridView ? Math.max(newMusicRow.currentItem?.nbItemPerRow ?? null, 1) : 5
+                    limit: Math.max(newMusicRow.currentItem?.nbItemPerRow ?? null, 1)
                 }
 
                 onActiveFocusChanged: {

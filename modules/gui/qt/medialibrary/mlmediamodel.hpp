@@ -50,6 +50,7 @@ public:
         MEDIA_PLAYCOUNT,
         MEDIA_LAST_PLAYED_DATE,
         MEDIA_IS_DELETABLE_FILE,
+        MEDIA_IS_MISSING,
         MEDIA_ROLES_COUNT,
     };
 

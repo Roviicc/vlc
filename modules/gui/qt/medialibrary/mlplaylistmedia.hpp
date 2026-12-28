@@ -35,7 +35,7 @@
 class MLPlaylistMedia : public MLMedia
 {
 public:
-    MLPlaylistMedia( const vlc_ml_media_t * data);
+    MLPlaylistMedia( vlc_medialibrary_t * ml, const vlc_ml_media_t * data );
 
 public: // Interface
     bool isNew() const;
@@ -51,12 +51,18 @@ public: // Interface
     QList<VideoDescription> getVideo() const;
     QList<AudioDescription> getAudio() const;
 
+    // NOTE: These are empty when the media is not a track.
+    QString getAlbumTitle() const;
+    QString getArtist() const;
+
 private:
     // Properties
     QString m_resolution;
     QString m_channel;
     QList<VideoDescription> m_video;
     QList<AudioDescription> m_audio;
+    QString m_albumTitle;
+    QString m_artist;
 };
 
 #endif // MLPLAYLISTMEDIA_H

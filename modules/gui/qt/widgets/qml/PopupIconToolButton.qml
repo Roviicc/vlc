@@ -40,7 +40,7 @@ Widgets.IconToolButton {
 
     // Settings
 
-    color: (popup.visible) ? Theme.accent : Theme.fg.primary
+    opened: popup.visible
 
     // FIXME: We can't use upItem because a Popup is not an Item.
     Navigation.upAction: function() {
@@ -83,9 +83,9 @@ Widgets.IconToolButton {
                                  implicitContentHeight + topPadding + bottomPadding)
 
         x: (parent.width - width) / 2
-        y: -height - VLCStyle.margin_xxxsmall
+        y: -height - VLCStyle.margin_large
 
-        padding: VLCStyle.margin_small
+        padding: VLCStyle.margin_normal
 
         focus: true
         closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
@@ -110,17 +110,10 @@ Widgets.IconToolButton {
             control.menuOpened(null)
         }
 
-        background: Rectangle {
-            Theme.colorSet: Theme.Window
-
-            radius: VLCStyle.dp(8, VLCStyle.scale)
-
-            // NOTE: The opacity should be stronger on a light background for readability.
-            color: Theme.bg.primary.alpha(Theme.palette?.isDark ? 0.8 : 0.96)
-        }
+        background: PopupCard { }
     }
 
     function forceUnlock () {
-        popup.close()
+        popup?.close()
     }
 }

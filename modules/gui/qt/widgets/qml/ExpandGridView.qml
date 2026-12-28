@@ -35,14 +35,15 @@ FocusScope {
 
     //margin to apply
     property int bottomMargin: 0
-    property int topMargin: 0
+    // room for the border of the items of the first row
+    property int topMargin: (interactive && !headerDelegate) ? VLCStyle.gridItemSelectedBorder : 0
     property int leftMargin: VLCStyle.layout_left_margin + leftPadding
     property int rightMargin: VLCStyle.layout_right_margin + rightPadding
 
     property int leftPadding: 0
     property int rightPadding: 0
 
-    readonly property int extraMargin: VLCStyle.dynamicAppMargins(width)
+    property int extraMargin: VLCStyle.dynamicAppMargins(width)
 
     // NOTE: The grid margins for the item(s) horizontal positioning.
     readonly property int contentLeftMargin: extraMargin + leftMargin
@@ -229,11 +230,11 @@ FocusScope {
 
     Keys.onPressed: (event) => {
         let newIndex = -1
-        if (KeyHelper.matchRight(event)) {
+        if (root.LayoutMirroring.enabled ? KeyHelper.matchLeft(event) : KeyHelper.matchRight(event)) {
             if ((currentIndex + 1) % nbItemPerRow !== 0) {//are we not at the end of line
                 newIndex = Math.min(_count - 1, currentIndex + 1)
             }
-        } else if (KeyHelper.matchLeft(event)) {
+        } else if (root.LayoutMirroring.enabled ? KeyHelper.matchRight(event) : KeyHelper.matchLeft(event)) {
             if (currentIndex % nbItemPerRow !== 0) {//are we not at the beginning of line
                 newIndex = Math.max(0, currentIndex - 1)
             }
@@ -499,7 +500,9 @@ FocusScope {
     function getItemPos(id) {
         const rowCol = getItemRowCol(id);
 
-        const x = rowCol[0] * _effectiveCellWidth + contentLeftMargin;
+        let x = rowCol[0] * _effectiveCellWidth + contentLeftMargin;
+        if (root.LayoutMirroring.enabled)
+            x = width - x - cellWidth
 
         const y = rowCol[1] * rowHeight + headerHeight + topMargin;
 

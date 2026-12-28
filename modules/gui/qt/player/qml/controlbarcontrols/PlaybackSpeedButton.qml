@@ -29,11 +29,26 @@ import VLC.Util
 PopupIconToolButton {
     id: root
 
-    popup.width: VLCStyle.dp(256, VLCStyle.scale)
+    readonly property var _parentItem: {
+        if ((typeof rootPlayer !== 'undefined') && (rootPlayer !== null))
+            return rootPlayer
+        else
+            return g_mainDisplay
+    }
 
-    text: qsTr("Playback Speed")
+    // The speed is shown instead of the icon when it is not the normal one
+    readonly property bool _showRate: !paintOnly && Math.abs(Player.rate - 1.0) >= 0.01
 
-    description: qsTr("change playback speed")
+    popup.width: Math.min(VLCStyle.dp(360, VLCStyle.scale), _parentItem.width - VLCStyle.margin_xsmall * 2)
+
+    // above the controls, next to the button
+    popup.x: -VLCStyle.margin_xsmall
+    popup.y: popup.visible ? (root.mapFromItem(root._parentItem, 0, root._parentItem.positionSliderY).y - popup.height)
+                           : 0
+
+    text: VLCIcons.speed
+
+    description: qsTr("Playback Speed")
 
     AccessibleCompat.id: "playbackSpeedButton"
 
@@ -65,28 +80,32 @@ PopupIconToolButton {
     }
 
     contentItem: Item {
-        implicitHeight: label.implicitHeight
-        implicitWidth: textMetrics.width
+        implicitHeight: icon.implicitHeight
+        implicitWidth: icon.implicitWidth
 
-        TextMetrics {
-            id: textMetrics
-            font: label.font
-            // '-' is for additional space if certain digits have more width with certain fonts
-            text: "0.00x-"
-        }
-
-        Text {
-            id: label
+        IconLabel {
+            id: icon
 
             anchors.fill: parent
 
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: Text.AlignHCenter
+            visible: !root._showRate
 
-            font.pixelSize: VLCStyle.fontSize_normal
+            text: root.text
 
-            text: !root.paintOnly ? qsTr("%1x").arg(+Player.rate.toFixed(2))
-                                  : qsTr("1x")
+            font: root.font
+
+            color: root.color
+        }
+
+        Text {
+            anchors.centerIn: parent
+
+            visible: root._showRate
+
+            font.pixelSize: VLCStyle.fontSize_small
+            font.weight: Font.DemiBold
+
+            text: qsTr("%1x").arg(+Player.rate.toFixed(2))
 
             color: root.color
         }
@@ -124,7 +143,7 @@ PopupIconToolButton {
 
             onWheel: (wheel) => {
                 if (!root.popup.contentItem || !root.popup.contentItem.slider) {
-                    event.accepted = false
+                    wheel.accepted = false
                     return
                 }
 

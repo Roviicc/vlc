@@ -80,6 +80,12 @@ public:
             || ( (event->modifiers() == Qt::ControlModifier) && event->key() == Qt::Key_F ); //local search
     }
 
+    static bool matchGlobalSearch( const QKeyEvent* event )
+    {
+        return event->key() == Qt::Key_Search
+            || ( (event->modifiers() == Qt::ControlModifier) && event->key() == Qt::Key_K );
+    }
+
     static bool matchCancel(const QKeyEvent* event)
     {
         return event->key() == Qt::Key_Backspace
@@ -111,6 +117,7 @@ public:
     Q_INVOKABLE bool matchPageUp(QObject* event)   { return call(&KeyHelper::matchPageUp, event); }
     Q_INVOKABLE bool matchOk( QObject* event )     { return call(&KeyHelper::matchOk, event); }
     Q_INVOKABLE bool matchSearch( QObject* event ) { return call(&KeyHelper::matchSearch, event); }
+    Q_INVOKABLE bool matchGlobalSearch( QObject* event ) { return call(&KeyHelper::matchGlobalSearch, event); }
     Q_INVOKABLE bool matchCancel(QObject* event)   { return call(&KeyHelper::matchCancel, event); }
 
 private:

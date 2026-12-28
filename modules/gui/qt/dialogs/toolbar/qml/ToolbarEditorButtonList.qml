@@ -36,8 +36,15 @@ GridView {
     currentIndex: -1
     highlightFollowsCurrentItem: false
 
-    cellWidth: VLCStyle.cover_small
-    cellHeight: cellWidth
+    readonly property int _spacing: VLCStyle.margin_xsmall
+    readonly property int _columns: Math.max(1, Math.floor((width + _spacing) / VLCStyle.dp(168, VLCStyle.scale)))
+
+    // the last column has no spacing after it
+    cellWidth: Math.floor((width + _spacing) / _columns)
+    cellHeight: VLCStyle.dp(36, VLCStyle.scale) + _spacing
+
+    // reveals the scroll bar out of the items
+    rightMargin: -_spacing
 
     boundsBehavior: Flickable.StopAtBounds
 
@@ -99,9 +106,9 @@ GridView {
         opacity: 0.8
         color: root.Theme.bg.primary
 
+        radius: VLCStyle.button_radius
         border.color: root.Theme.border
-        border.width: VLCStyle.dp(2, VLCStyle.scale)
-        border.pixelAligned: (radius < Number.EPSILON)
+        border.width: VLCStyle.border
 
         Text {
             anchors.centerIn: parent
@@ -176,41 +183,45 @@ GridView {
         }
 
         Rectangle {
+            id: chip
+
+            Theme.colorSet: Theme.ButtonStandard
+
             anchors.fill: parent
+            anchors.rightMargin: root._spacing
+            anchors.bottomMargin: root._spacing
 
-            implicitWidth: childrenRect.width
-            implicitHeight: childrenRect.height
+            radius: VLCStyle.button_radius
 
-            color: "transparent"
+            color: (containsMouse && !buttonDragItem.Drag.active) ? chip.Theme.bg.primary
+                                                                  : root.Theme.bg.secondary
 
-            border.width: VLCStyle.dp(1, VLCStyle.scale)
-            border.color: containsMouse && !buttonDragItem.Drag.active ? buttonDelegate.Theme.border
-                                                                       : "transparent"
-            border.pixelAligned: (radius < Number.EPSILON)
-
-            ColumnLayout {
+            RowLayout {
                 anchors.fill: parent
-                anchors.margins: 10
+                anchors.leftMargin: VLCStyle.margin_xsmall
+                anchors.rightMargin: VLCStyle.margin_xsmall
+
+                spacing: VLCStyle.margin_xsmall
 
                 EditorDummyButton {
-                    Layout.preferredWidth: VLCStyle.icon_medium
-                    Layout.preferredHeight: VLCStyle.icon_medium
-                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: VLCStyle.icon_toolbar
+
+                    font.pixelSize: text.length > 1 ? VLCStyle.fontSize_normal : VLCStyle.icon_toolbar
 
                     color: buttonDelegate.Theme.fg.primary
                     text: PlayerControlbarControls.controlList[model.index].label
                 }
 
-                Widgets.ListSubtitleLabel {
+                Widgets.ListLabel {
                     Layout.fillWidth: true
-                    Layout.fillHeight: true
 
-                    color: buttonDelegate.Theme.fg.secondary
-                    elide: Text.ElideNone
-                    fontSizeMode: Text.Fit
+                    color: buttonDelegate.Theme.fg.primary
+                    elide: Text.ElideRight
                     text: PlayerControlbarControls.controlList[model.index].text
-                    wrapMode: Text.WordWrap
-                    horizontalAlignment: Text.AlignHCenter
+
+                    T.ToolTip.visible: truncated && buttonDelegate.containsMouse
+                    T.ToolTip.delay: VLCStyle.delayToolTipAppear
+                    T.ToolTip.text: text
                 }
             }
         }

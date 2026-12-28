@@ -74,11 +74,12 @@ class QVLCDebugLevelSpinBox : public QSpinBox
 {
     Q_OBJECT
 public:
-    QVLCDebugLevelSpinBox( QWidget *parent ) : QSpinBox( parent ) { }
+    QVLCDebugLevelSpinBox( QWidget *parent );
 protected:
     QString textFromValue( int ) const override;
-    /* QVLCDebugLevelSpinBox is read-only */
-    int valueFromText( const QString& ) const override { return -1; }
+    /* the text can't be typed, but it is read back when the arrows are used */
+    int valueFromText( const QString& ) const override;
+    QValidator::State validate( QString&, int& ) const override { return QValidator::Acceptable; }
 };
 
 /** This spinning icon, to the colors of the VLC cone, will show
@@ -107,6 +108,11 @@ class YesNoCheckBox : public QCheckBox
     Q_OBJECT
 public:
     YesNoCheckBox( QWidget *parent );
+
+    QSize sizeHint() const override;
+
+protected:
+    void paintEvent( QPaintEvent * ) override;
 };
 
 #endif

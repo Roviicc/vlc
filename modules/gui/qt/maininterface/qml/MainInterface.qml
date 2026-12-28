@@ -39,7 +39,8 @@ import VLC.Menus
 import VLC.Network
 import VLC.PlayerControls
 
-Item {
+// NOTE: The compositors give the focus to this item, it has to forward it to the view.
+FocusScope {
     id: root
 
     Accessible.role: Accessible.Client
@@ -86,6 +87,10 @@ Item {
             // default colors of the window, inherited by its items and popups
             Window.window.Theme.palette = VLCStyle.palette
             Window.window.Theme.colorSet = Theme.View
+
+            // the page follows the direction of the language, popups included
+            Window.window.LayoutMirroring.enabled = Qt.binding(() => VLCStyle.isRtl)
+            Window.window.LayoutMirroring.childrenInherit = true
 
             if (!Qt.colorEqual(Window.window.color, "transparent")) {
                 Window.window.color = Qt.binding(function() { return Theme.bg.primary })
@@ -242,14 +247,37 @@ Item {
         }
 
         DropArea {
+            id: dropArea
+
             anchors.fill: parent
             z: -1
+
+            // the same data can be a list of files or their addresses
+            function _getUrls(data) {
+                if (data.hasUrls)
+                    return Array.from(data.urls)
+
+                /* Browsers give content as text if you dnd the addressbar,
+                   so check if mimedata has valid url in text and use it
+                   if we didn't get any normal Urls()*/
+                if (data.hasText)
+                    return data.text.split(/\r?\n/).filter((line) => line.length > 0)
+
+                return []
+            }
+
+            property bool _canAddSubtitle: false
 
             onEntered: (drag) => {
                 // Do not handle internal drag here:
                 if (!drag.source) {
                     // Foreign drag, check if valid:
                     if (drag.hasUrls || drag.hasText) {
+                        const urls = _getUrls(drag)
+                        _canAddSubtitle = Player.isStarted
+                                          && urls.length === 1
+                                          && Player.isSubtitleFile(urls[0])
+
                         drag.accepted = true
                         return
                     }
@@ -259,28 +287,12 @@ Item {
             }
 
             onDropped: (drop) => {
-                let urls = []
-                if (drop.hasUrls) {
-
-                    for (let i = 0; i < drop.urls.length; i++)
-                        urls.push(drop.urls[i])
-
-                } else if (drop.hasText) {
-                    /* Browsers give content as text if you dnd the addressbar,
-                       so check if mimedata has valid url in text and use it
-                       if we didn't get any normal Urls()*/
-
-                    if (drop.text.includes("\n")) {
-                        const normalizedLineEndingsDropText = drop.text.replace("\r\n", "\n")
-                        urls.push(...normalizedLineEndingsDropText.split("\n"))
-                    } else {
-                        urls.push(drop.text)
-                    }
-                }
+                const urls = _getUrls(drop)
 
                 if (urls.length > 0) {
                     /* D&D of a subtitles file, add it on the fly */
-                    if (Player.isStarted && urls.length == 1) {
+                    if (Player.isStarted && urls.length === 1
+                            && !(dropChoice.item && !dropChoice.item.addSubtitle)) {
                         if (Player.associateSubtitleFile(urls[0])) {
                             drop.accept()
                             return
@@ -317,6 +329,19 @@ Item {
                 case MainCtx.MAININTERFACE_MODE_MAINDISPLAY:
                     return "qrc:///qt/qml/VLC/MainInterface/MainDisplay.qml"
                 }
+            }
+        }
+
+        Loader {
+            id: dropChoice
+
+            anchors.fill: parent
+
+            active: dropArea.containsDrag && Player.hasVideoOutput
+
+            sourceComponent: DropChoice {
+                canAddSubtitle: dropArea._canAddSubtitle
+                position: Qt.point(dropArea.drag.x, dropArea.drag.y)
             }
         }
 

@@ -27,6 +27,8 @@
 
 #include "qt.hpp"
 #include "help.hpp"
+#include "style/designtokens.hpp"
+#include "style/nativestyle.hpp"
 #include "util/qt_dirs.hpp"
 #include "maininterface/mainctx.hpp"
 
@@ -91,19 +93,27 @@ AboutDialog::AboutDialog( qt_intf_t *_p_intf)
     setWindowRole( "vlc-about" );
     setWindowModality( Qt::WindowModal );
 
-    ui.version->setText(qfu( " " VERSION_MESSAGE ) );
-    ui.title->setText("<html><head/><body><p><span style=\" font-size:26pt; color:#353535;\"> " + qtr( "VLC media player" ) + " </span></p></body></html>");
+    ui.version->setText( qfu( VERSION_MESSAGE ) );
+    ui.title->setText( qtr( "VLC media player" ) );
 
-    ui.MainBlabla->setText("<html><head/><body>" +
-    qtr( "<p>VLC media player is a free and open source media player, encoder, and streamer made by the volunteers of the <a href=\"https://www.videolan.org/\"><span style=\" text-decoration: underline; color:#0057ae;\">VideoLAN</span></a> community.</p><p>VLC uses its internal codecs, works on essentially every popular platform, and can read almost all files, CDs, DVDs, network streams, capture cards and other media formats!</p><p><a href=\"https://www.videolan.org/contribute/\"><span style=\" text-decoration: underline; color:#0057ae;\">Help and join us!</span></a>" ) +
-    "</p></body> </html>");
+    QString text = qtr( "<p>VLC media player is a free and open source media player, encoder, and streamer made by the volunteers of the <a href=\"https://www.videolan.org/\"><span style=\" text-decoration: underline; color:#0057ae;\">VideoLAN</span></a> community.</p><p>VLC uses its internal codecs, works on essentially every popular platform, and can read almost all files, CDs, DVDs, network streams, capture cards and other media formats!</p><p><a href=\"https://www.videolan.org/contribute/\"><span style=\" text-decoration: underline; color:#0057ae;\">Help and join us!</span></a>" );
+    // the color of the links comes from the palette
+    text.remove( QLatin1String( "color:#0057ae;" ) );
+    ui.MainBlabla->setText( text );
+
+    const int coneSize = 96;
+    const auto setCone = [this]( const QString& path ) {
+        QPixmap cone( path );
+        cone = cone.scaledToHeight( coneSize * devicePixelRatio(), Qt::SmoothTransformation );
+        cone.setDevicePixelRatio( devicePixelRatio() );
+        ui.VLCcone->setPixmap( cone );
+    };
+    setCone( ":/logo/vlc256.png" );
 
     const QDate today = QDate::currentDate();
     if( today.month() == 4 && today.day() == 1
             && var_InheritBool( p_intf, "qt-icon-change" ) )
-        ui.VLCcone->setPixmap( QPixmap( ":/logo/vlc128-aprilfools.png" ) );
-
-    ui.update->hide();
+        setCone( ":/logo/vlc128-aprilfools.png" );
 
     /* GPL License */
     ui.licensePage->setText( qfu( psz_license ) );
@@ -114,14 +124,11 @@ AboutDialog::AboutDialog( qt_intf_t *_p_intf)
     /* People who wrote the software */
     ui.authorsPage->setText( qfu( psz_authors ) );
 
-    ui.licenseButton->setText( "<html><head/><body><p><span style=\" text-decoration: underline; color:#0057ae;\">"+qtr( "License" )+"</span></p></body></html>");
-    ui.licenseButton->installEventFilter( this );
-
-    ui.authorsButton->setText( "<html><head/><body><p><span style=\" text-decoration: underline; color:#0057ae;\">"+qtr( "Authors" )+"</span></p></body></html>");
-    ui.authorsButton->installEventFilter( this );
-
-    ui.creditsButton->setText( "<html><head/><body><p><span style=\" text-decoration: underline; color:#0057ae;\">"+qtr( "Credits" )+"</span></p></body></html>");
-    ui.creditsButton->installEventFilter( this );
+    BUTTONACT( ui.licenseButton, &AboutDialog::showLicense );
+    BUTTONACT( ui.authorsButton, &AboutDialog::showAuthors );
+    BUTTONACT( ui.creditsButton, &AboutDialog::showCredit );
+    BUTTONACT( ui.closeButton, &AboutDialog::close );
+    ui.closeButton->setFocus();
 
     ui.version->installEventFilter( this );
 }
@@ -155,19 +162,11 @@ bool AboutDialog::eventFilter(QObject *obj, QEvent *event)
             }
             else
             {
-                ui.version->setText(qfu( " " VERSION_MESSAGE ) );
+                ui.version->setText( qfu( VERSION_MESSAGE ) );
                 b_advanced = false;
             }
             return true;
         }
-        else if( obj == ui.licenseButton )
-            showLicense();
-        else if( obj == ui.authorsButton )
-            showAuthors();
-        else if( obj == ui.creditsButton )
-            showCredit();
-
-        return false;
     }
 
     return QVLCDialog::eventFilter( obj, event);
@@ -426,9 +425,9 @@ UpdateDialog::UpdateDialog( qt_intf_t *_p_intf ) : QVLCFrame( _p_intf )
     QPushButton *recheckButton = new QPushButton( qtr("&Recheck version"), this );
     ui.updateDialogButtonBox->addButton( recheckButton, QDialogButtonBox::ActionRole );
 
-    ui.updateNotifyButtonBox->addButton( new QPushButton( qtr("&Yes"), this ),
+    ui.updateNotifyButtonBox->addButton( new QPushButton( qtr("Download"), this ),
                                          QDialogButtonBox::AcceptRole );
-    ui.updateNotifyButtonBox->addButton( new QPushButton( qtr("&No"), this ),
+    ui.updateNotifyButtonBox->addButton( new QPushButton( qtr("Dismiss"), this ),
                                          QDialogButtonBox::RejectRole );
 
     setWindowTitle( qtr( "VLC media player updates" ) );
@@ -440,10 +439,13 @@ UpdateDialog::UpdateDialog( qt_intf_t *_p_intf ) : QVLCFrame( _p_intf )
     connect( ui.updateNotifyButtonBox, &QDialogButtonBox::accepted, this, &UpdateDialog::checkOrDownload );
     connect( ui.updateNotifyButtonBox, &QDialogButtonBox::rejected, this, &UpdateDialog::close );
 
-    setMinimumSize( 300, 300 );
-    setMaximumSize( 500, 300 );
+    ui.updateNotifyLabel->setProperty( "strong", true );
+    ui.progressBar->setProperty( "thin", true );
+    ui.progressBar->setTextVisible( false );
 
-    restoreWidgetPosition( "Update", maximumSize() );
+    // the notes of the version can be long
+    setMinimumSize( 300, 240 );
+    restoreWidgetPosition( "Update", QSize( 520, 320 ) );
 
     m_model = p_intf->p_mi->getUpdateModel();
     connect(m_model, &UpdateModel::updateStatusChanged, this, &UpdateDialog::updateUI);
@@ -525,7 +527,8 @@ void UpdateDialog::updateUI( )
         if ( i_index >= 0 )
         {
             message.insert( i_index + 8, "</font>" );
-            message.insert( i_index, "<font style=\"color:red\">" );
+            message.insert( i_index, QStringLiteral( "<font style=\"color:%1\">" )
+                                         .arg( NativeStyle::tokens().textDanger.name() ) );
         }
         ui.updateNotifyTextEdit->setHtml( message );
         break;

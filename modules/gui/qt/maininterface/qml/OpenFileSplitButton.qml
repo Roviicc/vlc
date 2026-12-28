@@ -27,8 +27,7 @@ Widgets.SplitButton {
 
     text: qsTr("Open File")
 
-    iconTxt: VLCIcons.ic_fluent_folder_open_24_regular
-    iconSize: VLCStyle.fontSize_xxlarge
+    iconTxt: VLCIcons.folder_open
 
     model: [
         { text: qsTr("Open Multiple Files"), icon_svg: ":/menu/file.svg" },

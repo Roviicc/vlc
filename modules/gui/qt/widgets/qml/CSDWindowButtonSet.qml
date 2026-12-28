@@ -30,7 +30,10 @@ Row {
     width: implicitWidth
 
     property color color: Theme.fg.primary
-    property color hoverColor: Theme.bg.primary.alpha(0.5)
+    property color hoverColor: Theme.fg.primary.alpha(0.1)
+
+    // radius of the background of the buttons
+    property real radius: 0
 
     readonly property bool useWinIcons: ((MainCtx.osName === MainCtx.Windows)&&(MainCtx.osVersion >= 10))
 
@@ -65,6 +68,8 @@ Row {
                    : windowButtonGroup.color
 
             hoverColor: (modelData.type === CSDButton.Close) ? "red" : windowButtonGroup.hoverColor
+
+            radius: windowButtonGroup.radius
 
             isThemeDark: windowButtonGroup.Theme.palette?.isDark ?? false
 

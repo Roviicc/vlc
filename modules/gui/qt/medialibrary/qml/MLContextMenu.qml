@@ -55,63 +55,81 @@ NativeMenu {
 
     actions: [{
             "text": qsTr("Play"),
-            "action": addAndPlay
+            "action": addAndPlay,
+            "icon": ":/menu/play.svg",
+            "group": 0
         }, {
             "text": qsTr("Play as audio"),
             "action": playAsAudio,
-            "visible": root.showPlayAsAudioAction
+            "visible": root.showPlayAsAudioAction,
+            "icon": ":/menu/headphones.svg",
+            "group": 0
         }, {
             "text": qsTr("Play as album"),
             "action": playAsAlbum,
             "visible": root.showPlayAsAlbumAction &&
-                       (root.model instanceof MLAudioModel)
+                       (root.model instanceof MLAudioModel),
+            "icon": ":/menu/disc.svg",
+            "group": 0
         }, {
             "text": qsTr("Enqueue"),
-            "action": enqueue
+            "action": enqueue,
+            "icon": ":/menu/playlist_add.svg",
+            "group": 0
         }, {
             "text": qsTr("Enqueue as album"),
             "action": enqueueAsAlbum,
             "visible": root.showPlayAsAlbumAction &&
-                       (root.model instanceof MLAudioModel)
+                       (root.model instanceof MLAudioModel),
+            "icon": ":/menu/playlist_add.svg",
+            "group": 0
         }, {
             "text": qsTr("Add to favorites"),
             "action": addFavorite,
-            "visible": _showAddFavorite
+            "visible": _showAddFavorite,
+            "icon": ":/menu/heart.svg",
+            "group": 1
         }, {
             "text": qsTr("Remove from favorites"),
             "action": removeFavorite,
-            "visible": _showRemoveFavorite
+            "visible": _showRemoveFavorite,
+            "icon": ":/menu/heart_off.svg",
+            "group": 1
         }, {
             "text": (root.showPlayAsAudioAction ? qsTr("Add to a video-only playlist") : qsTr("Add to an audio-only playlist")),
-            "action": (root.showPlayAsAudioAction ? root.addToVideoOnlyPlaylist : root.addToAudioOnlyPlaylist)
+            "action": (root.showPlayAsAudioAction ? root.addToVideoOnlyPlaylist : root.addToAudioOnlyPlaylist),
+            "icon": root.showPlayAsAudioAction ? ":/menu/movie.svg" : ":/menu/music.svg",
+            "group": 1
         }, {
             "text": qsTr("Add to a playlist"),
-            "action": addToAPlaylist
+            "action": addToAPlaylist,
+            "icon": ":/menu/add.svg",
+            "group": 1
         }, {
             "text": qsTr("Mark as seen"),
             "action": markSeen,
-            "visible": _showSeen
+            "visible": _showSeen,
+            "icon": ":/menu/eye.svg",
+            "group": 1
         }, {
             "text": qsTr("Mark as unseen"),
             "action": markUnseen,
-            "visible": _showUnseen
+            "visible": _showUnseen,
+            "icon": ":/menu/eye_off.svg",
+            "group": 1
         }, {
             "text": qsTr("Open Containing Folder"),
             "action": openContainingFolder,
-            "visible": _openContainingFolder
-        }, {
-            "text": qsTr("Delete"),
-            "action": deleteStream,
-            "visible": _deleteStream
+            "visible": _openContainingFolder,
+            "icon": ":/menu/folder.svg",
+            "group": 2
         }, {
             "text": qsTr("Information"),
             "action": _signalShowInformation,
-            "visible": showInformationAvailable
-        },{
-            "text": qsTr("Delete File From System"),
-            "action": deleteFileFromSource,
-            "visible": _deleteFileFromSource
-        },{
+            "visible": showInformationAvailable,
+            "icon": ":/menu/info.svg",
+            "group": 2
+        }, {
             "text": qsTr("Media Information"),
             "action": function(dataList, options, indexes) {
                 DialogsProvider.mediaInfoDialog(dataList[0][idDataRole])
@@ -119,7 +137,21 @@ NativeMenu {
             "visible": function(dataList, options, indexes) {
                 return (dataList.length === 1)
                         && !(dataList[0][idDataRole].hasParent())
-            }
+            },
+            "icon": ":/menu/info.svg",
+            "group": 2
+        }, {
+            "text": qsTr("Delete"),
+            "action": deleteStream,
+            "visible": _deleteStream,
+            "icon": ":/menu/clear.svg",
+            "group": 3
+        }, {
+            "text": qsTr("Delete File From System"),
+            "action": deleteFileFromSource,
+            "visible": _deleteFileFromSource,
+            "icon": ":/menu/clear.svg",
+            "group": 3
         }
     ]
 
@@ -195,12 +227,16 @@ NativeMenu {
     }
 
     function deleteFileFromSource(dataList, options, indexes) {
-        let confirm = DialogsProvider.questionDialog(qsTr("Are you sure you want to delete this file?"));
-        
-        if (confirm) {
-            model.deleteFileFromSource(indexes[0]);
-            console.log("File Deleted !!");
+        let name = String(dataList[0].mrl ?? "")
+        try {
+            name = decodeURIComponent(name.replace(/^file:\/\//, ""))
+        } catch (e) {
+            // not a valid encoding, show the location as is
         }
+        const details = (name ? name + "\n" : "") + qsTr("This can't be undone.")
+
+        if (DialogsProvider.confirmDestruction(qsTr("Are you sure you want to delete this file?"), details, qsTr("Delete")))
+            model.deleteFileFromSource(indexes[0])
     }
 
     function showInformationAvailable(dataList, options, indexes) {

@@ -30,15 +30,16 @@ Widgets.IconToolButton {
     signal requestLockUnlockAutoHide(bool lock)
 
     text: VLCIcons.ellipsis
-    description: qsTr("Menu")
+    description: qsTr("More")
 
     AccessibleCompat.id: "menuButton"
 
-    checked: contextMenu.shown
+    opened: contextMenu.shown
 
-    onClicked: contextMenu.popup(this.mapToGlobal(0, 0))
+    // NOTE: We want to pop the menu above the button.
+    onClicked: contextMenu.popup(this.mapToGlobal(VLCStyle.isRtl ? width : 0, 0), true)
 
-    QmlGlobalMenu {
+    QmlPlayerMenu {
         id: contextMenu
 
         ctx: MainCtx

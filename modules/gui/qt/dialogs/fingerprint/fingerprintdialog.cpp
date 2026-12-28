@@ -39,17 +39,18 @@ FingerprintDialog::FingerprintDialog(QWidget *parent, qt_intf_t *p_intf,
 
     ui->stackedWidget->setCurrentWidget( ui->wait );
 
-    ui->buttonBox->addButton( "&Close",
+    ui->buttonBox->addButton( qtr( "&Close" ),
                               QDialogButtonBox::RejectRole );
 
-    ui->buttonsBox->addButton( "&Apply this identity to the file",
+    ui->buttonsBox->addButton( qtr( "&Apply this identity to the file" ),
                                 QDialogButtonBox::AcceptRole );
 
-    ui->buttonsBox->addButton( "&Discard all identities",
+    ui->buttonsBox->addButton( qtr( "&Discard all identities" ),
                                 QDialogButtonBox::RejectRole );
 
     connect( ui->buttonsBox, &QDialogButtonBox::accepted, this, &FingerprintDialog::applyIdentity );
     connect( ui->buttonBox, &QDialogButtonBox::rejected, this, &FingerprintDialog::close );
+    connect( ui->waitButtonBox, &QDialogButtonBox::rejected, this, &FingerprintDialog::close );
     connect( ui->buttonsBox, &QDialogButtonBox::rejected, this, &FingerprintDialog::close );
 
     t = new (std::nothrow) Chromaprint( p_intf );
@@ -96,15 +97,19 @@ void FingerprintDialog::handleResults()
         QListWidgetItem *item = new QListWidgetItem();
         ui->recordsList->addItem( item );
         QString mb_id( vlc_meta_GetExtra( p_meta, "musicbrainz-id" ) );
+        QStringList identity { qfu( vlc_meta_Get( p_meta, vlc_meta_Artist ) ),
+                               qfu( vlc_meta_Get( p_meta, vlc_meta_Album ) ) };
+        identity.removeAll( QString() );
+
         QLabel *label = new QLabel(
-                    QString( "<h3 style=\"margin: 0\"><a style=\"text-decoration:none\" href=\"%1\">%2</a></h3>"
-                             "<span style=\"padding-left:20px\">%3</span>" )
+                    QString( "<a style=\"font-weight:600\" href=\"%1\">%2</a><br/>%3" )
                     .arg( QString( "https://mb.videolan.org/recording/%1" ).arg( mb_id ) )
-                    .arg( qfu( vlc_meta_Get( p_meta, vlc_meta_Title ) ) )
-                    .arg( qfu( vlc_meta_Get( p_meta, vlc_meta_Artist ) ) )
+                    .arg( qfu( vlc_meta_Get( p_meta, vlc_meta_Title ) ).toHtmlEscaped() )
+                    .arg( identity.join( QStringLiteral( ", " ) ).toHtmlEscaped() )
         );
         label->setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Preferred );
         label->setOpenExternalLinks( true );
+        label->setContentsMargins( 8, 8, 8, 8 );
         item->setSizeHint( label->sizeHint() );
         ui->recordsList->setItemWidget( item, label );
     }

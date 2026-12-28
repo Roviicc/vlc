@@ -48,6 +48,7 @@ void UINotifier::setupNotifications()
     {
         if (m_ctx->isMinimalView())
             emit showNotification(MinimalView
-                                  , qtr("Minimal View"));
+                                  , qtr("Minimal View") + QLatin1Char('\n')
+                                    + qtr("Ctrl+H brings the controls back."));
     });
 }

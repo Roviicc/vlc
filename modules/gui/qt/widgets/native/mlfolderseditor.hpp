@@ -46,6 +46,8 @@ public:
 
     // call 'commit' to apply changes
     void commit();
+    // there are changes to apply
+    bool isModified() const { return !m_newEntries.isEmpty() || !m_removeEntries.isEmpty(); }
 
 private slots:
     void handleOpFailure( int operation, const QUrl &url );
@@ -53,6 +55,7 @@ private slots:
 
 private:
     void newRow(const QUrl &mrl);
+    void updateHeight();
     void removeMrlEntry(const QUrl &mrl);
 
     QUrl url(int row);

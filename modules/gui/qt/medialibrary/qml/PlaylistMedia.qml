@@ -80,7 +80,27 @@ Widgets.TableViewExt {
             placeHolder: VLCStyle.noArtAlbumCover
         }
     }, {
-        size: 1,
+        weight: 1,
+
+        model: {
+            criteria: "album_title",
+
+            text: qsTr("Album"),
+
+            isSortable: false
+        }
+    }, {
+        weight: 1,
+
+        model: {
+            criteria: "main_artist",
+
+            text: qsTr("Artist"),
+
+            isSortable: false
+        }
+    }, {
+        size: 0.5,
 
         model: {
             criteria: "duration",

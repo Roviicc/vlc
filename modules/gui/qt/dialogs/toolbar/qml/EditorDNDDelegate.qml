@@ -90,7 +90,11 @@ T.Control {
 
     DropArea {
         id: dropArea
+
+        // all the height of the box
         anchors.fill: parent
+        anchors.topMargin: -Math.max(0, ((control.dndView?.height ?? 0) - control.height) / 2)
+        anchors.bottomMargin: anchors.topMargin
 
         onEntered: (drag) => {
             if ((drag.source === null ||
@@ -165,6 +169,8 @@ T.Control {
             }
 
             Drag.source: control
+            // drop where the cursor is, the item is displayed beside it
+            Drag.hotSpot: Qt.point(-VLCStyle.dragDelta, -VLCStyle.dragDelta)
 
             onStatusChanged: {
                 if (status === Loader.Error) {

@@ -34,6 +34,9 @@ Widgets.PageExt {
     property alias model: loader.model
     property var headerPath: model.path ?? []
 
+    // first item of the breadcrumb
+    property string homeText: ""
+
     property var contextMenu
 
     readonly property var currentIndex: loader.currentItem?.currentIndex ?? -1
@@ -43,25 +46,38 @@ Widgets.PageExt {
 
     isSearchable: loader.isSearchable
 
-    header:  BrowseTreeHeader {
-        id: browseTreeHeader
+    breadcrumb: [{ text: homeText }].concat(headerPath.map(node => ({ text: node.display, tree: node.tree })))
 
-        path: root.headerPath
-        providerModel: root.model
+    onBreadcrumbSelected: (index, reason) => {
+        if (index === 0)
+            root.homeButtonClicked(reason)
+        else
+            root.browse(breadcrumb[index].tree, reason)
+    }
 
-        leftPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_left_margin + root.leftPadding
-        rightPadding: VLCStyle.dynamicAppMargins(width) + VLCStyle.layout_right_margin + root.rightPadding
+    headerAction: (root.model.canBeIndexed ?? false) ? indexComponent : null
 
-        sort: root.sort
-        search: root.search
+    function setCurrentItemFocus(reason) {
+        loader.setCurrentItemFocus(reason)
+    }
 
-        Navigation.parentItem: root
-        Navigation.downAction: function() {
-            loader.setCurrentItemFocus(Qt.TabFocusReason)
+    Component {
+        id: indexComponent
+
+        Widgets.ButtonExt {
+            AccessibleCompat.id: "browseIndexButton"
+
+            Theme.colorSet: root.model.indexed ? Theme.ButtonStandard : Theme.ButtonAccent
+
+            iconTxt: root.model.indexed ? VLCIcons.medialibrary_remove : VLCIcons.medialibrary_add
+
+            text: root.model.indexed ? qsTr("Remove from Media Library")
+                                     : qsTr("Add to Media Library")
+
+            showText: !VLCStyle.isScreenSmall
+
+            onClicked: root.model.indexed = !root.model.indexed
         }
-
-        onBrowse: (tree, reason) => root.browse(tree, reason)
-        onHomeButtonClicked: (reason) => root.homeButtonClicked(reason)
     }
 
     contentItem: MainViewLoader {
@@ -80,6 +96,7 @@ Widgets.PageExt {
         list: tableComponent
 
         emptyLabel: emptyLabelComponent
+        slowLabel: slowLabelComponent
 
         Navigation.cancelAction: function() {
             History.previous(Qt.BacktabFocusReason)
@@ -201,7 +218,7 @@ Widgets.PageExt {
                 onActionAtIndex: (index) => { _actionAtIndex(index) }
 
                 Navigation.parentItem: root
-                Navigation.upItem: browseTreeHeader.networkAddressbar
+                Navigation.upItem: root.header
             }
         }
 
@@ -233,25 +250,17 @@ Widgets.PageExt {
                 }]
 
                 property var _modelMedium: [{
-                    size: 1,
-
-                    model: {
-                        criteria: "thumbnail",
-
-                        text: qsTr("Cover"),
-
-                        isSortable: false,
-
-                        headerDelegate: tableColumns.titleHeaderDelegate,
-                        colDelegate: thumbnailColumn
-                    }
-                }, {
                     weight: 1,
 
                     model: {
                         criteria: "name",
 
-                        text: qsTr("Name")
+                        title: "name",
+
+                        text: qsTr("Name"),
+
+                        headerDelegate: tableColumns.titleHeaderDelegate,
+                        colDelegate: thumbnailColumn
                     }
                 }, {
                     weight: 1,
@@ -264,7 +273,7 @@ Widgets.PageExt {
                         showContextButton: true
                     }
                 }, {
-                    size: 1,
+                    size: 0.5,
 
                     model: {
                         criteria: "duration",
@@ -293,7 +302,7 @@ Widgets.PageExt {
                 focus: true
 
                 Navigation.parentItem: root
-                Navigation.upItem: browseTreeHeader.networkAddressbar
+                Navigation.upItem: root.header
 
                 rowHeight: VLCStyle.tableCoverRow_height
 
@@ -311,8 +320,6 @@ Widgets.PageExt {
 
                     titleCover_width: VLCStyle.listAlbumCover_width
                     titleCover_height: VLCStyle.listAlbumCover_height
-
-                    showTitleText: tableView.sortModel === tableView._modelSmall
                 }
             }
         }
@@ -320,36 +327,85 @@ Widgets.PageExt {
         Component {
             id: emptyLabelComponent
 
-            Widgets.EmptyLabelButton {
-                id: emptyLabel
+            Widgets.EmptyPage {
+                id: emptyPage
 
-                background: Rectangle {
-                    // NOTE: This is necessary because MainViewLoader may position this indicator over the shown header when height is small.
-                    border.color: emptyLabel.Theme.border
-                    border.pixelAligned: (radius < Number.EPSILON)
-                    radius: VLCStyle.dp(6, VLCStyle.scale)
-                    color: emptyLabel.Theme.bg.primary
-                    opacity: 0.8
+                listModel: root.model
+
+                canAddFolder: false
+
+                emptyIcon: {
+                    switch (root.model.error) {
+                    case NetworkMediaModel.BROWSE_ERROR_PERMISSION:
+                        return VLCIcons.lock
+                    case NetworkMediaModel.BROWSE_ERROR_NOT_FOUND:
+                    case NetworkMediaModel.BROWSE_ERROR_UNREACHABLE:
+                        return VLCIcons.disconnected
+                    default:
+                        return VLCIcons.folder
+                    }
                 }
 
-                // FIXME: find better cover
-                cover: VLCStyle.noArtVideoCover
-                coverWidth : VLCStyle.dp(182, VLCStyle.scale)
-                coverHeight: VLCStyle.dp(114, VLCStyle.scale)
-
-                text: qsTr("Nothing to see here, go back.")
-
-                button.iconTxt: VLCIcons.back
-                button.text: qsTr("Back")
-                button.enabled: !History.previousEmpty
-                button.width: button.implicitWidth
-
-                function onNavigate(reason) {
-                    History.previous(reason)
+                emptyText: {
+                    switch (root.model.error) {
+                    case NetworkMediaModel.BROWSE_ERROR_PERMISSION:
+                        return qsTr("You don't have permission to open this folder.")
+                    case NetworkMediaModel.BROWSE_ERROR_NOT_FOUND:
+                    case NetworkMediaModel.BROWSE_ERROR_UNREACHABLE:
+                        return qsTr("VLC can't reach this folder.\nCheck that the device is on and connected.")
+                    default:
+                        return qsTr("Nothing to see here, go back.")
+                    }
                 }
 
                 Navigation.parentItem: root
-                Navigation.upItem: browseTreeHeader.networkAddressbar
+                Navigation.upItem: root.header
+
+                Widgets.ButtonExt {
+                    visible: !emptyPage.filtered && !History.previousEmpty
+                    focus: visible && !retryButton.visible
+
+                    iconTxt: VLCIcons.back
+                    text: qsTr("Back")
+
+                    onClicked: History.previous(focusReason)
+                }
+
+                Widgets.ActionButtonPrimary {
+                    id: retryButton
+
+                    // trying again doesn't give the permission
+                    visible: !emptyPage.filtered
+                             && (root.model.error === NetworkMediaModel.BROWSE_ERROR_UNREACHABLE
+                                 || root.model.error === NetworkMediaModel.BROWSE_ERROR_NOT_FOUND)
+                    focus: visible
+
+                    iconTxt: VLCIcons.sync
+                    text: qsTr("Try again")
+
+                    onClicked: root.model.retry()
+                }
+            }
+        }
+
+        Component {
+            id: slowLabelComponent
+
+            Widgets.EmptyState {
+                iconTxt: VLCIcons.hourglass
+                text: qsTr("This folder is taking a long time.")
+
+                Navigation.parentItem: root
+                Navigation.upItem: root.header
+
+                Widgets.ButtonExt {
+                    focus: true
+                    enabled: !History.previousEmpty
+
+                    text: qsTr("Cancel")
+
+                    onClicked: History.previous(focusReason)
+                }
             }
         }
     }

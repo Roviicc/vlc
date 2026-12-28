@@ -52,6 +52,7 @@ extern "C" char **environ;
 #endif
 
 #include <QApplication>
+#include <QFontDatabase>
 #include <QDate>
 #include <QMutex>
 #include <QtQuickControls2/QQuickStyle>
@@ -96,6 +97,8 @@ extern "C" char **environ;
 #include "maininterface/mainui.hpp"
 #include "util/vlctick.hpp"
 #include "util/shared_input_item.hpp"
+#include "util/toaster.hpp"
+#include "style/nativestyle.hpp"
 #include "util/vlcqtmessagehandler.hpp"
 #include "network/networkmediamodel.hpp"
 #include "network/devicesourceprovider.hpp"
@@ -380,7 +383,7 @@ vlc_module_begin ()
                           nullptr )
         change_volatile()
 
-    add_bool( "qt-video-autoresize", true, KEEPSIZE_TEXT,
+    add_bool( "qt-video-autoresize", false, KEEPSIZE_TEXT,
               KEEPSIZE_LONGTEXT )
     add_bool( "qt-name-in-title", true, TITLE_TEXT,
               TITLE_LONGTEXT )
@@ -797,6 +800,27 @@ static inline void registerMetaTypes()
     qRegisterMetaType<VLCDialog::QuestionType>();
 }
 
+/* Use Inter for the interface, and the fonts of the system for the scripts that
+ * Inter does not cover. */
+static void setInterfaceFont()
+{
+    for (const QString& file : { QStringLiteral(":/fonts/Inter-Regular.otf"),
+                                 QStringLiteral(":/fonts/Inter-Medium.otf"),
+                                 QStringLiteral(":/fonts/Inter-SemiBold.otf"),
+                                 QStringLiteral(":/fonts/Inter-Bold.otf") })
+    {
+        if (QFontDatabase::addApplicationFont(file) < 0)
+        {
+            qWarning() << "can't load the interface font" << file;
+            return;
+        }
+    }
+
+    QFont font = QApplication::font();
+    font.setFamilies(QStringList{QStringLiteral("Inter")} + font.families());
+    QApplication::setFont(font);
+}
+
 static void *Thread( void *obj )
 {
     qt_intf_t *p_intf = (qt_intf_t *)obj;
@@ -913,6 +937,8 @@ static void *Thread( void *obj )
     /* Start the QApplication here */
     QApplication app( argc, argv );
     app.setProperty("initialStyle", app.style()->name());
+    setInterfaceFont();
+    NativeStyle::install();
 
     {
         // Install custom translator:
@@ -1292,6 +1318,7 @@ static void *Thread( void *obj )
     app.setDesktopFileName( PACKAGE );
 
     DialogErrorModel::createInstance( p_intf );
+    Toaster::createInstance();
     VLCDialogModel::createInstance( p_intf );
     MediaSourceCache::createInstance();
 
@@ -1460,7 +1487,7 @@ static void *Thread( void *obj )
         }
         else
 #endif
-        if ( !QApplication::setStyle( s_style ) )
+        if ( !NativeStyle::install( s_style ) )
         {
             // With VLC 3.0 we provide the Fusion style, but not with VLC 4.0.
             // Since we use the same setting key, if the style is no longer
@@ -1510,6 +1537,7 @@ static void *ThreadCleanup( qt_intf_t *p_intf, CleanupReason cleanupReason )
      */
     DialogsProvider::killInstance();
     VLCDialogModel::killInstance();
+    Toaster::killInstance();
     DialogErrorModel::killInstance();
     MediaSourceCache::killInstance();
 

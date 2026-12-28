@@ -98,8 +98,6 @@ Widgets.PageLoader {
                     }
                 }
 
-                sectionProperty: model.sortCriteria === "title" ? "title_first_symbol" : ""
-
                 contextMenu: MLContextMenu {
                     model: continueWatching.model
 
@@ -122,6 +120,9 @@ Widgets.PageLoader {
             id: favoritesPage
 
             title: qsTr("Favorites")
+
+            // newest first, as on the home page
+            defaultSortOrder: Qt.DescendingOrder
 
             contentItem: MediaView {
                 focus: true
@@ -153,6 +154,9 @@ Widgets.PageLoader {
 
             title: qsTr("New Videos")
 
+            // newest first, as on the home page
+            defaultSortOrder: Qt.DescendingOrder
+
             contentItem: VideoAll {
                 id: newVideo
 
@@ -165,8 +169,6 @@ Widgets.PageLoader {
                     sortOrder: newVideoPage.sort.order
                     searchPattern: newVideoPage.search.pattern
                 }
-
-                sectionProperty: model.sortCriteria === "title" ? "title_first_symbol" : ""
 
                 contextMenu: MLContextMenu {
                     model: newVideo.model
@@ -190,6 +192,9 @@ Widgets.PageLoader {
             id: newMusicPage
 
             title: qsTr("New Music")
+
+            // newest first, as on the home page
+            defaultSortOrder: Qt.DescendingOrder
 
             contentItem: MediaView {
                 focus: true

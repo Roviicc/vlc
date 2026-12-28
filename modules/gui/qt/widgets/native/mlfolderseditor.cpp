@@ -27,19 +27,44 @@
 
 #include "mlfolderseditor.hpp"
 #include "medialibrary/mlhelper.hpp"
+#include "util/colorizedsvgicon.hpp"
 
 #include <QBoxLayout>
 #include <QHeaderView>
 #include <QMessageBox>
-#include <QPushButton>
+#include <QToolButton>
+
+namespace {
+
+constexpr int ROW_HEIGHT = 48;
+constexpr int BUTTON_SIZE = 32;
+
+}
 
 MLFoldersEditor::MLFoldersEditor(QWidget *parent)
     : QTableWidget(0, 3, parent)
 {
-    setHorizontalHeaderLabels({ qtr("Path"), qtr("Remove"), qtr("Reload") });
-    horizontalHeader()->setMinimumSectionSize( 100 );
+    setHorizontalHeaderLabels({ qtr("Path"), qtr("Reload"), qtr("Remove") });
+    horizontalHeader()->setMinimumSectionSize( BUTTON_SIZE + 8 );
+    horizontalHeader()->setSectionResizeMode( QHeaderView::Fixed );
     horizontalHeader()->setSectionResizeMode( 0 , QHeaderView::Stretch );
-    horizontalHeader()->setFixedHeight( 24 );
+    horizontalHeader()->resizeSection( 1, BUTTON_SIZE + 8 );
+    horizontalHeader()->resizeSection( 2, BUTTON_SIZE + 8 );
+    horizontalHeader()->hide();
+    verticalHeader()->setDefaultSectionSize( ROW_HEIGHT );
+    verticalHeader()->hide();
+
+    // the folders are a list with buttons, there is nothing to select in it
+    setShowGrid( false );
+    setSelectionMode( NoSelection );
+    setFocusPolicy( Qt::NoFocus );
+    setTabKeyNavigation( false );
+    setTextElideMode( Qt::ElideMiddle );
+    setIconSize( QSize( 20, 20 ) );
+    setVerticalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
+    setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
+    setProperty( "settingsBox", true );
+    updateHeight();
 }
 
 void MLFoldersEditor::setMLFoldersModel(MLFoldersBaseModel *foldersModel)
@@ -114,12 +139,13 @@ void MLFoldersEditor::handleOpFailure(int operation, const QUrl &url)
         break;
     }
 
-    QMessageBox::warning( this, qtr( "Medialibrary error" ), msg );
+    QMessageBox::warning( this, qtr( "Media Library" ), msg );
 }
 
 void MLFoldersEditor::resetFolders()
 {
     setRowCount(0);
+    updateHeight();
 
     for ( int i = 0; i < m_foldersModel->rowCount(); ++i )
     {
@@ -133,6 +159,13 @@ void MLFoldersEditor::resetFolders()
 
 }
 
+void MLFoldersEditor::updateHeight()
+{
+    // the page scrolls, not the list
+    setFixedHeight( rowCount() * ROW_HEIGHT + 2 );
+    setVisible( rowCount() > 0 );
+}
+
 void MLFoldersEditor::newRow(const QUrl &mrl)
 {
     const int row = rowCount();
@@ -142,6 +175,8 @@ void MLFoldersEditor::newRow(const QUrl &mrl)
     auto col1 = new QTableWidgetItem( text );
     col1->setData(Qt::UserRole, mrl);
     col1->setFlags( Qt::ItemIsEnabled | Qt::ItemIsSelectable );
+    col1->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/folder.svg", this ) );
+    col1->setToolTip( text );
     setItem( row, 0, col1 );
 
     auto buttonCol = [&, this] (const int col, const QString &icon, const QString &accessibleName
@@ -149,14 +184,18 @@ void MLFoldersEditor::newRow(const QUrl &mrl)
     {
         QWidget *wid = new QWidget( this );
         QBoxLayout* layout = new QBoxLayout( QBoxLayout::LeftToRight , wid );
+        layout->setContentsMargins( 0, 0, 0, 0 );
 
-        QPushButton *pb = new QPushButton( icon , wid );
-        pb->setFixedSize( 18 , 18 );
-        pb->setAccessibleName(accessibleName);
+        QToolButton *pb = new QToolButton( wid );
+        pb->setIcon( ColorizedSvgIcon::colorizedIconForWidget( icon, pb ) );
+        pb->setIconSize( QSize( 16, 16 ) );
+        pb->setFixedSize( BUTTON_SIZE, BUTTON_SIZE );
+        pb->setFocusPolicy( Qt::StrongFocus );
+        pb->setToolTip( accessibleName );
+        pb->setAccessibleName( QStringLiteral( "%1, %2" ).arg( accessibleName, text ) );
 
-        layout->addWidget( pb , Qt::AlignCenter );
-        wid->setLayout( layout );
-        connect( pb, &QPushButton::clicked, this, [this, col1, action]()
+        layout->addWidget( pb , 0, Qt::AlignCenter );
+        connect( pb, &QToolButton::clicked, this, [this, col1, action]()
         {
             action(this, col1->row());
         });
@@ -164,9 +203,11 @@ void MLFoldersEditor::newRow(const QUrl &mrl)
         setCellWidget( row, col, wid );
     };
 
-    buttonCol( 1, "-", qtr("Remove"), &MLFoldersEditor::markRemoved );
+    buttonCol( 1, ":/menu/sync.svg", qtr("Reload"), &MLFoldersEditor::reloadUrl );
 
-    buttonCol( 2, "⟳", qtr("Reload"), &MLFoldersEditor::reloadUrl );
+    buttonCol( 2, ":/menu/search_clear.svg", qtr("Remove"), &MLFoldersEditor::markRemoved );
+
+    updateHeight();
 }
 
 QUrl MLFoldersEditor::url(int row)
@@ -185,6 +226,7 @@ void MLFoldersEditor::markRemoved(int row)
         m_newEntries.remove( index );
 
     removeRow( row );
+    updateHeight();
 }
 
 void MLFoldersEditor::reloadUrl(int row)

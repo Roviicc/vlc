@@ -50,8 +50,13 @@
 #include <QTextEdit>
 #include <QApplication>
 #include <QPushButton>
+#include <QToolButton>
+#include <QAction>
+#include <QHBoxLayout>
 #include <QRegularExpression>
 #include <QMessageBox>
+#include <QFileInfo>
+#include <QUrl>
 
 /************************************************************************
  * Single panels
@@ -65,118 +70,114 @@ MetaPanel::MetaPanel( QWidget *parent,
                       qt_intf_t *_p_intf )
                       : QWidget( parent ), p_intf( _p_intf )
 {
-    QGridLayout *metaLayout = new QGridLayout( this );
-    metaLayout->setVerticalSpacing( 0 );
-
-    QFont smallFont = QApplication::font();
-    smallFont.setPointSize( smallFont.pointSize() - 1 );
-    smallFont.setBold( true );
-
-    int line = 0; /* Counter for GridLayout */
     p_input = NULL;
-    QLabel *label;
 
-#define ADD_META( string, widget, col, colspan ) {                        \
-    label = new QLabel( qfu( string ) ); label->setFont( smallFont );     \
-    label->setContentsMargins( 3, 2, 0, 0 );                              \
-    metaLayout->addWidget( label, line++, col, 1, colspan );              \
-    widget = new QLineEdit;                                               \
-    metaLayout->addWidget( widget, line, col, 1, colspan );               \
-    connect( widget, &QLineEdit::textEdited, this, &MetaPanel::enterEditMode );      \
-}
-
-    /* Title, artist and album*/
-    ADD_META( VLC_META_TITLE, title_text, 0, 10 ); line++;
-    ADD_META( VLC_META_ARTIST, artist_text, 0, 10 ); line++;
-    ADD_META( VLC_META_ALBUM, collection_text, 0, 7 );
-
-    /* Date */
-    label = new QLabel( qfu( VLC_META_DATE ) );
-    label->setFont( smallFont ); label->setContentsMargins( 3, 2, 0, 0 );
-    metaLayout->addWidget( label, line - 1, 7, 1, 2 );
-
-    /* Date (Should be in years) */
-    date_text = new QLineEdit;
-    date_text->setAlignment( Qt::AlignRight );
-    date_text->setInputMask("0000");
-    date_text->setMaximumWidth( 140 );
-    metaLayout->addWidget( date_text, line, 7, 1, -1 );
-    line++;
-
-    /* Genre Name */
-    /* TODO List id3genres.h is not includable yet ? */
-    ADD_META( VLC_META_GENRE, genre_text, 0, 7 );
-
-    /* Number - on the same line */
-    label = new QLabel( qfu( VLC_META_TRACK_NUMBER ) );
-    label->setFont( smallFont ); label->setContentsMargins( 3, 2, 0, 0 );
-    metaLayout->addWidget( label, line - 1, 7, 1, 3  );
-
-    seqnum_text = new QLineEdit;
-    seqnum_text->setMaximumWidth( 64 );
-    seqnum_text->setAlignment( Qt::AlignRight );
-    metaLayout->addWidget( seqnum_text, line, 7, 1, 1 );
-
-    label = new QLabel( "/" ); label->setFont( smallFont );
-    metaLayout->addWidget( label, line, 8, 1, 1 );
-
-    seqtot_text = new QLineEdit;
-    seqtot_text->setMaximumWidth( 64 );
-    seqtot_text->setAlignment( Qt::AlignRight );
-    metaLayout->addWidget( seqtot_text, line, 9, 1, 1 );
-    line++;
-
-    /* Now Playing - Useful for live feeds (HTTP, DVB, ETC...) */
-    ADD_META( VLC_META_NOW_PLAYING, nowplaying_text, 0, 7 );
-    nowplaying_text->setReadOnly( true ); line--;
-
-    /* Language on the same line */
-    ADD_META( VLC_META_LANGUAGE, language_text, 7, -1 ); line++;
-    ADD_META( VLC_META_PUBLISHER, publisher_text, 0, 7 );
-
-    /* Fingerprint button on the same line */
-    fingerprintButton = new QPushButton( qtr("&Fingerprint") );
-    fingerprintButton->setToolTip( qtr( "Find meta data using audio fingerprinting" ) );
-    fingerprintButton->setEnabled( false );
-    metaLayout->addWidget( fingerprintButton, line++, 7 , 1, -1, Qt::AlignCenter );
-    connect( fingerprintButton, &QPushButton::clicked, this, &MetaPanel::fingerprint );
+    QHBoxLayout *mainLayout = new QHBoxLayout( this );
+    mainLayout->setSpacing( 24 );
 
     /* ART_URL */
+    QVBoxLayout *artLayout = new QVBoxLayout;
     art_cover = new CoverArtLabel( this, p_intf );
-    metaLayout->addWidget( art_cover, line, 7, 6, 3, Qt::AlignCenter );
+    artLayout->addWidget( art_cover );
     connect( art_cover, &CoverArtLabel::editing, this, &MetaPanel::enterEditMode );
     connect( art_cover, &CoverArtLabel::artSelected, this, [this]( const QString& url ) {
         currentURL = url;
     } );
 
-    ADD_META( VLC_META_COPYRIGHT, copyright_text, 0,  7 ); line++;
+    /* the context menu of the cover is hard to find */
+    for ( QAction *action : art_cover->actions() )
+    {
+        QToolButton *button = new QToolButton;
+        button->setToolButtonStyle( Qt::ToolButtonTextBesideIcon );
+        button->setDefaultAction( action );
+        button->setProperty( "link", true );
+        artLayout->addWidget( button );
+        action->setEnabled( false );
+    }
+    artLayout->addStretch();
+    mainLayout->addLayout( artLayout );
 
-    fingerprintButton->setMinimumWidth( std::max( fingerprintButton->minimumSizeHint().width(),
-                                                  art_cover->minimumSizeHint().width() ) );
+    /* the fields, in two columns */
+    QGridLayout *metaLayout = new QGridLayout;
+    metaLayout->setHorizontalSpacing( 16 );
+    metaLayout->setVerticalSpacing( 4 );
+    mainLayout->addLayout( metaLayout, 1 );
 
-    ADD_META( VLC_META_ENCODED_BY, encodedby_text, 0, 7 ); line++;
+    const auto addField = [metaLayout]( const QString& text, int line, int col, int colspan,
+                                        QWidget *widget, QWidget *buddy ) {
+        QLabel *label = new QLabel( text );
+        label->setBuddy( buddy );
+        label->setContentsMargins( 0, line ? 8 : 0, 0, 0 );
+        metaLayout->addWidget( label, line * 2, col, 1, colspan );
+        metaLayout->addWidget( widget, line * 2 + 1, col, 1, colspan );
+    };
 
-    label = new QLabel( qtr( "Comments" ) ); label->setFont( smallFont );
-    label->setContentsMargins( 3, 2, 0, 0 );
-    metaLayout->addWidget( label, line++, 0, 1, 7 );
+    const auto addEdit = [this, &addField]( const char *string, int line, int col, int colspan ) {
+        QLineEdit *edit = new QLineEdit;
+        connect( edit, &QLineEdit::textEdited, this, &MetaPanel::enterEditMode );
+        addField( qfu( string ), line, col, colspan, edit, edit );
+        return edit;
+    };
+
+    title_text = addEdit( VLC_META_TITLE, 0, 0, 2 );
+    artist_text = addEdit( VLC_META_ARTIST, 1, 0, 2 );
+    collection_text = addEdit( VLC_META_ALBUM, 2, 0, 1 );
+
+    /* Date (Should be in years) */
+    date_text = addEdit( VLC_META_DATE, 2, 1, 1 );
+    date_text->setInputMask("0000");
+
+    /* TODO List id3genres.h is not includable yet ? */
+    genre_text = addEdit( VLC_META_GENRE, 3, 0, 1 );
+
+    /* Number / total */
+    {
+        QWidget *numbers = new QWidget;
+        QHBoxLayout *numbersLayout = new QHBoxLayout( numbers );
+        numbersLayout->setContentsMargins( 0, 0, 0, 0 );
+
+        seqnum_text = new QLineEdit;
+        seqtot_text = new QLineEdit;
+        numbersLayout->addWidget( seqnum_text );
+        numbersLayout->addWidget( new QLabel( "/" ) );
+        numbersLayout->addWidget( seqtot_text );
+
+        addField( qfu( VLC_META_TRACK_NUMBER ), 3, 1, 1, numbers, seqnum_text );
+    }
+
+    language_text = addEdit( VLC_META_LANGUAGE, 4, 0, 1 );
+    publisher_text = addEdit( VLC_META_PUBLISHER, 4, 1, 1 );
+    copyright_text = addEdit( VLC_META_COPYRIGHT, 5, 0, 1 );
+    encodedby_text = addEdit( VLC_META_ENCODED_BY, 5, 1, 1 );
+
+    /* Now Playing - Useful for live feeds (HTTP, DVB, ETC...) */
+    nowplaying_text = addEdit( VLC_META_NOW_PLAYING, 6, 0, 2 );
+    nowplaying_text->setReadOnly( true );
+
     description_text = new QTextEdit;
     description_text->setAcceptRichText( false );
-    metaLayout->addWidget( description_text, line, 0, 1, 7 );
+    description_text->setTabChangesFocus( true );
+    description_text->setMinimumHeight( 56 );
+    addField( qtr( "Comments" ), 7, 0, 2, description_text, description_text );
     connect( description_text, &QTextEdit::textChanged, this, &MetaPanel::enterEditMode );
+
+    metaLayout->setColumnStretch( 0, 1 );
+    metaLayout->setColumnStretch( 1, 1 );
+    metaLayout->setRowStretch( 15, 1 );
+
+    /* shown in the footer of the window */
+    fingerprintButton = new QPushButton( qtr("&Fingerprint"), this );
+    fingerprintButton->setToolTip( qtr( "Find meta data using audio fingerprinting" ) );
+    fingerprintButton->setEnabled( false );
+    connect( fingerprintButton, &QPushButton::clicked, this, &MetaPanel::fingerprint );
 
     /* VLC_META_SETTING: Useless */
     /* ADD_META( TRACKID )  Useless ? */
     /* ADD_URI - Do not show it, done outside */
 
-    metaLayout->setColumnStretch( 1, 20 );
-    metaLayout->setColumnMinimumWidth ( 1, 80 );
-    metaLayout->setRowStretch( line, 10 );
-#undef ADD_META
-
     connect( seqnum_text, &QLineEdit::textEdited, this, &MetaPanel::enterEditMode );
     connect( seqtot_text, &QLineEdit::textEdited, this, &MetaPanel::enterEditMode );
 
-    connect( date_text, &QLineEdit::textEdited, this, &MetaPanel::enterEditMode );
     /* We are not yet in Edit Mode */
     b_inEditMode = false;
 }
@@ -253,6 +254,8 @@ void MetaPanel::update( const SharedInputItem& p_item )
 #undef UPDATE_META
 
     art_cover->setItem( p_item );
+    for ( QAction *action : art_cover->actions() )
+        action->setEnabled( true );
     char *psz_art = input_item_GetArtURL( inputItem );
     currentURL = qfu( psz_art ? psz_art : "" );
     free( psz_art );
@@ -286,14 +289,29 @@ bool MetaPanel::saveMeta()
     if( !currentURL.isEmpty() )
         input_item_SetArtURL( input, qtu( currentURL ) );
 
+    int vlcret = input_item_WriteMeta( VLC_OBJECT(p_intf), input );
+    if (vlcret != VLC_SUCCESS) {
+        /* the panel stays in edit mode, what was typed can be saved again */
+        char* const uri = input_item_GetURI( input );
+        const QUrl url = QUrl::fromEncoded( uri );
+        free( uri );
+        const QFileInfo file( url.toLocalFile() );
+        const QString name = url.isLocalFile() ? file.fileName() : title_text->text();
+
+        QMessageBox box( QMessageBox::Warning, qtr("Metadata"),
+                         qtr("VLC can't save the changes to %1").arg( name ),
+                         QMessageBox::Ok, this );
+        if( url.isLocalFile() && !file.exists() )
+            box.setInformativeText( qtr("File not found") );
+        else if( url.isLocalFile() && !file.isWritable() )
+            box.setInformativeText( qtr("The file can only be read.") );
+        box.exec();
+        return false;
+    }
+
     /* Reset the status of the mode. No need to emit any signal because parent
        is the only caller */
     b_inEditMode = false;
-    int vlcret = input_item_WriteMeta( VLC_OBJECT(p_intf), input );
-    if (vlcret != VLC_SUCCESS) {
-        QMessageBox::warning( this, qtr("Metadata"), qtr("Failed to save metadata") );
-        return false;
-    }
     art_cover->setItem( p_input );
     /* Refresh the player controller caches for the currently playing item so
      * the Qt UI sees the new artwork and metadata without reopening. */
@@ -339,6 +357,8 @@ void MetaPanel::clear()
     publisher_text->clear();
     encodedby_text->clear();
     art_cover->clear();
+    for ( QAction *action : art_cover->actions() )
+        action->setEnabled( false );
     currentURL.clear();
     fingerprintButton->setEnabled( false );
 

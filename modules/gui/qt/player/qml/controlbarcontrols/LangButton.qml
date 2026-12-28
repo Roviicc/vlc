@@ -46,6 +46,8 @@ Widgets.IconToolButton {
 
     text: VLCIcons.audiosub
 
+    opened: menuLoader.item?.visible ?? false
+
     enabled: menuLoader.status === Loader.Ready
 
     description: qsTr("Languages and tracks")
@@ -83,8 +85,13 @@ Widgets.IconToolButton {
                     Qt.rect(0, 0, root._parentItem.width, root._parentItem.positionSliderY))
                 : Qt.rect(0, 0, 0, 0)
 
-            width: Math.min(preferredWidth ?? root._parentItem.width, root._parentItem.width)
-            x: _viewRect.x
+            maximumWidth: root._parentItem.width - VLCStyle.margin_xsmall * 2
+            maximumHeight: root._parentItem.positionSliderY - VLCStyle.margin_xsmall
+
+            // above the controls, next to the button
+            x: Helpers.clamp(-VLCStyle.margin_xsmall,
+                             _viewRect.x + VLCStyle.margin_xsmall,
+                             _viewRect.x + _viewRect.width - width - VLCStyle.margin_xsmall)
             y: _viewRect.y + _viewRect.height - height
             z: 1
 

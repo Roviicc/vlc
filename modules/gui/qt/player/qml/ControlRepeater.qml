@@ -20,14 +20,69 @@ import QtQuick.Layouts
 
 import VLC.MainInterface
 import VLC.PlayerControls as PC
+import VLC.Style
+import VLC.Widgets as Widgets
 
 Repeater {
     id: repeater
 
     property int alignment: Qt.AlignVCenter
 
+    // The controls are above a video, whatever its colors are
+    property bool overVideo: false
+
+    // Show the play button as the main action
+    property bool prominentPlay: false
+
+    // How much room is missing: controls that are less used are hidden from level 1 to 3
+    property int compactLevel: 0
+
+    // Space between the controls
+    property real spacing: 0
+
     property real availableWidth: Number.MAX_VALUE
     property real availableHeight: Number.MAX_VALUE
+
+    // Level from which a control is hidden, these can also be found in the menu of the player
+    function _hidingLevel(id : int) : int {
+        switch (id) {
+        case PC.ControlListModel.RENDERER_BUTTON:
+            return 1
+        case PC.ControlListModel.PLAYBACK_SPEED_BUTTON:
+        case PC.ControlListModel.BOOKMARK_BUTTON:
+        case PC.ControlListModel.EXTENDED_BUTTON:
+        case PC.ControlListModel.SKIP_BACK_BUTTON:
+        case PC.ControlListModel.SKIP_FW_BUTTON:
+        case PC.ControlListModel.RANDOM_BUTTON:
+        case PC.ControlListModel.LOOP_BUTTON:
+        case PC.ControlListModel.FULLSCREEN_BUTTON:
+            return 3
+        default:
+            return 4
+        }
+    }
+
+    // Incremented when a control is loaded, its size is not known before
+    property int _loadedCount: 0
+
+    function _requiredWidth(index : int) : real {
+        _loadedCount // dependency
+
+        let required = 0
+
+        for (let i = 0; i <= index; ++i) {
+            const control = repeater.itemAt(i)
+            if (control && !control.hiddenWhenCompact)
+                required += Math.max(0, control.Layout.minimumWidth) + (i < index ? repeater.spacing : 0)
+        }
+
+        // The menu gives access to what is hidden, so keep some room for it
+        const last = repeater.itemAt(repeater.count - 1)
+        if (last && last.isMenu && index < (repeater.count - 1))
+            required += Math.max(0, last.Layout.minimumWidth) + repeater.spacing
+
+        return required
+    }
 
     signal requestLockUnlockAutoHide(bool lock)
     signal menuOpened(var menu)
@@ -61,6 +116,10 @@ Repeater {
 
         focus: (index === 0)
 
+        readonly property bool hiddenWhenCompact: repeater.compactLevel >= repeater._hidingLevel(model.id)
+
+        readonly property bool isMenu: (model.id === PC.ControlListModel.MENU_BUTTON)
+
         Layout.fillWidth: (item && item.Layout.minimumWidth > 0)
         Layout.minimumWidth: Layout.fillWidth ? item.Layout.minimumWidth : (item ? item.implicitWidth : -1)
         Layout.maximumWidth: Layout.fillWidth ? (item ? item.implicitWidth : -1) : -1
@@ -81,10 +140,13 @@ Repeater {
 
         Binding on visible {
             delayed: true // this is important
-            when: condition
+            when: condition || loader.hiddenWhenCompact
             value: {
-                if (condition)
-                    return (loader.x + loader.Layout.minimumWidth <= repeater.availableWidth)
+                if (loader.hiddenWhenCompact)
+                    return false
+                else if (condition)
+                    return (loader.isMenu ? loader.Layout.minimumWidth
+                                          : repeater._requiredWidth(index)) <= repeater.availableWidth
                 else
                     return true;
             }
@@ -114,6 +176,21 @@ Repeater {
             // navigation parent of control is always controlLayout
             // so it can be set here unlike leftItem and rightItem:
             item.Navigation.parentItem = repeater
+
+            // make the icon buttons easy to reach
+            if (item instanceof Widgets.IconToolButton)
+                item.padding = Qt.binding(() => VLCStyle.margin_xsmall)
+
+            if (item.overVideo !== undefined)
+                item.overVideo = Qt.binding(() => repeater.overVideo)
+
+            if (item.prominent !== undefined)
+                item.prominent = Qt.binding(() => repeater.prominentPlay)
+
+            if (item.compact !== undefined)
+                item.compact = Qt.binding(() => repeater.compactLevel >= 2)
+
+            ++repeater._loadedCount
 
             if (typeof item.activeFocusOnTab === "boolean")
                 item.activeFocusOnTab = true

@@ -30,8 +30,16 @@ T.Pane {
 
     property bool paintOnly: false
 
+    // The controls are above a video, whatever its colors are
+    property bool overVideo: false
+
+    // Only show the button
+    property bool compact: false
+
     readonly property color sliderColor: {
-        return (volControl.position > _fullvolpos) ? volControl.Theme.fg.negative : volControl.Theme.fg.primary
+        if (volControl.position > _fullvolpos)
+            return volControl.Theme.fg.negative
+        return root.overVideo ? "white" : volControl.Theme.fg.primary
     }
 
     readonly property var _player: paintOnly ? ({ muted: false, volume: .5 }) : Player
@@ -69,12 +77,14 @@ T.Pane {
             id: volumeBtn
 
             focus: true
+            padding: VLCStyle.margin_xsmall
             paintOnly: root.paintOnly
+            overVideo: root.overVideo
             text: {
                 if (_player.muted)
                     return VLCIcons.volume_muted
                 else if (_player.volume === 0)
-                    return VLCIcons.volume_zero
+                    return VLCIcons.volume_low
                 else if (_player.volume < .33)
                     return VLCIcons.volume_low
                 else if (_player.volume <= .66)
@@ -121,6 +131,9 @@ T.Pane {
             Layout.fillHeight: true
             Layout.margins: VLCStyle.margin_xsmall
 
+            handleAlwaysVisible: true
+            handleWidth: VLCStyle.dp(12, VLCStyle.scale)
+
             property bool _inhibitPlayerVolumeUpdate: false
 
             // FIXME: Currently we are not updating the ShiftModifier status while dragging. This
@@ -134,6 +147,9 @@ T.Pane {
             property bool filterEvents: false
 
             color: root.sliderColor
+            bgColor: root.overVideo ? Qt.rgba(1, 1, 1, 0.3) : Theme.bg.primary
+
+            visible: !root.compact
 
             from: 0
             to: root._maxvolpos

@@ -16,15 +16,44 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
 import QtQuick
-import QtQuick.Controls.Basic
+import QtQuick.Templates as T
 import VLC.Style
 
-BusyIndicator {
+T.BusyIndicator {
     id: control
 
     property color color
-    palette.text: color
+
+    implicitWidth: VLCStyle.icon_normal
+    implicitHeight: VLCStyle.icon_normal
+
     running: false
+
+    contentItem: IconLabel {
+        text: VLCIcons.spinner
+
+        font.pixelSize: Math.min(control.availableWidth, control.availableHeight)
+
+        color: control.color
+
+        opacity: control.running ? 1.0 : 0.0
+
+        Behavior on opacity {
+            NumberAnimation { duration: VLCStyle.duration_short }
+        }
+
+        RotationAnimator on rotation {
+            running: control.running && control.visible
+
+            loops: Animation.Infinite
+
+            from: 0
+            to: 360
+
+            // slow enough not to be a distraction when the animations are reduced
+            duration: VLCStyle.reducedMotion ? 6000 : 1000
+        }
+    }
 
     property int delay: VLCStyle.duration_humanMoment
     property bool runningDelayed: false

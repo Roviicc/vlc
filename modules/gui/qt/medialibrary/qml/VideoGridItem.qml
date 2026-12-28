@@ -43,78 +43,71 @@ Widgets.GridItem {
     fillMode: Image.Stretch
 
     title: model.title || qsTr("Unknown title")
-    subtitle: model?.duration?.formatHMS() ?? ""
+    missing: model.isMissing ?? false
+
+    subtitle: {
+        if (missing)
+            return qsTr("File not found")
+
+        const duration = model?.duration
+        // the length is not known until the file is analyzed
+        if (!duration?.valid())
+            return ""
+        // the watched part is displayed for the videos that are not finished
+        if (model.progress > 0)
+            return "%1 / %2".arg(duration.scale(model.progress).formatHMS()).arg(duration.formatHMS())
+        return duration.formatHMS()
+    }
     pictureWidth: VLCStyle.gridCover_video_width
     pictureHeight: VLCStyle.gridCover_video_height
-
-    // Bottom rounding is provided by the progress bar if it is visible:
-    mediaCover.radiusBottomLeft: progressBar.visible ? 0.0 : mediaCover.radius
-    mediaCover.radiusBottomRight: progressBar.visible ? 0.0 : mediaCover.radius
-
-    selectedShadow.height: selectedShadow.implicitHeight + (progressBar.visible ? progressBar.height : 0.0)
-    unselectedShadow.height: unselectedShadow.implicitHeight + (progressBar.visible ? progressBar.height : 0.0)
-
-    Widgets.VideoProgressBar {
-        id: progressBar
-
-        parent: root.mediaCover
-
-        // If the background color of the image is opaque (which should be
-        // the case by default), we can place the progress bar beneath the
-        // thumbnail and disable clipping because the top part would not be
-        // exposed. Note that the top part is still going to be painted, as
-        // long as the image is not opaque which is the expected case since
-        // SDF-based round images always have transparent parts which needs
-        // blending. If the image is not rounded and its blending is disabled,
-        // the top part of the bar is not going to be painted, thanks to depth
-        // testing. Furthermore, fragment shader may not even be executed for
-        // the top part that are obscured by the opaque image, provided that
-        // early depth test is applicable. In any case, since bottom radii
-        // are 0.0 and background color is opaque, the top part (if painted)
-        // will not be exposed to the user.
-        z: (root.mediaCover.color.a > (1.0 - Number.EPSILON)) ? -0.1 : 0.0
-        clip: (z >= 0.0)
-
-        anchors {
-            top: parent.bottom
-            left: parent.left
-            right: parent.right
-        }
-
-        visible: (model.progress > 0)
-
-        radius: root.pictureRadius
-        value: Helpers.clamp(model.progress !== undefined ? model.progress : 0, 0, 1)
-    }
 
     pictureOverlay: Item {
         implicitWidth: root.pictureWidth
         implicitHeight: root.pictureHeight
 
-        Widgets.ScaledImage {
-            id: image
-
-            anchors.right: parent.right
+        // tells the videos that were never played
+        Rectangle {
+            anchors.left: parent.left
             anchors.top: parent.top
+            anchors.margins: VLCStyle.margin_xsmall
 
             width: VLCStyle.gridItem_newIndicator
             height: width
 
+            radius: width / 2
+
             visible: root.showNewIndicator
 
-            source: VLCStyle.newIndicator
+            color: "#fe8a15"
+
+            // it has to be seen on any picture
+            border.width: VLCStyle.dp(2, VLCStyle.scale)
+            border.color: "white"
         }
 
         Widgets.VideoQualityLabels {
             anchors {
-                top: parent.top
+                bottom: progressBar.visible ? progressBar.top : parent.bottom
                 right: parent.right
-                topMargin: VLCStyle.margin_xxsmall
-                leftMargin: VLCStyle.margin_xxsmall
-                rightMargin: VLCStyle.margin_xxsmall
+                margins: VLCStyle.margin_xsmall
             }
 
             labels: root.labels
+        }
+
+        Widgets.VideoProgressBar {
+            id: progressBar
+
+            anchors {
+                bottom: parent.bottom
+                left: parent.left
+                right: parent.right
+            }
+
+            visible: (model.progress > 0)
+
+            radius: root.pictureRadius
+            value: Helpers.clamp(model.progress !== undefined ? model.progress : 0, 0, 1)
         }
     }
 

@@ -32,6 +32,7 @@ class SearchCtx: public QObject
 
 signals:
     void askShow();
+    void askClear();
 
 public:
     using  QObject::QObject;
@@ -103,7 +104,7 @@ signals:
 private:
     QJSValue m_model;
     QString m_criteria;
-    Qt::SortOrder m_order = Qt::DescendingOrder;
+    Qt::SortOrder m_order = Qt::AscendingOrder;
     bool m_available = false;
 };
 

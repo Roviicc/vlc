@@ -28,6 +28,10 @@ import VLC.Util
 T.Slider {
     id: control
 
+    // the values always go from left to right
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
+
     // helper to set colors based on given particular theme
     Theme.colorSet: Theme.Slider
 
@@ -40,6 +44,9 @@ T.Slider {
     property color bgColor: Theme.bg.primary
 
     property real handleWidth: VLCStyle.icon_xsmall
+
+    // otherwise the handle is only shown when the slider is used
+    property bool handleAlwaysVisible: false
 
     property real radius: VLCStyle.dp(3, VLCStyle.scale)
 
@@ -96,7 +103,7 @@ T.Slider {
         radius: width / 2
 
         color: control.color
-        visible: (control.visualFocus || control.pressed) && control.enabled
+        visible: (control.handleAlwaysVisible || control.visualFocus || control.pressed) && control.enabled
     }
 
     background: Rectangle {

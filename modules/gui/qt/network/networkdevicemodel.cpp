@@ -298,10 +298,10 @@ public:
 
                 conn = QObject::connect(
                     source.get(), &MediaSourceModel::mediaRemoved,
-                    q_ptr, [this, weakSource](SharedInputItem media) {
+                    q_ptr, [this, weakSource](SharedInputItem media, bool gone) {
                         auto strongSource  = weakSource.toStrongRef();
                         assert(strongSource);
-                        onMediaRemoved(strongSource, media);
+                        onMediaRemoved(strongSource, media, gone);
                     });
 
                 m_sourceUpdateConnections.push_back(conn);
@@ -348,7 +348,7 @@ public:
         }
     }
 
-    void onMediaRemoved(const QSharedPointer<MediaSourceModel>& mediaSource, SharedInputItem media)
+    void onMediaRemoved(const QSharedPointer<MediaSourceModel>& mediaSource, SharedInputItem media, bool gone)
     {
         std::size_t hash = qHash(media);
         auto it = std::find_if(
@@ -362,7 +362,14 @@ public:
         bool needDestruction = (*it)->removeSource(media, mediaSource);
         if (needDestruction)
         {
+            const QString name = (*it)->name;
             m_items.erase(it);
+
+            if (gone && !name.isEmpty())
+            {
+                Q_Q(NetworkDeviceModel);
+                emit q->disconnected(name);
+            }
         }
 
         m_revision += 1;

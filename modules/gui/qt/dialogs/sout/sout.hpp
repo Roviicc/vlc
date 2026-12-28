@@ -29,18 +29,20 @@
 
 #include <vlc_common.h> /* Gettext functions */
 
-/* Auto-generated from .ui files */
-#include "ui_sout.h"
-
 #include "widgets/native/qvlcframe.hpp"
 #include "util/soutchain.hpp"
 
-#include <QWizard>
+#include <QList>
 
-class QPushButton;
+class QCheckBox;
+class QComboBox;
+class QTextEdit;
+class QVBoxLayout;
+class VLCProfileSelector;
+class VirtualDestBox;
 
 
-class SoutDialog : public QWizard
+class SoutDialog : public QVLCDialog
 {
     Q_OBJECT
 public:
@@ -49,21 +51,28 @@ public:
 
     QString getChain(){ return chain; }
 
-protected:
-    virtual void done( int );
+    void done( int ) override;
+
 private:
-    Ui::Sout ui;
+    QWidget *createDestinations();
+    QWidget *createTranscoding();
+    QWidget *createOptions();
 
     QString chain;
-    QPushButton *okButton;
 
-    qt_intf_t* p_intf;
+    QComboBox *m_newDestination;
+    QVBoxLayout *m_destinationsLayout;
+    QList<VirtualDestBox *> m_destinations;
+    QCheckBox *m_localOutput;
+    QCheckBox *m_transcode;
+    VLCProfileSelector *m_profile;
+    QCheckBox *m_allStreams;
+    QTextEdit *m_chainEdit;
 
 public slots:
     void updateChain();
 
 private slots:
-    void closeTab( int );
     void addDest();
 };
 

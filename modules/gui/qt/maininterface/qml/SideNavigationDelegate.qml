@@ -1,5 +1,5 @@
 /*****************************************************************************
- * Copyright (C) 2025 VLC authors and VideoLAN
+ * Copyright (C) 2024 VLC authors and VideoLAN
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -15,11 +15,9 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston MA 02110-1301, USA.
  *****************************************************************************/
-
 import QtQuick
 import QtQuick.Templates as T
 import QtQuick.Layouts
-
 
 import VLC.MainInterface
 import VLC.Widgets as Widgets
@@ -33,7 +31,8 @@ T.ItemDelegate {
 
     property string iconTxt: ""
 
-    property bool showText: true
+    // icon displayed when the page is the current one
+    property string iconCheckedTxt: iconTxt
 
     property real radius: VLCStyle.button_radius
 
@@ -44,42 +43,19 @@ T.ItemDelegate {
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,
                              implicitContentHeight + topPadding + bottomPadding)
 
-    padding: VLCStyle.margin_xxsmall
+    padding: VLCStyle.margin_xsmall
+    spacing: VLCStyle.margin_xsmall
 
-    leftInset: implicitLeftInset
-    rightInset: implicitRightInset
-
-    topInset: implicitTopInset
-    bottomInset: implicitBottomInset
-
-    property real implicitLeftInset: VLCStyle.margin_xxsmall
-    property real implicitRightInset: VLCStyle.margin_xxsmall
-
-    property real implicitTopInset: VLCStyle.margin_xxxsmall
-    property real implicitBottomInset: VLCStyle.margin_xxxsmall
+    font.pixelSize: VLCStyle.fontSize_large
+    font.weight: control.checked ? Font.Medium : Font.Normal
 
     // Accessible
 
     Accessible.onPressAction: control.clicked()
-    AccessibleCompat.id: {
-        if (model.depth !== 0 || !model.uri || model.uri.length === 0) return "";
-        const navBarIds = {
-            "home": "homeNavBar",
-            "video": "videoNavBar",
-            "music": "musicNavBar",
-            "network": "browseNavBar",
-            "discover": "discoverNavBar"
-        }
-        const id = navBarIds[model.uri[0]]
-        if (id !== undefined)
-            return id
-        else
-            return ""
-    }
 
     // Tooltip
 
-    T.ToolTip.visible: (showText === false && T.ToolTip.text && (hovered || visualFocus))
+    T.ToolTip.visible: (T.ToolTip.text && label.truncated && (hovered || visualFocus))
 
     T.ToolTip.delay: VLCStyle.delayToolTipAppear
 
@@ -96,47 +72,34 @@ T.ItemDelegate {
 
     background: Widgets.AnimatedBackground {
         enabled: control.Theme.initialized
-        color: control.Theme.bg.primary
-        border.color: visualFocus ? control.Theme.visualFocus : "transparent"
+
+        implicitHeight: VLCStyle.buttonHeightNavigationPane
+
+        color: control.checked ? control.Theme.bg.secondary : control.Theme.bg.primary
+        border.color: control.visualFocus ? control.Theme.visualFocus
+                                          : Qt.alpha(control.Theme.visualFocus, 0.0)
 
         radius: control.radius
-
-        Widgets.CurrentIndicator {
-            anchors {
-                left: parent.left
-                leftMargin: VLCStyle.margin_xxxsmall
-                verticalCenter: parent.verticalCenter
-            }
-            implicitHeight: parent.height / 2
-            visible: control.checked
-
-            radius: control.radius / 2
-        }
     }
 
     contentItem: RowLayout {
-        spacing: VLCStyle.margin_xsmall
+        spacing: control.spacing
 
-        Item {
-            Layout.preferredWidth: VLCStyle.icon_banner
-            Layout.fillHeight: true
+        Widgets.IconLabel {
+            id: iconLabel
 
-            Widgets.IconLabel {
-                id: iconLabel
+            Layout.preferredWidth: VLCStyle.icon_toolbar
 
-                visible: text.length > 0
+            visible: text.length > 0
 
-                anchors.centerIn: parent
+            text: control.checked ? control.iconCheckedTxt : control.iconTxt
 
-                text: control.iconTxt
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
 
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
+            color: label.color
 
-                color: (control.highlighted || control.checked) ? control.Theme.accent : control.Theme.fg.primary
-
-                font.pixelSize: VLCStyle.icon_banner
-            }
+            font.pixelSize: VLCStyle.icon_toolbar
         }
 
         T.Label {
@@ -147,28 +110,20 @@ T.ItemDelegate {
 
             text: control.text
 
+            // follows the direction of the page, not the one of the text
+            horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignVCenter
 
             color: control.checked ? control.Theme.fg.secondary : control.Theme.fg.primary
 
             elide: Text.ElideRight
 
-            visible: control.showText
+            font: control.font
 
-            font.pixelSize: VLCStyle.fontSize_normal
-
-            font.weight: control.checked ? Font.DemiBold : Font.Normal
+            textFormat: Text.PlainText
 
             //button text is already exposed
             Accessible.ignored: true
-
-            Behavior on color {
-                enabled: control.Theme.initialized
-
-                ColorAnimation {
-                    duration: VLCStyle.duration_short
-                }
-            }
         }
     }
 }

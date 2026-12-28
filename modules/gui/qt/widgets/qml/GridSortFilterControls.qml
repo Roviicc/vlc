@@ -8,7 +8,7 @@ import VLC.Menus
 NavigableRow {
     id: root
 
-    spacing: VLCStyle.margin_normal
+    spacing: VLCStyle.margin_xxsmall
     enabled: gridListBtn.visible || sortControl.visible || searchBox.visible
 
     property SortMenu sortMenu: null
@@ -16,19 +16,34 @@ NavigableRow {
     required property SearchCtx search
 
 
-    //TODO: visible value of root.sort.available and MainCtx.hasGridListMode is initialised correctly but on first load still shows up
-    IconToolButton {
-        id: gridListBtn
+    SearchBox {
+        id: searchBox
 
-        visible: MainCtx.hasGridListMode
-
-        enabled: visible
-        width: VLCStyle.bannerButton_width
+        //TODO: initialise visible value with MainCtx
+        visible: root.search.available
         height: VLCStyle.bannerButton_height
-        font.pixelSize: VLCStyle.icon_banner
-        text: MainCtx.gridView ? VLCIcons.list : VLCIcons.grid
-        description: qsTr("List/Grid")
-        onClicked: MainCtx.gridView = !MainCtx.gridView
+        buttonWidth: VLCStyle.bannerButton_width
+
+        // it filters the page, the sidebar searches everywhere
+        toggleButton.text: VLCIcons.filter
+
+        Binding {
+            target: root.search
+            property: "pattern"
+            value: searchBox.searchPattern
+        }
+
+        Connections {
+            target: root.search
+            function onAskShow() {
+                searchBox.expandAndFocus()
+            }
+
+            function onAskClear() {
+                // the text is cleared when the field is closed
+                searchBox.retract()
+            }
+        }
     }
 
     SortControl {
@@ -56,25 +71,14 @@ NavigableRow {
         }
     }
 
-    SearchBox {
-        id: searchBox
+    GridListSwitch {
+        id: gridListBtn
 
-        //TODO: initialise visible value with MainCtx
-        visible: root.search.available
-        height: VLCStyle.bannerButton_height
-        buttonWidth: VLCStyle.bannerButton_width
+        visible: MainCtx.hasGridListMode
+        enabled: visible
 
-        Binding {
-            target: root.search
-            property: "pattern"
-            value: searchBox.searchPattern
-        }
+        gridView: MainCtx.gridView
 
-        Connections {
-            target: root.search
-            function onAskShow() {
-                searchBox.expandAndFocus()
-            }
-        }
+        onSelected: (gridView) => { MainCtx.gridView = gridView }
     }
 }

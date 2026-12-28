@@ -26,6 +26,10 @@ import VLC.Widgets
 Item {
     id: root
 
+    // the beginning and the end are the ones of the coordinates
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
+
     // Provide background color for sub-pixel font
     // rendering, even if it is not fully opaque.
     // If possible, provide a fully opaque color

@@ -136,12 +136,7 @@ ListView {
         DropArea {
             id: footerDropArea
 
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: footerDropIndicator.top
-                bottom: footerDropIndicator.bottom
-            }
+            anchors.fill: parent
 
             onEntered: (drag) => {
                 if (drag.source.dndView === playerBtnDND &&

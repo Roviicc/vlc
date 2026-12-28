@@ -111,9 +111,9 @@ Widgets.IconToolButton {
         let point
 
         if (root.popupAbove)
-            point = root.mapToGlobal(0, - VLCStyle.margin_xxsmall)
+            point = root.mapToGlobal(VLCStyle.isRtl ? root.width : 0, - VLCStyle.margin_xxsmall)
         else
-            point = root.mapToGlobal(0, root.height + VLCStyle.margin_xxsmall)
+            point = root.mapToGlobal(VLCStyle.isRtl ? root.width : 0, root.height + VLCStyle.margin_xxsmall)
 
         root._menu.popup(point, root.popupAbove, model)
     }

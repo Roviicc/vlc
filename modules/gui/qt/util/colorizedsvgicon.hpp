@@ -28,6 +28,8 @@ class ColorizedSvgIcon : public QIcon
         return ((mode << 4) | state);
     }
 
+    ColorizedSvgIcon() = default;
+
 public:
     explicit ColorizedSvgIcon(const QString& filename,
                               const QColor color1 = {},
@@ -35,7 +37,8 @@ public:
                               const QColor accentColor = {},
                               const QList<QPair<QString, QString>>& otherReplacements = {});
 
-    [[nodiscard]] static ColorizedSvgIcon colorizedIconForWidget(const QString& fileName, const QWidget *widget);
+    [[nodiscard]] static ColorizedSvgIcon colorizedIconForWidget(const QString& fileName, const QWidget *widget,
+                                                                 bool highlightWhenOn = false);
 
     [[nodiscard]] static QIconEngine *svgIconEngine();
 };

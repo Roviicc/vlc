@@ -36,12 +36,11 @@ ButtonExt {
 
     signal menuIndicatorClicked()
 
-    rightPadding: leftPadding + implicitIndicatorWidth
-
-    spacing: VLCStyle.margin_xxsmall
+    leftPadding: VLCStyle.margin_small + (LayoutMirroring.enabled ? implicitIndicatorWidth : 0)
+    rightPadding: VLCStyle.margin_small + (LayoutMirroring.enabled ? 0 : implicitIndicatorWidth)
 
     onKeyPressedFunc: function(event) {
-        if (KeyHelper.matchRight(event) && contentItem?.menuIndicatorButton) {
+        if ((root.LayoutMirroring.enabled ? KeyHelper.matchLeft(event) : KeyHelper.matchRight(event)) && contentItem?.menuIndicatorButton) {
             contentItem.menuIndicatorButton.forceActiveFocus(Qt.TabFocusReason)
             event.accepted = true
             return
@@ -126,12 +125,14 @@ ButtonExt {
                                      implicitContentHeight + topPadding + bottomPadding)
 
             padding: VLCStyle.margin_xsmall
+            leftPadding: VLCStyle.margin_small
+            rightPadding: VLCStyle.margin_small
 
             topInset: (background.border.width > 0 && background.border.color.a > 0) ? 0
                                                                                      : (root.background?.border.width ?? 0)
             bottomInset: topInset
-            leftInset: 0
-            rightInset: topInset
+            leftInset: root.LayoutMirroring.enabled ? topInset : 0
+            rightInset: root.LayoutMirroring.enabled ? 0 : topInset
 
             Accessible.name: qsTr("More options")
 
@@ -143,7 +144,7 @@ ButtonExt {
 
             Keys.priority: Keys.AfterItem
             Keys.onPressed: (event) => {
-                if (KeyHelper.matchLeft(event)) {
+                if (root.LayoutMirroring.enabled ? KeyHelper.matchRight(event) : KeyHelper.matchLeft(event)) {
                     root.forceActiveFocus(Qt.BacktabFocusReason)
                     event.accepted = true
                     return
@@ -158,7 +159,7 @@ ButtonExt {
             }
 
             contentItem: Widgets.IconLabel {
-                text: VLCIcons.chevron_down
+                text: VLCIcons.expand
                 font.pixelSize: VLCStyle.icon_small
                 color: root.color
                 horizontalAlignment: Text.AlignHCenter
@@ -175,7 +176,10 @@ ButtonExt {
                 border.width: root.background?.border.width ?? 0
                 border.color: menuIndicator.visualFocus ? menuIndicator.Theme.visualFocus
                                                         : Qt.alpha(menuIndicator.Theme.visualFocus, 0.0)
-                radius: root.radius - menuIndicator.topInset
+                topLeftRadius: root.LayoutMirroring.enabled ? (root.radius - menuIndicator.topInset) : 0
+                bottomLeftRadius: topLeftRadius
+                topRightRadius: root.LayoutMirroring.enabled ? 0 : (root.radius - menuIndicator.topInset)
+                bottomRightRadius: topRightRadius
             }
 
             Theme.colorSet: Theme.ButtonAccent
@@ -200,6 +204,6 @@ ButtonExt {
     }
 
     function popupMenu() {
-        _menu.popup(root.mapToGlobal(0, root.height), root.model)
+        _menu.popup(root.mapToGlobal(VLCStyle.isRtl ? root.width : 0, root.height), root.model)
     }
 }

@@ -39,7 +39,6 @@
 #include <vlc_modules.h>
 #include <cassert>
 
-#define ITEM_HEIGHT 25
 
 /*********************************************************************
  * The Tree
@@ -50,14 +49,13 @@ PrefsTree::PrefsTree( qt_intf_t *_p_intf, QWidget *_parent,
 {
     b_show_only_loaded = false;
     /* General Qt options */
-    setAlternatingRowColors( true );
     setHeaderHidden( true );
-
-    setIconSize( QSize( ITEM_HEIGHT, ITEM_HEIGHT ) );
-    setTextElideMode( Qt::ElideNone );
-
+    setProperty( "nav", true );
+    setIndentation( 16 );
+    setTextElideMode( Qt::ElideRight );
+    setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
     setUniformRowHeights( true );
-    connect( this, &PrefsTree::itemExpanded, this, &PrefsTree::resizeColumns );
+    setExpandsOnDoubleClick( true );
 
     main_module = module_get_main();
     assert( main_module );
@@ -170,12 +168,16 @@ PrefsTree::PrefsTree( qt_intf_t *_p_intf, QWidget *_parent,
         if (cur_index != index)
         {
             insertTopLevelItem( index, takeTopLevelItem( cur_index ) );
-            expandItem( cat_item );
         }
         ++index;
     }
 
-    resizeColumnToContents( 0 );
+    // the branch in use is the only one which is open
+    connect( this, &PrefsTree::currentItemChanged, this, []( QTreeWidgetItem *item )
+    {
+        if( item )
+            item->setExpanded( true );
+    } );
 }
 
 QTreeWidgetItem *PrefsTree::createCatNode( enum vlc_config_cat cat )
@@ -191,30 +193,12 @@ QTreeWidgetItem *PrefsTree::createCatNode( enum vlc_config_cat cat )
     item->name = qfu( vlc_config_subcat_GetName( general_subcat ) );
     item->help = qfu( vlc_config_subcat_GetHelp( general_subcat ) );
 
-    QIcon icon;
-    switch( cat )
-    {
-#define CI(a,b) case a: icon = QIcon( b );break
-        CI( CAT_AUDIO,     ":/prefsmenu/advprefs_audio.svg"    );
-        CI( CAT_VIDEO,     ":/prefsmenu/advprefs_video.svg"    );
-        CI( CAT_INPUT,     ":/prefsmenu/advprefs_codec.svg"    );
-        CI( CAT_SOUT,      ":/prefsmenu/advprefs_sout.svg"     );
-        CI( CAT_ADVANCED,  ":/prefsmenu/advprefs_extended.svg" );
-        CI( CAT_PLAYLIST,  ":/prefsmenu/advprefs_playlist.svg" );
-        CI( CAT_INTERFACE, ":/prefsmenu/advprefs_intf.svg"     );
-#undef CI
-        default: break;
-    }
-
     item->setText( 0, qfu( vlc_config_cat_GetName( cat ) ) );
-    item->setIcon( 0, icon );
-    //current_item->setSizeHint( 0, QSize( -1, ITEM_HEIGHT ) );
 
     this->catMap[cat] = item;
     this->subcatMap[general_subcat] = item;
 
     addTopLevelItem( item );
-    expandItem( item );
 
     return item;
 }
@@ -232,7 +216,7 @@ QTreeWidgetItem *PrefsTree::createSubcatNode( QTreeWidgetItem * cat, enum vlc_co
     item->help = qfu( vlc_config_subcat_GetHelp( subcat ) );
 
     item->setText( 0, item->name );
-    //item->setSizeHint( 0, QSize( -1, ITEM_HEIGHT ) );
+    item->setToolTip( 0, item->name );
 
     this->subcatMap[subcat] = item;
 
@@ -260,7 +244,7 @@ void PrefsTree::createPluginNode( QTreeWidgetItem * parent, module_t *mod )
         item->help_html = qfut( help_html );
 
     item->setText( 0, item->name );
-    //item->setSizeHint( 0, QSize( -1, ITEM_HEIGHT ) );
+    item->setToolTip( 0, item->name );
 
     parent->addChild( item );
 }
@@ -281,29 +265,33 @@ QTreeWidgetItem *PrefsTree::findSubcatItem( enum vlc_config_subcat subcat )
     return it->second;
 }
 
-void PrefsTree::applyAll()
+template<typename F>
+void PrefsTree::forEachItem( F function ) const
 {
-    for( int i_cat_index = 0 ; i_cat_index < topLevelItemCount();
-             i_cat_index++ )
+    for( QTreeWidgetItemIterator it( const_cast<PrefsTree *>( this ) ); *it; ++it )
+        function( static_cast<PrefsTreeItem *>( *it ) );
+}
+
+QList<PrefsTreeItem *> PrefsTree::itemsWithPanel() const
+{
+    QList<PrefsTreeItem *> items;
+    forEachItem( [&items]( PrefsTreeItem *item )
     {
-        PrefsTreeItem *cat_item = topLevelItem( i_cat_index );
-        for( int i_sc_index = 0; i_sc_index < cat_item->childCount();
-                 i_sc_index++ )
-        {
-            PrefsTreeItem *subcat_item = cat_item->child( i_sc_index );
-            for( int i_module = 0 ; i_module < subcat_item->childCount();
-                     i_module++ )
-            {
-                PrefsTreeItem *mod_item = subcat_item->child( i_module );
-                if( mod_item->panel )
-                    mod_item->panel->apply();
-            }
-            if( subcat_item->panel )
-                subcat_item->panel->apply();
-        }
-        if( cat_item->panel )
-            cat_item->panel->apply();
-    }
+        if( item->panel )
+            items.append( item );
+    } );
+    return items;
+}
+
+QList<PrefsTreeItem *> PrefsTree::itemsWithOption( const QString &text ) const
+{
+    QList<PrefsTreeItem *> items;
+    forEachItem( [&items, &text]( PrefsTreeItem *item )
+    {
+        if( item->containsOption( text ) )
+            items.append( item );
+    } );
+    return items;
 }
 
 /* apply filter on tree item and recursively on its sub items
@@ -327,6 +315,7 @@ bool PrefsTree::filterItems( PrefsTreeItem *item, const QString &text,
     if ( b_show_only_loaded && sub_filtered && !item->module_is_loaded )
         filtered = true;
     item->setHidden( filtered );
+    item->setExpanded( !sub_filtered && ( !text.isEmpty() || b_show_only_loaded ) );
 
     return filtered;
 }
@@ -334,6 +323,7 @@ bool PrefsTree::filterItems( PrefsTreeItem *item, const QString &text,
 void PrefsTree::unfilterItems( PrefsTreeItem *item )
 {
     item->setHidden( false );
+    item->setExpanded( false );
     for( int i = 0; i < item->childCount(); i++ )
         unfilterItems( item->child( i ) );
 }
@@ -414,17 +404,19 @@ void PrefsTree::filter( const QString &text )
         else
             filterItems( cat_item, text, Qt::CaseInsensitive );
     }
+
+    if( clear_filter && currentItem() )
+    {
+        for( QTreeWidgetItem *item = currentItem(); item; item = item->parent() )
+            item->setExpanded( true );
+        scrollToItem( currentItem() );
+    }
 }
 
 void PrefsTree::setLoadedOnly( bool b_only )
 {
     b_show_only_loaded = b_only;
     filter( "" );
-}
-
-void PrefsTree::resizeColumns()
-{
-    resizeColumnToContents( 0 );
 }
 
 PrefsTreeItem::PrefsTreeItem( PrefsTreeItemType ty ) : QTreeWidgetItem(ty)
@@ -443,7 +435,6 @@ PrefsTreeItem::PrefsTreeItem( PrefsTreeItemType ty ) : QTreeWidgetItem(ty)
 bool PrefsTreeItem::contains( const QString &text, Qt::CaseSensitivity cs )
 {
     bool is_core = this->node_type != PrefsTreeItem::PLUGIN_NODE;
-    enum vlc_config_subcat id = this->subcat_id;
     module_t *p_module = this->p_module;
 
     /* check the node itself (its name/longname/helptext) */
@@ -460,60 +451,41 @@ bool PrefsTreeItem::contains( const QString &text, Qt::CaseSensitivity cs )
         return true;
     }
 
-    /* check options belonging to this core subcat or plugin */
+    return containsOption( text );
+}
+
+/* check options belonging to this core subcat or plugin */
+bool PrefsTreeItem::containsOption( const QString &text ) const
+{
+    const bool is_core = this->node_type != PrefsTreeItem::PLUGIN_NODE;
 
     unsigned confsize;
-    module_config_t *const p_config = module_config_get (p_module, &confsize),
-                    *p_item = p_config,
-                    *p_end = p_config + confsize;
-
+    module_config_t *const p_config = module_config_get( p_module, &confsize );
     if( !p_config )
         return false;
 
     bool ret = false;
-
-    if( is_core )
+    // a plugin's options are grouped under one node, whatever their subcat
+    bool is_relevant = !is_core;
+    for( unsigned i = 0; i < confsize && !ret; i++ )
     {
-        /* find start of relevant option block */
-        while ( p_item < p_end )
-        {
-            if( p_item->i_type == CONFIG_SUBCATEGORY &&
-                p_item->value.i == id
-              )
-                break;
-            p_item++;
-        }
-        if( ++p_item >= p_end )
-        {
-            ret = false;
-            goto end;
-        }
-    }
+        const module_config_t *p_item = p_config + i;
 
-    do
-    {
-        if ( p_item->i_type == CONFIG_SUBCATEGORY )
+        if( p_item->i_type == CONFIG_SUBCATEGORY )
         {
-            /* for core, if we hit a subcat, stop */
-            if ( is_core )
-                break;
-            /* a plugin's options are grouped under one node; we can/should
-               ignore all other subcat entries. */
+            if( is_core )
+                is_relevant = p_item->value.i == subcat_id;
             continue;
         }
 
-        /* cat-hint items are not relevant, they are an alternate set of headings for help output */
-        if( p_item->i_type == CONFIG_HINT_CATEGORY ) continue;
+        /* the headings are not options */
+        if( !is_relevant || !CONFIG_ITEM( p_item->i_type ) )
+            continue;
 
-        if ( p_item->psz_text && qfut( p_item->psz_text ).contains( text, cs ) )
-        {
-            ret = true;
-            goto end;
-        }
+        ret = ( p_item->psz_text && qfut( p_item->psz_text ).contains( text, Qt::CaseInsensitive ) )
+            || qfu( p_item->psz_name ).contains( text, Qt::CaseInsensitive );
     }
-    while ( ++p_item < p_end );
 
-end:
     module_config_free( p_config );
     return ret;
 }
@@ -524,7 +496,7 @@ end:
 
 AdvPrefsPanel::AdvPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
                         PrefsTreeItem * node ) :
-                        QWidget( _parent ), p_intf( _p_intf )
+                        SettingsPage( _parent ), p_intf( _p_intf )
 {
     module_t *p_module = node->p_module;
 
@@ -554,46 +526,28 @@ AdvPrefsPanel::AdvPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
     }
 
     /* Widgets now */
-    global_layout = new QVBoxLayout();
-    global_layout->setContentsMargins(2, 2, 2, 2);
+    setTitle( heading );
 
-    QLabel *titleLabel = new QLabel( heading );
-    QFont titleFont = QApplication::font();
-    titleFont.setPointSize( titleFont.pointSize() + 6 );
-    titleLabel->setFont( titleFont );
-
-    // Title <hr>
-    QFrame *title_line = new QFrame;
-    title_line->setFrameShape(QFrame::HLine);
-    title_line->setFrameShadow(QFrame::Sunken);
-
-    QLabel *helpLabel = new QLabel( this );
-    helpLabel->setWordWrap( true );
-    if( node->help_html.isEmpty() )
+    if( !node->help.isEmpty() || !node->help_html.isEmpty() )
     {
-        helpLabel->setText( node->help );
-        helpLabel->setTextFormat( Qt::PlainText );
-    }
-    else
-    {
-        helpLabel->setText( node->help_html );
-        helpLabel->setTextFormat( Qt::RichText );
-        helpLabel->setOpenExternalLinks( true );
+        QLabel *helpLabel = new QLabel;
+        helpLabel->setProperty( "secondary", true );
+        helpLabel->setWordWrap( true );
+        if( node->help_html.isEmpty() )
+        {
+            helpLabel->setTextFormat( Qt::PlainText );
+            helpLabel->setText( node->help );
+        }
+        else
+        {
+            helpLabel->setTextFormat( Qt::RichText );
+            helpLabel->setText( node->help_html );
+            helpLabel->setOpenExternalLinks( true );
+        }
+        addWidget( helpLabel );
     }
 
-    global_layout->addWidget( titleLabel );
-    global_layout->addWidget( title_line );
-    global_layout->addWidget( helpLabel );
-
-    QGroupBox *box = NULL;
-    QGridLayout *boxlayout = NULL;
-
-    QScrollArea *scroller= new QScrollArea;
-    scroller->setFrameStyle( QFrame::NoFrame );
-    QWidget *scrolled_area = new QWidget;
-
-    QGridLayout *layout = new QGridLayout();
-    int i_line = 0, i_boxline = 0;
+    SettingsSection *section = nullptr;
     bool has_hotkey = false;
 
     if( p_item ) for ( ; p_item < p_end; ++p_item)
@@ -606,20 +560,9 @@ AdvPrefsPanel::AdvPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
                 break;
         }
 
+        /* A section without any option stays hidden */
         if( p_item->i_type == CONFIG_SECTION )
-        {
-            if( box && i_boxline > 0 )
-            {
-                box->setLayout( boxlayout );
-                box->show();
-                layout->addWidget( box, i_line, 0, 1, -1 );
-                i_line++;
-            }
-            i_boxline = 0;
-            box = new QGroupBox( qfut( p_item->psz_text ), this );
-            box->hide();
-            boxlayout = new QGridLayout();
-        }
+            section = addSection( qfut( p_item->psz_text ) );
 
         /* Only one hotkey control */
         if( p_item->i_type == CONFIG_ITEM_KEY )
@@ -629,44 +572,33 @@ AdvPrefsPanel::AdvPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
             has_hotkey = true;
         }
 
-        ConfigControl *control;
-        if( ! box )
-            control = ConfigControl::createControl( p_item, this,
-                                                    layout, i_line );
-        else
-            control = ConfigControl::createControl( p_item, this,
-                                                    boxlayout, i_boxline );
+        ConfigControl *control = ConfigControl::createControl( p_item, this );
         if( !control )
             continue;
-
-        if( box ) i_boxline++;
-        else i_line++;
         controls.append( control );
+
+        SettingsRow *row = SettingsRow::fromControl( control );
+        if( !row )
+            continue;
+
+        if( !section )
+            section = addSection();
+        section->add( row );
     }
 
-    if( box && i_boxline > 0 )
-    {
-        box->setLayout( boxlayout );
-        box->show();
-        layout->addWidget( box, i_line, 0, 1, -1 );
-    }
-
-    scrolled_area->setSizePolicy( QSizePolicy::Preferred, QSizePolicy::Fixed );
-    scrolled_area->setLayout( layout );
-    scroller->setWidget( scrolled_area );
-    scroller->setWidgetResizable( true );
-    global_layout->addWidget( scroller );
-    setLayout( global_layout );
+    storeInitialValues();
 }
 
-void AdvPrefsPanel::apply()
+void AdvPrefsPanel::apply( const QHash<QString, quint64> &otherEdits )
 {
-    foreach ( ConfigControl *cfg, controls )
-        cfg->doApply();
+    const auto settings = rows();
+    for( const SettingsRow *row : settings )
+    {
+        if( row->configControl() && row->isModified()
+            && otherEdits.value( row->optionNames().value( 0 ) ) <= row->lastEdit() )
+            row->configControl()->doApply();
+    }
 }
-
-void AdvPrefsPanel::clean()
-{}
 
 AdvPrefsPanel::~AdvPrefsPanel()
 {

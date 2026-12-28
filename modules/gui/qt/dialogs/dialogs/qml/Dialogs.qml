@@ -34,6 +34,12 @@ Item {
 
     property Item bgContent: null
 
+    // the room taken by the side bar
+    property real contentLeftMargin: 0
+
+    // the room taken by the play queue
+    property real contentRightMargin: 0
+
     //---------------------------------------------------------------------------------------------
     // Signal
     //---------------------------------------------------------------------------------------------
@@ -43,11 +49,6 @@ Item {
     //---------------------------------------------------------------------------------------------
     // Events
     //---------------------------------------------------------------------------------------------
-
-    Component.onCompleted: if (DialogErrorModel.repeatedMessageCount){
-                               hideErrorPopupTimer.restart()
-                               errorPopup.state = "visible"
-                           }
 
     Component.onDestruction: {
         if (questionDialog.dialogId !== null) {
@@ -88,6 +89,8 @@ Item {
         onLogin: (dialogId, title, text, defaultUsername, askStore) => {
             loginDialog.dialogId = dialogId
             loginDialog.title = title
+            loginDialog.text = text
+            loginDialog.askStore = askStore
             loginDialog.defaultUsername = defaultUsername
             loginDialog.open()
         }
@@ -96,6 +99,7 @@ Item {
             questionDialog.dialogId = dialogId
             questionDialog.title = title
             questionDialog.text = text
+            questionDialog.warning = (type !== VLCDialog.QUESTION_NORMAL)
             questionDialog.cancelTxt = cancel
             questionDialog.action1Txt = action1
             questionDialog.action2Txt = action2
@@ -140,136 +144,21 @@ Item {
         }
     }
 
-    Connections
-    {
-        target: DialogErrorModel
-
-        function onCountChanged() {
-            hideErrorPopupTimer.restart()
-            errorPopup.state = "visible"
-        }
-    }
-
     //---------------------------------------------------------------------------------------------
     // Childs
     //---------------------------------------------------------------------------------------------
 
-    Widgets.DrawerExt {
-        id: errorPopup
-
-        property string messageText
-        property int repeatedMessageCount: 0
-
+    Toast {
         anchors {
             bottom: parent.bottom
-            horizontalCenter: parent.horizontalCenter
             bottomMargin: VLCStyle.margin_small
         }
 
-        edge: Widgets.DrawerExt.Edges.Bottom
-        width: contentItem?.layoutWidth ?? 0
-        height: contentItem?.height ?? 0
+        // centered in the page, next to the side bar
+        x: Math.round((VLCStyle.isRtl ? root.contentRightMargin : root.contentLeftMargin) + (root.width - root.contentLeftMargin - root.contentRightMargin - width) / 2)
         z: 10
 
-        Theme.palette: VLCStyle.palette
-        Theme.colorSet: Theme.Window
-
-        component: Rectangle {
-            color: errorPopup.Theme.bg.negative
-
-            height: messageText.implicitHeight + VLCStyle.margin_normal
-            radius: VLCStyle.fontHeight_normal / 2
-
-            property real layoutWidth: layout.width
-
-            Accessible.role: Accessible.AlertMessage
-            Accessible.name: qsTr("error popup")
-
-            RowLayout {
-                id: layout
-
-                spacing: VLCStyle.margin_xsmall
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-
-                Widgets.IconLabel {
-                    text: VLCIcons.info
-                    color: errorPopup.Theme.fg.primary
-                    Layout.leftMargin: VLCStyle.margin_xxsmall
-                }
-
-                T.Label {
-                    id: messageText
-
-                    Layout.maximumWidth: root.width * 0.5
-                    Layout.leftMargin: VLCStyle.margin_xxsmall
-                    Layout.rightMargin: VLCStyle.margin_xxsmall
-
-                    text: (DialogErrorModel.repeatedMessageCount > 1 ? '[' + DialogErrorModel.repeatedMessageCount + '] ' : '')
-                          + DialogErrorModel.notificationText
-
-                    wrapMode: Text.WrapAnywhere
-                    font.pixelSize: VLCStyle.fontSize_normal
-                    font.bold: true
-                    color: errorPopup.Theme.fg.primary
-                }
-
-                Widgets.TextToolButton {
-                    id: detailsBtn
-
-                    text: qsTr("Show Details")
-
-                    Theme.colorSet: Theme.ButtonAccent
-
-                    onClicked: {
-                        hideErrorPopupTimer.stop()
-                        errorPopup.state = "hidden"
-                        DialogErrorModel.resetRepeatedMessageCount()
-                        DialogsProvider.messagesDialog(1)
-                    }
-                }
-
-                Widgets.IconToolButton {
-                    id: closeBtn
-                    font.pixelSize: VLCStyle.icon_normal
-                    text: VLCIcons.clear
-                    description: qsTr("Dismiss")
-                    Layout.rightMargin: VLCStyle.margin_xxsmall
-
-                    color: Theme.fg.primary
-                    backgroundColor: Theme.bg.negative
-
-                    onClicked: {
-                        hideErrorPopupTimer.stop()
-                        errorPopup.state = "hidden"
-                        DialogErrorModel.resetRepeatedMessageCount()
-                    }
-                }
-            }
-
-            Widgets.RoundedRectangleShadow {
-                yOffset: VLCStyle.dp(4, VLCStyle.scale)
-                blurRadius: VLCStyle.dp(3, VLCStyle.scale)
-
-                opacity: 0.2
-
-                visible: (color.a > 0.0)
-
-                color: Qt.darker(parent.color)
-            }
-        }
-
-        state: "hidden"
-
-        Timer {
-            id: hideErrorPopupTimer
-            interval: 5000
-            repeat: false
-            onTriggered: {
-                errorPopup.state = "hidden"
-                DialogErrorModel.resetRepeatedMessageCount()
-            }
-        }
+        maximumWidth: root.width - root.contentLeftMargin - root.contentRightMargin - 2 * VLCStyle.margin_small
     }
 
     ModalDialog {
@@ -278,58 +167,104 @@ Item {
         //use var here as DialogId is a QGadget and passed by value
         property var dialogId: null
         property string defaultUsername: ""
+        property string text: ""
+        property bool askStore: false
 
         onAboutToHide: restoreFocus()
         rootWindow: root.bgContent
 
-        contentItem: GridLayout {
-            columns: 2
+        onAboutToShow: {
+            username.text = defaultUsername
+            password.text = ""
+            savePassword.checked = false
 
-            Text {
-                text: qsTr("User")
-                color: loginDialog.Theme.fg.primary
-                font.pixelSize: VLCStyle.fontSize_normal
+            // the name is known already, only the password is left
+            if (defaultUsername)
+                password.forceActiveFocus()
+            else
+                username.forceActiveFocus()
+        }
+
+        contentItem: ColumnLayout {
+            spacing: VLCStyle.margin_normal
+
+            Widgets.MenuLabel {
+                Layout.fillWidth: true
+
+                visible: text.length > 0
+
+                text: loginDialog.text
+                textFormat: Text.PlainText
+
+                font.weight: Font.Normal
+
+                wrapMode: Text.Wrap
+
+                color: loginDialog.Theme.fg.secondary
             }
 
-            Widgets.TextFieldExt {
-                id: username
+            ColumnLayout {
+                Layout.fillWidth: true
 
-                focus: true
-                text: loginDialog.defaultUsername
+                spacing: VLCStyle.margin_xxsmall
 
-                Layout.fillWidth:true
+                Widgets.ListLabel {
+                    text: qsTr("User")
+                    color: loginDialog.Theme.fg.primary
+                }
 
-                Navigation.downItem: password
-                Keys.priority: Keys.AfterItem
-                Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+                Widgets.TextFieldExt {
+                    id: username
+
+                    Layout.fillWidth: true
+
+                    focus: true
+
+                    Accessible.name: qsTr("User")
+
+                    onAccepted: password.forceActiveFocus(Qt.TabFocusReason)
+
+                    Navigation.downItem: password
+                    Keys.priority: Keys.AfterItem
+                    Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+                }
             }
 
-            Text {
-                text: qsTr("Password")
-                color: loginDialog.Theme.fg.primary
-                font.pixelSize: VLCStyle.fontSize_normal
+            ColumnLayout {
+                Layout.fillWidth: true
+
+                spacing: VLCStyle.margin_xxsmall
+
+                Widgets.ListLabel {
+                    text: qsTr("Password")
+                    color: loginDialog.Theme.fg.primary
+                }
+
+                Widgets.TextFieldExt {
+                    id: password
+
+                    Layout.fillWidth: true
+
+                    echoMode: TextInput.Password
+
+                    Accessible.name: qsTr("Password")
+
+                    onAccepted: loginOk.clicked()
+
+                    Navigation.upItem: username
+                    Navigation.downItem: savePassword.visible ? savePassword : loginButtons
+                    Keys.priority: Keys.AfterItem
+                    Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+                }
             }
 
-            Widgets.TextFieldExt {
-                id: password
-
-                echoMode: TextInput.Password
-                font.pixelSize: VLCStyle.fontSize_normal
-                Layout.fillWidth:true
-
-                Navigation.upItem: username
-                Navigation.downItem: savePassword
-                Keys.priority: Keys.AfterItem
-                Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
-            }
-
-            Text {
-                text: qsTr("Save password")
-                color: loginDialog.Theme.fg.primary
-                font.pixelSize: VLCStyle.fontSize_normal
-            }
             Widgets.CheckBoxExt {
                 id: savePassword
+
+                // not every service is able to keep it
+                visible: loginDialog.askStore
+
+                text: qsTr("Save password")
 
                 Navigation.upItem: password
                 Navigation.downItem: loginButtons
@@ -338,58 +273,48 @@ Item {
             }
         }
 
-        footer: FocusScope {
-            id: loginButtons
-            implicitHeight: VLCStyle.icon_normal
+        footer: Item {
+            implicitHeight: loginButtons.implicitHeight + VLCStyle.margin_large
 
-            Rectangle {
-                color: loginDialog.Theme.bg.primary
-                anchors.fill: parent
+            DialogButtons {
+                id: loginButtons
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: VLCStyle.margin_xxsmall
-                    anchors.rightMargin: VLCStyle.margin_xxsmall
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    leftMargin: VLCStyle.margin_large
+                    rightMargin: VLCStyle.margin_large
+                }
 
-                    Widgets.TextToolButton {
-                        id: loginCancel
-                        Layout.fillWidth: true
-                        text: qsTr("cancel")
+                Widgets.ButtonExt {
+                    id: loginCancel
 
-                        Navigation.upItem: savePassword
-                        Navigation.rightItem: loginOk
-                        Keys.priority: Keys.AfterItem
-                        Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+                    text: qsTr("Cancel")
 
-                        onClicked: {
-                            loginDialog.reject()
-                            loginDialog.close()
-                        }
-                    }
+                    Navigation.upItem: savePassword.visible ? savePassword : password
+                    Navigation.rightItem: loginOk
 
-                    Widgets.TextToolButton {
-                        id: loginOk
-                        Layout.fillWidth: true
-                        text: qsTr("Ok")
-                        focus: true
+                    onClicked: loginDialog.reject()
+                }
 
-                        Navigation.upItem: savePassword
-                        Navigation.leftItem: loginCancel
-                        Keys.priority: Keys.AfterItem
-                        Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+                Widgets.ActionButtonPrimary {
+                    id: loginOk
 
-                        onClicked: {
-                            loginDialog.accept()
-                            loginDialog.close()
-                        }
-                    }
+                    text: qsTr("Ok")
+                    focus: true
+
+                    Navigation.upItem: savePassword.visible ? savePassword : password
+                    Navigation.leftItem: loginCancel
+
+                    onClicked: loginDialog.accept()
                 }
             }
         }
 
         onAccepted: {
             if (loginDialog.dialogId !== null) {
-                vlcDialog.post_login(loginDialog.dialogId, username.text, password.text, savePassword.checked)
+                vlcDialog.post_login(loginDialog.dialogId, username.text, password.text,
+                                     savePassword.visible && savePassword.checked)
                 loginDialog.dialogId = null
             }
         }
@@ -414,18 +339,38 @@ Item {
         onAboutToHide: restoreFocus()
         rootWindow: root.bgContent
 
-        contentItem:  ColumnLayout {
+        onRejected: _dismiss()
 
-            Text {
-                focus: false
-                font.pixelSize: VLCStyle.fontSize_normal
-                color: progressDialog.Theme.fg.primary
+        function _dismiss() {
+            if (dialogId === null)
+                return
+
+            vlcDialog.dismiss(dialogId)
+            dialogId = null
+        }
+
+        contentItem: ColumnLayout {
+            spacing: VLCStyle.margin_normal
+
+            Widgets.MenuLabel {
+                Layout.fillWidth: true
+
                 text: progressDialog.text
-                wrapMode: Text.WordWrap
+                textFormat: Text.PlainText
+
+                font.weight: Font.Normal
+
+                wrapMode: Text.Wrap
+
+                color: progressDialog.Theme.fg.secondary
             }
 
             Widgets.ProgressBarExt {
-                Layout.fillWidth:true
+                Layout.fillWidth: true
+                Layout.leftMargin: -leftPadding
+                Layout.rightMargin: -rightPadding
+
+                background: null
 
                 from: 0.0
                 to: 1.0
@@ -435,28 +380,29 @@ Item {
             }
         }
 
+        footer: Item {
+            visible: progressDialog.cancelTxt.length > 0
 
-        footer: FocusScope {
-            focus: true
-            implicitHeight: VLCStyle.icon_normal
+            implicitHeight: progressButtons.implicitHeight + VLCStyle.margin_large
 
-            Rectangle {
-                color: progressDialog.Theme.bg.primary
-                anchors.fill: parent
-                anchors.leftMargin: VLCStyle.margin_xxsmall
-                anchors.rightMargin: VLCStyle.margin_xxsmall
+            DialogButtons {
+                id: progressButtons
 
-                Widgets.TextToolButton {
-                    anchors.right: parent.right
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    leftMargin: VLCStyle.margin_large
+                    rightMargin: VLCStyle.margin_large
+                }
+
+                focus: true
+
+                Widgets.ButtonExt {
                     focus: true
-                    visible: text !== ""
+
                     text: progressDialog.cancelTxt
 
-                    onClicked: {
-                        vlcDialog.dismiss(progressDialog.dialogId)
-                        progressDialog.dialogId = null
-                        progressDialog.close()
-                    }
+                    onClicked: progressDialog.reject()
                 }
             }
         }
@@ -467,91 +413,100 @@ Item {
 
         //use var here as DialogId is a QGadget and passed by value
         property var dialogId: null
-        property alias text: content.text
-        property alias cancelTxt: cancel.text
-        property alias action1Txt: action1.text
-        property alias action2Txt: action2.text
+        property string text: ""
+        property string cancelTxt: ""
+        property string action1Txt: ""
+        property string action2Txt: ""
 
         rootWindow: root.bgContent
 
         onAboutToHide: restoreFocus()
 
-        contentItem: Text {
-            id: content
-            focus: false
-            font.pixelSize: VLCStyle.fontSize_normal
-            color: questionDialog.Theme.fg.primary
-            wrapMode: Text.WordWrap
+        onAboutToShow: questionButtons.forceActiveFocus()
+
+        onRejected: {
+            if (dialogId === null)
+                return
+
+            vlcDialog.dismiss(dialogId)
+            dialogId = null
         }
 
-        footer: FocusScope {
-            focus: true
-            id: questionButtons
-            implicitHeight: VLCStyle.icon_normal
+        contentItem: Widgets.MenuLabel {
+            text: questionDialog.text
+            textFormat: Text.PlainText
 
-            Rectangle {
-                color: questionDialog.Theme.bg.primary
-                anchors.fill: parent
-                anchors.leftMargin: VLCStyle.margin_xxsmall
-                anchors.rightMargin: VLCStyle.margin_xxsmall
+            font.weight: Font.Normal
 
-                RowLayout {
-                    anchors.fill: parent
+            wrapMode: Text.Wrap
 
-                    Widgets.TextToolButton {
-                        id: cancel
+            color: questionDialog.Theme.fg.secondary
+        }
 
-                        focus: true
-                        visible: cancel.text !== ""
+        footer: Item {
+            implicitHeight: questionButtons.implicitHeight + VLCStyle.margin_large
 
-                        Layout.fillWidth: true
+            DialogButtons {
+                id: questionButtons
 
-                        Navigation.rightItem: action1
-                        Keys.priority: Keys.AfterItem
-                        Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    leftMargin: VLCStyle.margin_large
+                    rightMargin: VLCStyle.margin_large
+                }
 
-                        onClicked: {
-                            vlcDialog.dismiss(questionDialog.dialogId)
-                            questionDialog.dialogId = null
-                            questionDialog.close()
-                        }
+                focus: true
+
+                Widgets.ButtonExt {
+                    id: action2
+
+                    visible: text !== ""
+
+                    text: questionDialog.action2Txt
+
+                    Navigation.rightItem: action1.visible ? action1 : cancel
+
+                    onClicked: {
+                        vlcDialog.post_action2(questionDialog.dialogId)
+                        questionDialog.dialogId = null
+                        questionDialog.close()
                     }
+                }
 
-                    Widgets.TextToolButton {
-                        id: action1
+                Widgets.ButtonExt {
+                    id: action1
 
-                        visible: action1.text !== ""
+                    visible: text !== ""
 
-                        Layout.fillWidth: true
+                    text: questionDialog.action1Txt
 
-                        Navigation.leftItem: cancel
-                        Navigation.rightItem: action2
-                        Keys.priority: Keys.AfterItem
-                        Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+                    // with a warning, the safe answer is the main one
+                    Theme.colorSet: questionDialog.warning ? Theme.ButtonStandard : Theme.ButtonAccent
 
-                        onClicked: {
-                            vlcDialog.post_action1(questionDialog.dialogId)
-                            questionDialog.dialogId = null
-                            questionDialog.close()
-                        }
+                    Navigation.leftItem: action2
+                    Navigation.rightItem: cancel
+
+                    onClicked: {
+                        vlcDialog.post_action1(questionDialog.dialogId)
+                        questionDialog.dialogId = null
+                        questionDialog.close()
                     }
+                }
 
-                    Widgets.TextToolButton {
-                        id: action2
-                        visible: action2.text !== ""
+                Widgets.ButtonExt {
+                    id: cancel
 
-                        Layout.fillWidth: true
+                    focus: true
+                    visible: text !== ""
 
-                        Navigation.leftItem: action1
-                        Keys.priority: Keys.AfterItem
-                        Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+                    text: questionDialog.cancelTxt
 
-                        onClicked: {
-                            vlcDialog.post_action2(questionDialog.dialogId)
-                            questionDialog.dialogId = null
-                            questionDialog.close()
-                        }
-                    }
+                    Theme.colorSet: questionDialog.warning ? Theme.ButtonAccent : Theme.ButtonStandard
+
+                    Navigation.leftItem: action1.visible ? action1 : action2
+
+                    onClicked: questionDialog.reject()
                 }
             }
         }

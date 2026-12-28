@@ -175,6 +175,13 @@ Item {
 
         supportsAtlasTextures: true
 
+        // The shader depends on the sub-rectangle of the texture (`qt_SubRect_source`) for rounding
+        // and cropping. It is a uniform, but the scene graph may merge the items that have their
+        // textures in the same atlas in one batch, where only the uniforms of the first item are
+        // used: the other images would then be rounded wrong, or not be visible at all.
+        // Items are not merged when a uniform differs, this is one that is unique to the item.
+        readonly property real batchKey: Math.random()
+
         antialiasing: root.antialiasing
 
         // cullMode: ShaderEffect.BackFaceCulling // QTBUG-136611 (Layering breaks culling with OpenGL)

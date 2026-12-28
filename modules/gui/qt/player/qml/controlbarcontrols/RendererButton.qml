@@ -37,7 +37,7 @@ Widgets.IconToolButton {
     AccessibleCompat.id: "rendererButton"
 
     // NOTE: We want to pop the menu above the button.
-    onClicked: menu.popup(this.mapToGlobal(0, 0), true)
+    onClicked: menu.popup(this.mapToGlobal(VLCStyle.isRtl ? width : 0, 0), true)
 
     QmlRendererMenu {
         id: menu

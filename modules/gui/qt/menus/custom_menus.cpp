@@ -46,6 +46,7 @@
 #include <QVBoxLayout>
 #include <QLabel>
 #include <QProgressBar>
+#include <QPushButton>
 #include <QMetaObject>
 #include <QMetaProperty>
 #include <QMetaMethod>
@@ -88,28 +89,28 @@ RendererMenu::RendererMenu( QMenu* parent, qt_intf_t* intf, PlayerController* pl
     QWidget *statusWidget = new QWidget();
     statusWidget->setLayout( new QVBoxLayout );
     m_statusLabel = new QLabel();
+    m_statusLabel->setProperty( "secondary", true );
     statusWidget->layout()->addWidget( m_statusLabel );
     m_statusProgressBar = new QProgressBar();
-    m_statusProgressBar->setMaximumHeight( 10 );
-    m_statusProgressBar->setStyleSheet( QString(R"RAW(
-        QProgressBar:horizontal {
-            border: none;
-            background: transparent;
-            padding: 1px;
-        }
-        QProgressBar::chunk:horizontal {
-            background: qlineargradient(x1: 0, y1: 0.5, x2: 1, y2: 0.5,
-                        stop: 0 white, stop: 0.4 orange, stop: 0.6 orange, stop: 1 white);
-        })RAW") );
+    m_statusProgressBar->setProperty( "thin", true );
+    m_statusProgressBar->setTextVisible( false );
     m_statusProgressBar->setRange( 0, 0 );
     m_statusProgressBar->setSizePolicy( QSizePolicy::MinimumExpanding, QSizePolicy::Maximum );
     statusWidget->layout()->addWidget( m_statusProgressBar );
 
     QWidgetAction *qwa = new QWidgetAction( this );
     qwa->setDefaultWidget( statusWidget );
-    qwa->setDisabled( true );
     addAction( qwa );
     m_statusAction = qwa;
+
+    // the menu stays open to show what is found
+    QPushButton *scanButton = new QPushButton( qtr("Scan again") );
+    scanButton->setProperty( "link", true );
+    connect( scanButton, &QPushButton::clicked, m_renderManager, &RendererManager::StartScan );
+    QWidgetAction *scanAction = new QWidgetAction( this );
+    scanAction->setDefaultWidget( scanButton );
+    addAction( scanAction );
+    m_scanAction = scanAction;
 
     connect( this, &RendererMenu::aboutToShow, m_renderManager, &RendererManager::StartScan );
     connect( m_renderManager, &RendererManager::statusChanged, this, &RendererMenu::updateStatus );
@@ -122,8 +123,12 @@ RendererMenu::~RendererMenu()
 
 void RendererMenu::updateStatus()
 {
+    const RendererManager::RendererStatus status = m_renderManager->getStatus();
+    const bool nothingFound = status == RendererManager::RendererStatus::IDLE
+                              && m_renderManager->rowCount() == 0;
+    m_scanAction->setVisible( nothingFound );
 
-    switch (m_renderManager->getStatus())
+    switch (status)
     {
     case RendererManager::RendererStatus::RUNNING:
     {
@@ -136,13 +141,15 @@ void RendererMenu::updateStatus()
     }
     case RendererManager::RendererStatus::FAILED:
     {
-        m_statusLabel->setText( "Failed (no discovery module available)" );
+        m_statusLabel->setText( qtr("Failed (no discovery module available)") );
         m_statusProgressBar->setVisible( false );
         m_statusAction->setVisible( true );
         break;
     }
     case RendererManager::RendererStatus::IDLE:
-        m_statusAction->setVisible( false );
+        m_statusLabel->setText( qtr("No renderer found on this network") );
+        m_statusProgressBar->setVisible( false );
+        m_statusAction->setVisible( nothingFound );
         break;
     }
 }

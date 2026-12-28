@@ -436,6 +436,39 @@ private:
     std::unique_ptr<QMenu> m_menu;
 };
 
+// What the player can do and has no button for in its default layout
+class QmlPlayerMenu : public VLCMenuBar
+{
+    Q_OBJECT
+    QML_ELEMENT
+    SIMPLE_MENU_PROPERTY(MainCtx *, ctx, nullptr)
+
+    Q_PROPERTY(bool shown READ isShown NOTIFY shownChanged FINAL)
+
+public:
+    explicit QmlPlayerMenu(QObject * parent = nullptr);
+
+public: // Interface
+    Q_INVOKABLE void popup(const QPoint & position, bool above = false);
+    Q_INVOKABLE void close();
+
+public: // Properties
+    bool isShown() const;
+
+signals:
+    void aboutToHide();
+    void aboutToShow();
+
+    void shownChanged();
+
+private:
+    QmlMenuPositioner m_positioner;
+
+    std::unique_ptr<QMenu> m_menu;
+
+    bool m_shown = false;
+};
+
 class PlaylistMediaContextMenu : public BasicMenuContainer {
     Q_OBJECT
     QML_ELEMENT
@@ -499,28 +532,6 @@ public slots:
     void popup(int currentIndex, QPoint pos );
 private:
     std::unique_ptr<QMenu> m_menu;
-};
-
-class NavigationBarContextMenu : public BasicMenuContainer
-{
-    Q_OBJECT
-
-    SIMPLE_MENU_PROPERTY(QAbstractItemModel*, model, nullptr)
-
-    QML_ELEMENT
-
-public:
-    explicit NavigationBarContextMenu(QObject *parent = nullptr);
-
-public slots:
-    void popup(int index, const QPoint& pos, bool setFirstActionAsActive = false);
-    void popup(const QPoint& pos, bool setFirstActionAsActive = false);
-
-signals:
-    void pageRequested(const QStringList& uri);
-
-private:
-    void populateMenuForChildren(QMenu *menu, const QList<class NavigationModelItem>& children, bool setFirstActionAsActive = false);
 };
 
 #undef SIMPLE_MENU_PROPERTY

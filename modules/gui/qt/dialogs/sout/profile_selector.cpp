@@ -21,6 +21,7 @@
  *****************************************************************************/
 
 #include "dialogs/sout/profile_selector.hpp"
+#include "util/colorizedsvgicon.hpp"
 #include "dialogs/sout/profiles.hpp"
 #include "dialogs/sout/sout.hpp"
 #include "util/soutchain.hpp"
@@ -47,28 +48,31 @@
 
 VLCProfileSelector::VLCProfileSelector( QWidget *_parent ): QWidget( _parent )
 {
-    QHBoxLayout *layout = new QHBoxLayout( this );
-
-    QLabel *prLabel = new QLabel( qtr( "Profile"), this );
-    layout->addWidget( prLabel );
+    QGridLayout *layout = new QGridLayout( this );
+    layout->setContentsMargins( 0, 0, 0, 0 );
+    layout->setColumnStretch( 0, 1 );
 
     profileBox = new QComboBox( this );
-    layout->addWidget( profileBox );
+    layout->addWidget( profileBox, 1, 0 );
 
-    QToolButton *editButton = new QToolButton( this );
-    editButton->setIcon( QIcon( ":/menu/preferences.svg" ) );
-    editButton->setToolTip( qtr( "Edit selected profile" ) );
-    layout->addWidget( editButton );
+    QLabel *prLabel = new QLabel( qtr( "Profile"), this );
+    prLabel->setBuddy( profileBox );
+    layout->addWidget( prLabel, 0, 0 );
 
-    QToolButton *deleteButton = new QToolButton( this );
-    deleteButton->setIcon( QIcon( ":/menu/clear.svg" ) );
-    deleteButton->setToolTip( qtr( "Delete selected profile" ) );
-    layout->addWidget( deleteButton );
+    const auto addButton = [this, layout]( const QString& icon, const QString& text )
+    {
+        QToolButton *button = new QToolButton( this );
+        button->setIcon( ColorizedSvgIcon::colorizedIconForWidget( icon, this ) );
+        button->setToolTip( text );
+        button->setAccessibleName( text );
+        button->setFocusPolicy( Qt::StrongFocus );
+        layout->addWidget( button, 1, layout->columnCount() );
+        return button;
+    };
 
-    QToolButton *newButton = new QToolButton( this );
-    newButton->setIcon( QIcon( ":/menu/profile_new.svg" ) );
-    newButton->setToolTip( qtr( "Create a new profile" ) );
-    layout->addWidget(newButton);
+    QToolButton *editButton = addButton( ":/menu/edit.svg", qtr( "Edit selected profile" ) );
+    QToolButton *deleteButton = addButton( ":/menu/clear.svg", qtr( "Delete selected profile" ) );
+    QToolButton *newButton = addButton( ":/menu/add.svg", qtr( "Create a new profile" ) );
 
     BUTTONACT( newButton, &VLCProfileSelector::newProfile );
     BUTTONACT( editButton, &VLCProfileSelector::editProfile );
@@ -122,10 +126,10 @@ inline void VLCProfileSelector::fillProfilesCombo()
     }
     settings.endArray();
 
+    // the first one is used when nothing was selected before
     profileBox->setCurrentIndex(
-        profileBox->findText(
-            settings.value( "codecs-profiles-selected" ).toString() ));
-
+        qMax( 0, profileBox->findText(
+            settings.value( "codecs-profiles-selected" ).toString() ) ) );
 }
 
 void VLCProfileSelector::newProfile()
@@ -643,20 +647,13 @@ void VLCProfileEditor::muxSelected()
     SETYESNOSTATE( capstream, "capstream" );
     SETYESNOSTATE( capchaps, "capchaps" );
 
-    int textsize = QFontMetrics(ui.muxerwarning->font()).ascent();
     if( current->property("module").toString() == "avformat" )
         ui.muxerwarning->setText(
-                    QString( "<img src=\":/menu/info.svg\" width=%2 height=%2/> %1" )
-                    .arg( qtr( "This muxer is not provided directly by VLC: It could be missing." ) )
-                    .arg(textsize)
-                    );
+                    qtr( "This muxer is not provided directly by VLC: It could be missing." ));
     else if ( !caps["muxers"].contains( current->property("module").toString() ) &&
               !caps["muxers"].contains( "mux_" + current->property("module").toString() ) )
         ui.muxerwarning->setText(
-                    QString( "<img src=\":/menu/clear.svg\" width=%2 height=%2/> %1" )
-                    .arg( qtr( "This muxer is missing. Using this profile will fail" ) )
-                    .arg(textsize)
-                    );
+                    qtr( "This muxer is missing. Using this profile will fail" ));
     else
         ui.muxerwarning->setText("");
     return;

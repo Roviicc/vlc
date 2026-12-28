@@ -116,18 +116,19 @@ Flickable {
 
                 text: modelData.text
 
-                horizontalAlignment: Text.AlignHCenter
+                horizontalAlignment: Text.AlignLeft
+                transformOrigin: Item.TopLeft
                 wrapMode: Text.WordWrap
 
                 // Use a single pixel size and rely on `scale` to differentiate
                 // the current line; this is cheaper than re-rasterizing the
                 // font on every animation frame.
-                font.pixelSize: VLCStyle.fontSize_xlarge
-                font.weight: isCurrent ? Font.Bold : Font.Normal
+                font.pixelSize: VLCStyle.dp(28, VLCStyle.scale)
+                font.weight: isCurrent ? Font.Bold : Font.DemiBold
 
                 color: lyricsFlickable.Theme.fg.primary
-                opacity: isCurrent ? 1.0 : 0.45
-                scale: isCurrent ? 1.0 : (VLCStyle.fontSize_large / VLCStyle.fontSize_xlarge)
+                opacity: isCurrent ? 1.0 : 0.75
+                scale: isCurrent ? 1.0 : (VLCStyle.dp(20, VLCStyle.scale) / VLCStyle.dp(28, VLCStyle.scale))
 
                 Behavior on scale {
                     // Native text rendering does not handle scaled glyphs

@@ -30,6 +30,8 @@ import VLC.Dialogs
 FocusScope {
     id: g_mainDisplay
 
+    focus: true
+
     Accessible.role: Accessible.Pane
     Accessible.name: qsTr("Main display")
     AccessibleCompat.id: "mainDisplay"
@@ -38,26 +40,38 @@ FocusScope {
 
     property bool hasMiniPlayer: miniPlayer.visible
 
-    // NOTE: The main view must be above the indexing bar and the mini player.
-    property real displayMargin: (height - miniPlayer.y) +
-                                 (loaderUpdatePane.active ? loaderUpdatePane.height : 0)
+    // NOTE: The content of the main view must be able to scroll above the floating mini player,
+    //       and above the update pane.
+    readonly property real displayMargin: height - Math.min(loaderUpdatePane.y,
+                                                            miniPlayer.y - (hasMiniPlayer ? VLCStyle.margin_xsmall : 0))
 
     //MainDisplay behave as a PageLoader
     property alias pagePrefix: stackView.pagePrefix
 
-    readonly property int positionSliderY: {
-        var size = miniPlayer.y + miniPlayer.sliderY
-
-        if (MainCtx.pinVideoControls)
-            return size - VLCStyle.margin_xxxsmall
-        else
-            return size
-    }
+    // The menus of the mini player are shown above this position
+    readonly property int positionSliderY: miniPlayer.y - VLCStyle.margin_xsmall
 
     property bool _showMiniPlayer: false
 
     property bool _showCSD: MainCtx.clientSideDecoration
         && !(MainCtx.intfMainWindow.visibility === Window.FullScreen)
+
+    // behind the sidebar
+    Rectangle {
+        anchors.left: parent.left
+
+        width: g_mainDisplay.sidebarWidth
+        height: g_mainDisplay.height
+
+        visible: width > 0
+
+        color: g_mainDisplay.Theme.bg.primary
+    }
+
+    // space taken by the sidebar on the left of the page, null when it is displayed above the page
+    readonly property real sidebarWidth: VLCStyle.isSidebarOverlay ? 0
+                                                                   : Math.max(0, (VLCStyle.isRtl ? (width - sidebar.x) : (sidebar.x + sidebar.width))
+                                                                              + VLCStyle.margin_xsmall)
 
     // functions
 
@@ -94,10 +108,33 @@ FocusScope {
         History.previous(Qt.BacktabFocusReason)
     }
 
+    // show the filter of the current page, returns false if the page doesn't have one
+    function _showPageFilter() {
+        for (let item = stackView.currentItem; item; item = item.currentItem ?? null) {
+            if (item.search?.available) {
+                item.search.askShow()
+                return true
+            }
+        }
+        return false
+    }
+
+    // search in the whole media library, returns false if there is no media library
+    function _showGlobalSearch() {
+        if (!sidebar.search.visible)
+            return false
+
+        pannelVisiblity.setNavigationVisible(true)
+        sidebar.search.forceActiveFocus(Qt.ShortcutFocusReason)
+        sidebar.search.selectAll()
+        return true
+    }
+
     Keys.onPressed: (event) => {
-        if (KeyHelper.matchSearch(event)) {
-            MainCtx.search.askShow()
-            event.accepted = true
+        if (KeyHelper.matchGlobalSearch(event)) {
+            event.accepted = _showGlobalSearch() || _showPageFilter()
+        } else if (KeyHelper.matchSearch(event)) {
+            event.accepted = _showPageFilter() || _showGlobalSearch()
         }
         //unhandled keys are forwarded as hotkeys
         if (!event.accepted)
@@ -116,6 +153,12 @@ FocusScope {
         }, {
             name: "music",
             url: "qrc:///qt/qml/VLC/MediaLibrary/MusicDisplay.qml"
+        }, {
+            name: "playlists",
+            url: "qrc:///qt/qml/VLC/MediaLibrary/PlaylistsDisplay.qml"
+        }, {
+            name: "search",
+            url: "qrc:///qt/qml/VLC/MediaLibrary/SearchDisplay.qml"
         }, {
             name: "network",
             url: "qrc:///qt/qml/VLC/Network/BrowseDisplay.qml"
@@ -214,42 +257,20 @@ FocusScope {
         }
     }
 
-    MenuTopbar {
-        id: menuTopbar
-        z: 6
-
-        visible: MainCtx.hasToolbarMenu
-        enabled: visible
-
-        anchors {
-            top: parent.top
-            right: parent.right
-            left: parent.left
-        }
-
-        plListView: {
-            if (playlistLoader.active)
-                return playlistLoader.item
-            else if (playlistWindowLoader.status === Loader.Ready)
-                return playlistWindowLoader.item.playlistView
-            else
-                return null
-        }
-    }
-
     LocalTopbar {
         id: localTopbar
         z: 5
 
         anchors {
-            top: menuTopbar.visible ? menuTopbar.bottom : parent.top
+            top: parent.top
             left: parent.left
+            leftMargin: g_mainDisplay.sidebarWidth
             right: parent.right
         }
 
-        leftPadding: VLCStyle.applicationHorizontalMargin
+        leftPadding: (g_mainDisplay.sidebarWidth > 0) ? 0 : VLCStyle.applicationHorizontalMargin
         rightPadding: VLCStyle.applicationHorizontalMargin
-        topPadding: menuTopbar.visible ? 0 : VLCStyle.applicationVerticalMargin
+        topPadding: VLCStyle.applicationVerticalMargin
 
         plListView: {
             if (playlistLoader.active)
@@ -260,11 +281,11 @@ FocusScope {
                 return null
         }
 
-        navigationVisible: pannelVisiblity.showNavigation
+        navigationVisible: g_mainDisplay.sidebarWidth > 0
         playqueueVisible: pannelVisiblity.showPlayqueue
 
         Navigation.parentItem: g_mainDisplay
-        Navigation.upItem: menuTopbar
+        Navigation.leftItem: sidebar
         Navigation.downItem: mainRow
 
         onToggleNavigationVisibility: pannelVisiblity.toggleNavigationVisibility()
@@ -274,10 +295,13 @@ FocusScope {
     FocusScope {
         id: mainRow
 
+        focus: true
+
         anchors {
             top: localTopbar.bottom
             right: parent.right
             left: parent.left
+            leftMargin: g_mainDisplay.sidebarWidth
             bottom: parent.bottom
         }
 
@@ -288,14 +312,8 @@ FocusScope {
         Rectangle {
             id: stackViewParent
 
-            // This rectangle is used to display the effect in
-            // the area of miniplayer background.
-            // We can not directly apply the effect on the
-            // view because its size is limited and the effect
-            // should exceed the size. Also, it is beneficial
-            // to have a rectangle here because if the background
-            // is transparent we would lose subpixel font rendering
-            // support.
+            // Having a rectangle here is beneficial, because if the background
+            // is transparent we would lose subpixel font rendering support.
 
             z: 1
 
@@ -306,217 +324,22 @@ FocusScope {
 
             color: g_mainDisplay.Theme.bg.primary
 
-            layer.enabled: MainCtx.backdropBlurRequested() &&
-                           (GraphicsInfo.shaderType === GraphicsInfo.RhiShader) &&
-                           (miniPlayer.visible ||
-                            !!loaderUpdatePane.item?.visible ||
-                            sidebar.needExternalBackgroundProvider ||
-                            playlistLoader.needExternalBackgroundProvider)
-
-            // Blurring requires to access neighbour pixels, thus the source texture should be bigger than
-            // the effect so that the effect have access to the neighbor pixels for the pixels near the
-            // border, where the extra size would depend on the blur configuration. When the source is
-            // static, this problem is harder to notice, but when the source is not static, such as
-            // during scrolling, not considering this causes glitches in the bottom side. `PartialEffect`,
-            // since 03b0de26, already provides the effect the whole source texture with a proper sub-rect,
-            // so the effect here can sample the top edge neighbour pixels, but for the bottom edge we
-            // need to configure the layer:
-            readonly property int edgeExtension: 16
-            // The layer width is smaller than the item width, this is intentional because we do not want
-            // to include the area that playqueue occupies in the layer since it is empty. Note that we
-            // still want to do layering here, because even though the layer is smaller than the item
-            // size, what we display is covered by the item size. The effect, which needs to cover the
-            // item width is going to respect the empty area due to clamp to edge behavior, so we don't
-            // need to use background coloring. It is currently a todo to further reduce video memory
-            // consumption by covering the effect for only the area of interest, currently the blur
-            // effect does not support having an extension area for postprocessing.
-            layer.sourceRect: Qt.rect(stackView.x - edgeExtension,
-                                      0,
-                                      Helpers.alignUpAtScale(stackView.width + (2 * edgeExtension), eDPR),
-                                      Helpers.alignUpAtScale(height + edgeExtension, eDPR))
-
-            // Before Qt 6.12, Qt derives the texture size from the ceiled logical size, which does
-            // not match the device pixel aligned size above when it is fractional (QTBUG-149373):
-            Binding on layer.textureSize {
-                when: MainCtx.qtVersion() < MainCtx.qtVersionCheck(6, 12, 0)
-                value: Qt.size(Math.round(stackViewParent.layer.sourceRect.width * stackViewParent.eDPR),
-                               Math.round(stackViewParent.layer.sourceRect.height * stackViewParent.eDPR))
-            }
-
-            property real eDPR: MainCtx.effectiveDevicePixelRatio(Window.window) || 1.0
-
-            Connections {
-                target: MainCtx
-
-                function onIntfDevicePixelRatioChanged() {
-                    stackViewParent.eDPR = MainCtx.effectiveDevicePixelRatio(stackViewParent.Window.window) || 1.0
-                }
-            }
-
-            Rectangle {
-                // Extension of parent rectangle for edge and device pixel alignment extension.
-                anchors.fill: parent
-                anchors.margins: -(stackViewParent.edgeExtension + devicePixelAlignmentExtensionSize)
-
-                // Since we align up the layer size to device pixels, we also need to extend here
-                // because the background must cover the extension area, which is less than one
-                // device pixel. Note that the background extension here does not consume
-                // additional video memory.
-                readonly property real devicePixelAlignmentExtensionSize: Math.ceil(1.0 / stackViewParent.eDPR)
-
-                visible: stackViewParent.layer.enabled && (height > 0 && width > 0)
-                // We can't simply adjust the color because the color might not be opaque,
-                // so we use border instead. Note that border is always placed inside the
-                // rectangle:
-                border.width: -anchors.margins
-                border.pixelAligned: false
-                border.color: parent.color
-                color: "transparent"
-            }
-
-            layer.effect: Widgets.PartialEffect {
-                id: stackViewParentLayerEffect
-
-                // Setting `height` does not seem to work here. Anchoring the effect is not very nice, but it works:
-                anchors.fill: stackViewParent // WARNING: layered item is not necessarily the visual parent of its layer effect.
-                anchors.bottomMargin: (stackViewParent.height - stackViewParent.layer.sourceRect.height)
-                // Layer width is limited to `stackView` width to save memory, in `PartialEffect` the source visual uses the
-                // size of the `PartialEffect` unless `sourceVisualRect` is used, so we define the boundary in `PartialEffect`
-                // for the source visual here. The effect rect exceeds the boundaries of `PartialEffect` due to this (see
-                // `effectRect`), which is not particularly nice, but there is not much we can do about that here without
-                // using `sourceVisualRect`, and saving video memory is considered more important:
-                anchors.rightMargin: (stackViewParent.width - stackViewParent.layer.sourceRect.width - stackViewParent.layer.sourceRect.x)
-                anchors.leftMargin: stackViewParent.layer.sourceRect.x
-
-                blending: stackViewParent.color.a < (1.0 - Number.EPSILON)
-
-                effectRects: {
-                    let ret = []
-
-                    if (miniPlayer.visible || loaderUpdatePane.item?.visible)
-                        ret.push(bottomEffectRect)
-
-                    if (sidebar.needExternalBackgroundProvider)
-                        ret.push(leftEffectRect)
-
-                    if (playlistLoader.needExternalBackgroundProvider)
-                        ret.push(rightEffectRect)
-
-                    return ret
-                }
-
-                // For mini player and update pane:
-                // Each pass of the blur effect also suffers from the border neighbour pixel issue mentioned
-                // above, making all the borders problematic, to a less considerable extent. For that reason,
-                // we extend both the top and the bottom edges and use viewport to prevent overdraw:
-                readonly property rect bottomEffectRect: Qt.rect(-stackView.x,
-                                                                 stackView.height - stackViewParent.edgeExtension,
-                                                                 stackViewParent.width + 2 * stackViewParent.edgeExtension,
-                                                                 loaderUpdatePane.height + miniPlayer.height + 2 * stackViewParent.edgeExtension)
-
-                // For side navigation pane when screen is small:
-                // We don't care edge extension here, since it becomes obvious only when the main view is scrolled (relevant with mini player).
-                readonly property rect leftEffectRect: Qt.rect(stackViewParent.edgeExtension,
-                                                               0.0,
-                                                               sidebar.width,
-                                                               sidebar.height)
-
-                // For side playlist pane when screen is small:
-                // We don't care edge extension here, since it becomes obvious only when the main view is scrolled (relevant with mini player).
-                readonly property rect rightEffectRect: Qt.rect(stackViewParent.edgeExtension +
-                                                                (sidebar.needExternalBackgroundProvider ? playlistLoader.x
-                                                                                                        : (playlistLoader.x - sidebar.width)),
-                                                                0.0,
-                                                                playlistLoader.width,
-                                                                playlistLoader.height)
-
-                // WARNING: We are not using `sourceVisualRect` because it is not trivial to guarantee that
-                //          the visual (`ShaderEffect`) scene graph sizing and sub-texturing are synchronized.
-                //          This can cause the visual to deviate from 1:1 representation of the texture
-                //          momentarily, leading to sizing glitches during initialization and animations.
-
-                // NOTE: This is a `Component`, the effect item is instantiated by `PartialEffect`:
-                effect: Widgets.FrostedGlassEffect {
-                    id: frostedGlassEffect
-
-                    Theme.palette: VLCStyle.palette
-                    Theme.colorSet: Theme.Window
-
-                    backgroundColor: (ready ? "transparent" : stackViewParent.color)
-                    tint: Theme.bg.secondary
-
-                    // We only care about edge extension in mini player (by checking if `index` is 0),
-                    // since it becomes obvious only when the main view is scrolled:
-                    required property int index
-
-                    readonly property bool forBottomArea: (miniPlayer.visible || !!loaderUpdatePane.item?.visible) && (index === 0)
-
-                    // Prevent overdraw (the extension margin should not be painted).
-                    // This also saves video memory compared to solely using visual rect.
-                    // Note that viewport rect does not cover edge extension in y-axis
-                    // but covers edge extension in x-axis because we don't want to
-                    // have artifacts with regard to clamp-to-edge texture extension
-                    // in x-axis (relevant with delegate background coloring in list
-                    // view mode). Since we don't do texture extension in y-axis, we
-                    // don't need to cover the edge extension in y-axis, which allows
-                    // us to save some video memory (as opposed to `visualRect`).
-                    viewportRect: forBottomArea ? Qt.rect(stackView.x,
-                                                          stackViewParent.edgeExtension,
-                                                          stackView.width + (2 * stackViewParent.edgeExtension),
-                                                          height - (2 * stackViewParent.edgeExtension))
-                                                : Qt.rect(0.0, 0.0, 0.0, 0.0)
-
-                    visualRect: forBottomArea ? Qt.rect(stackViewParent.edgeExtension,
-                                                        viewportRect.y,
-                                                        width - (2 * stackViewParent.edgeExtension),
-                                                        viewportRect.height)
-                                              : Qt.rect(0, 0, 0, 0)
-                }
-            }
-
             Widgets.PageLoader {
                 id: stackView
 
                 focus: true
 
                 anchors.fill: parent
-                anchors.leftMargin: (sidebar.visible && (VLCStyle.isScreenSmall ? (sidebar.state === "") : true)) ? sidebar.width : 0.0
                 anchors.rightMargin: (playlistLoader.shown && !VLCStyle.isScreenSmall)
                                      ? playlistLoader.width
                                      : 0
                 anchors.bottomMargin: g_mainDisplay.displayMargin
 
-                // Prevent animating x on collapse with overlayed side navigation bar:
-                Binding on anchors.leftMargin {
-                    when: (VLCStyle.isScreenSmall && sidebar.state === "" && sidebarTransition.running)
-                    value: 0.0
-                }
-
                 pageModel: g_mainDisplay.pageModel
 
-                leftPadding: sidebar.visible  ? 0 : VLCStyle.applicationHorizontalMargin
+                leftPadding: (g_mainDisplay.sidebarWidth > 0) ? 0 : VLCStyle.applicationHorizontalMargin
 
                 rightPadding: playlistLoader.shown ? 0 : VLCStyle.applicationHorizontalMargin
-
-                // Top-left corner rounding:
-                // `RoundedCornerMask` replaces the area outside of the arc with anti-aliasing,
-                // regardless of the page content, but it requires RHI. Otherwise, we don't draw the rounded corner
-                Widgets.RoundedCornerMask {
-                    id: topLeftCornerBackground
-
-                    anchors.left: stackView.left
-                    anchors.leftMargin: 0
-                    anchors.top: stackView.top
-
-                    z: 99
-
-                    width: VLCStyle.mainView_topLeftRadius
-                    height: VLCStyle.mainView_topLeftRadius
-
-                    visible: supported && sidebar.visible
-
-                    color: sidebar.background.color
-                }
 
                 onCurrentItemChanged: {
                     if (currentItem) {
@@ -536,7 +359,7 @@ FocusScope {
                 Navigation.upItem: localTopbar
                 Navigation.rightItem: playlistLoader
                 Navigation.leftItem: sidebar
-                Navigation.downItem: loaderUpdatePane
+                Navigation.downItem: miniPlayer
             }
         }
 
@@ -550,9 +373,9 @@ FocusScope {
             anchors.left: parent.left
             anchors.right: parent.right
 
-            height: parent.height - g_mainDisplay.displayMargin
+            anchors.bottom: parent.bottom
 
-            visible: VLCStyle.isScreenSmall && (playlistLoader.shown || (sidebar.visible && (sidebar.state === "expanded")))
+            visible: VLCStyle.isScreenSmall && playlistLoader.shown
 
             hoverEnabled: true
             onClicked:  pannelVisiblity.hideVisiblePanels()
@@ -564,153 +387,10 @@ FocusScope {
 
             Rectangle {
                 anchors.fill: parent
-                anchors.leftMargin: sidebar.visible ? sidebar.width : 0.0
                 anchors.rightMargin: playlistLoader.shown ? playlistLoader.width : 0.0
 
                 color: "black"
                 opacity: 0.4
-            }
-        }
-
-        SideNavigationPane {
-            id: sidebar
-
-            z: 3
-
-            anchors {
-                top : parent.top
-                left: parent.left
-            }
-
-            width: VLCStyle.isScreenReallySmall ? 0.0 : collapsedWidth
-
-            property real collapsedWidth: VLCStyle.icon_normal + VLCStyle.margin_small + VLCStyle.margin_xsmall + VLCStyle.applicationHorizontalMargin
-
-            delegateShowText: (state === "expanded")
-
-            visible: (width > 0.0)
-
-            height: parent.height - g_mainDisplay.displayMargin
-
-            property int maximumWidth: Math.max(minimumWidth, (g_mainDisplay.width + sidebarResizeHandle.width) / 3)
-
-            topPadding: 0
-            leftPadding: 0
-            rightPadding: sidebarResizeHandle.visible ? sidebarResizeHandle.visualBorder.width : 0.0
-            bottomPadding: VLCStyle.applicationVerticalMargin + VLCStyle.margin_small
-
-            safeAreaLeftMargin: VLCStyle.applicationHorizontalMargin
-
-            useAcrylic: (VLCStyle.isScreenSmall ? (sidebar.state === "" && !sidebarTransition.running) : true) // See `694d51a7` for the reasoning.
-
-            // Otherwise `stackViewParent`'s layer effect becomes the background provider
-            background.visible: useAcrylic || (!MainCtx.backdropBlurRequested() || (GraphicsInfo.shaderType !== GraphicsInfo.RhiShader))
-
-            readonly property bool needExternalBackgroundProvider: (visible && !background?.visible)
-
-            view.fadingEdge.uniformBackdrop: useAcrylic
-
-            NavigationBarContextMenu {
-                id: navigationBarContextMenu
-
-                ctx: MainCtx
-
-                model: sidebar.model
-
-                onPageRequested: (uri) => {
-                    if (stackView.isDefaulLoadedForPath([...uri]) ||
-                        History.exactMatch(History.viewPath, uri)) {
-                        stackView.positionContentAtBeginning()
-                        return
-                    }
-
-                    History.push(uri)
-                }
-            }
-
-            onItemClicked: (modelUri, item) => {
-                console.assert(modelUri)
-
-                console.assert(item)
-                if ((sidebar.state !== 'expanded') && item.expandable) {
-                    // TODO: Investigate opening the menu on hover, if
-                    //       we switch to `Popup.Item` type of menus.
-                    const mappedPos = item.mapToGlobal(item.width, 0)
-                    navigationBarContextMenu.popup(item.index, mappedPos, !item.hovered)
-
-                    return
-                }
-
-                if (stackView.isDefaulLoadedForPath([...modelUri]) ||
-                    !!modelUri.length && History.exactMatch(History.viewPath, modelUri)) {
-                    stackView.positionContentAtBeginning()
-                    return
-                }
-
-                History.push(modelUri)
-            }
-
-            implicitWidth: Math.round(Helpers.clamp(MainCtx.navigationPanel.width, minimumWidth, maximumWidth))
-
-            Navigation.parentItem: g_mainDisplay
-            Navigation.upItem: localTopbar
-            Navigation.downItem: loaderUpdatePane
-            Navigation.rightItem: stackView.currentItem
-
-            state: pannelVisiblity.showNavigation ? "expanded" : ""
-
-            onVisibleChanged: {
-                if (!visible) {
-                    stackView.focus = true
-                }
-            }
-
-            Component.onCompleted: {
-                Qt.callLater(() => { sidebarTransition.enabled = true; })
-            }
-
-            states: State {
-                name: "expanded"
-                PropertyChanges {
-                    sidebar.width: sidebar.implicitWidth
-                }
-            }
-
-            transitions: Transition {
-                id: sidebarTransition
-                enabled: false
-
-                from: ""; to: "expanded";
-                reversible: true
-
-                NumberAnimation {
-                    property: "width"
-                    duration: VLCStyle.duration_short
-                    easing.type: Easing.InOutSine
-                }
-            }
-
-            PaneResizeHandle {
-                id: sidebarResizeHandle
-
-                parent: sidebar
-                target: sidebar
-
-                panelObject: MainCtx.navigationPanel
-                atRight: true
-
-                resizeHandle.visible: (sidebar.state === "expanded") && !VLCStyle.isScreenSmall
-                visualBorder.visible: !topLeftCornerBackground.visible
-
-                minimumWidth: sidebar.minimumWidth
-                maximumWidth: sidebar.maximumWidth
-
-                anchors {
-                    top: parent.top
-                    bottom: parent.bottom
-                    right: parent.right
-                }
-
             }
         }
 
@@ -726,15 +406,14 @@ FocusScope {
             width: 0
 
             visible: false
-            height: parent.height - g_mainDisplay.displayMargin
+            // the mini player is next to the play queue when there is enough room, otherwise it is below
+            height: parent.height - (VLCStyle.isScreenSmall ? g_mainDisplay.displayMargin : 0)
 
             active: MainCtx.playqueuePanel.docked
 
             state: ((status === Loader.Ready) && pannelVisiblity.showPlayqueue) ? "expanded" : ""
 
             readonly property bool shown: (status === Loader.Ready) && item.visible
-
-            readonly property bool needExternalBackgroundProvider: (shown && !item?.background?.visible)
 
             onVisibleChanged: {
                 if (!visible) {
@@ -782,22 +461,21 @@ FocusScope {
 
                 focus: true
 
-                leftPadding: playqueueResizeHandle.visualBorder.width
-                rightPadding: VLCStyle.applicationHorizontalMargin
-                bottomPadding: Math.max(VLCStyle.applicationVerticalMargin - g_mainDisplay.displayMargin, 0)
-                topPadding: VLCStyle.layoutTitle_top_padding
+                rightInset: VLCStyle.applicationHorizontalMargin + VLCStyle.margin_xsmall
+                bottomInset: VLCStyle.isScreenSmall ? 0 : (VLCStyle.applicationVerticalMargin + VLCStyle.margin_xsmall)
 
-                useAcrylic: !VLCStyle.isScreenSmall
+                rightPadding: rightInset + VLCStyle.border
+                leftPadding: VLCStyle.border
+                bottomPadding: bottomInset + VLCStyle.margin_xsmall
 
-                view.fadingEdge.pixelAlignedForDPR: !miniPlayer.visible
-                view.fadingEdge.uniformBackdrop: useAcrylic
+                closable: true
+                onCloseRequested: Navigation.cancelAction()
 
-                // Otherwise `stackViewParent`'s layer effect becomes the background provider
-                background.visible: useAcrylic || (!MainCtx.backdropBlurRequested() || (GraphicsInfo.shaderType !== GraphicsInfo.RhiShader))
+                view.fadingEdge.pixelAlignedForDPR: true
 
                 Navigation.parentItem: g_mainDisplay
                 Navigation.upItem: localTopbar
-                Navigation.downItem: loaderUpdatePane
+                Navigation.downItem: miniPlayer
                 Navigation.leftItem: stackView.currentItem
 
                 Navigation.cancelAction: function() {
@@ -827,6 +505,183 @@ FocusScope {
         }
     }
 
+    MouseArea {
+        id: sidebarOverlay
+
+        // darkens the page when the sidebar is displayed above it
+        z: 7
+
+        anchors.fill: parent
+
+        visible: opacity > 0.0
+        enabled: sidebar.overlay && pannelVisiblity.showNavigation
+
+        opacity: enabled ? 1.0 : 0.0
+
+        hoverEnabled: true
+
+        onClicked: pannelVisiblity.setNavigationVisible(false)
+
+        onWheel: (wheel) => {
+            wheel.accepted = true
+        }
+
+        Behavior on opacity {
+            NumberAnimation { duration: VLCStyle.duration_long }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+
+            color: "black"
+            opacity: 0.4
+        }
+    }
+
+    SideNavigationPane {
+        id: sidebar
+
+        z: 8
+
+        anchors {
+            top : parent.top
+            bottom: parent.bottom
+            topMargin: VLCStyle.applicationVerticalMargin + VLCStyle.margin_xsmall
+            bottomMargin: VLCStyle.applicationVerticalMargin + VLCStyle.margin_xsmall
+        }
+
+        readonly property real shownMargin: VLCStyle.applicationHorizontalMargin + VLCStyle.margin_xsmall
+        readonly property real shownX: VLCStyle.isRtl ? (g_mainDisplay.width - width - shownMargin) : shownMargin
+        readonly property real hiddenX: VLCStyle.isRtl ? (g_mainDisplay.width + VLCStyle.margin_xsmall)
+                                                       : -(width + VLCStyle.margin_xsmall)
+
+        property int maximumWidth: Math.max(minimumWidth, g_mainDisplay.width / 3)
+
+        x: hiddenX
+
+        width: Math.min(Math.round(Helpers.clamp(MainCtx.navigationPanel.width, minimumWidth, maximumWidth)),
+                        g_mainDisplay.width - 2 * shownMargin)
+
+        visible: false
+
+        overlay: VLCStyle.isSidebarOverlay
+
+        onHideRequested: {
+            pannelVisiblity.setNavigationVisible(false)
+            localTopbar.navigationButton.forceActiveFocus(Qt.OtherFocusReason)
+        }
+
+        onResultsRequested: (reason) => {
+            if (overlay)
+                pannelVisiblity.setNavigationVisible(false)
+            stackView.setCurrentItemFocus(reason)
+        }
+
+        onItemClicked: (uri) => {
+            console.assert(uri)
+
+            if (overlay)
+                pannelVisiblity.setNavigationVisible(false)
+
+            if (stackView.isDefaulLoadedForPath([...uri]) || History.exactMatch(History.viewPath, uri)) {
+                stackView.positionContentAtBeginning()
+                return
+            }
+
+            History.push(uri)
+        }
+
+        Navigation.parentItem: g_mainDisplay
+        Navigation.rightItem: mainRow
+
+        Navigation.cancelAction: function() {
+            if (overlay) {
+                pannelVisiblity.setNavigationVisible(false)
+                stackView.forceActiveFocus(Qt.OtherFocusReason)
+            } else {
+                History.previous(Qt.BacktabFocusReason)
+            }
+        }
+
+        state: pannelVisiblity.showNavigation ? "shown" : ""
+
+        onVisibleChanged: {
+            if (!visible)
+                stackView.focus = true
+        }
+
+        Component.onCompleted: {
+            Qt.callLater(() => { sidebarTransition.enabled = true; })
+        }
+
+        states: State {
+            name: "shown"
+            PropertyChanges {
+                sidebar.x: sidebar.shownX
+                sidebar.visible: true
+            }
+        }
+
+        transitions: [
+            Transition {
+                id: sidebarTransition
+                enabled: false
+
+                to: "shown"
+
+                SequentialAnimation {
+                    PropertyAction { property: "visible" }
+
+                    NumberAnimation {
+                        property: "x"
+                        duration: VLCStyle.duration_enter
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: VLCStyle.easing_enter
+                    }
+                }
+            },
+            Transition {
+                enabled: sidebarTransition.enabled
+
+                to: ""
+
+                SequentialAnimation {
+                    NumberAnimation {
+                        property: "x"
+                        duration: VLCStyle.duration_long
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: VLCStyle.easing_exit
+                    }
+
+                    PropertyAction { property: "visible" }
+                }
+            }
+        ]
+
+        PaneResizeHandle {
+            id: sidebarResizeHandle
+
+            parent: sidebar
+            target: sidebar
+
+            panelObject: MainCtx.navigationPanel
+            atRight: true
+
+            resizeHandle.visible: pannelVisiblity.showNavigation && !sidebar.overlay
+
+            minimumWidth: sidebar.minimumWidth
+            maximumWidth: sidebar.maximumWidth
+
+            anchors {
+                top: parent.top
+                bottom: parent.bottom
+                right: parent.right
+                topMargin: VLCStyle.panel_radius
+                bottomMargin: VLCStyle.panel_radius
+            }
+        }
+    }
+
     Loader {
         id: loaderUpdatePane
 
@@ -838,8 +693,9 @@ FocusScope {
         objectName: "updatePaneLoader"
 
         anchors.left: parent.left
+        anchors.leftMargin: g_mainDisplay.sidebarWidth
         anchors.right: parent.right
-        anchors.bottom: miniPlayer.top
+        anchors.bottom: parent.bottom
 
         readonly property bool updateModelIsAvailable: (typeof UpdateModel !== 'undefined')
 
@@ -906,17 +762,13 @@ FocusScope {
         source: "qrc:///qt/qml/VLC/MainInterface/UpdatePane.qml"
 
         Navigation.parentItem: g_mainDisplay
-        Navigation.upItem: mainRow
-        Navigation.downItem: miniPlayer
+        Navigation.upItem: miniPlayer
         Navigation.navigable: (active && height > 0.0)
 
         onLoaded: {
-            item.background.visible = Qt.binding(function() { return !stackViewParent.layer.enabled })
-
             item.leftPadding = Qt.binding(function() { return VLCStyle.margin_large + VLCStyle.applicationHorizontalMargin })
             item.rightPadding = Qt.binding(function() { return VLCStyle.margin_large + VLCStyle.applicationHorizontalMargin })
-            item.bottomPadding = Qt.binding(function() { return VLCStyle.margin_small + (miniPlayer.visible ? 0
-                                                                                                            : VLCStyle.applicationVerticalMargin) })
+            item.bottomPadding = Qt.binding(function() { return VLCStyle.margin_small + VLCStyle.applicationVerticalMargin })
 
             item.dismissRequested.connect(loaderUpdatePane, loaderUpdatePane.dismiss)
 
@@ -936,9 +788,7 @@ FocusScope {
         property bool showNavigation: false
         property bool showPlayqueue: false
 
-        Component.onCompleted: {
-            onIsScreenSmallChanged()
-        }
+        Component.onCompleted: updatePanels()
 
         onShowNavigationChanged: {
             if (VLCStyle.isScreenSmall && pannelVisiblity.showPlayqueue && MainCtx.playqueuePanel.docked && pannelVisiblity.showNavigation) {
@@ -953,17 +803,24 @@ FocusScope {
         }
 
         function hideVisiblePanels() {
-            pannelVisiblity.showNavigation = false
-            MainCtx.navigationPanel.visible = false
             if (MainCtx.playqueuePanel.docked) {
                 pannelVisiblity.showPlayqueue = false
                 MainCtx.playqueuePanel.visible = false
             }
         }
 
+        function setNavigationVisible(visible) {
+            showNavigation = visible
+            // when the sidebar is above the page it is only displayed for a
+            // moment, this should not change what the user has chosen
+            if (!VLCStyle.isSidebarOverlay)
+                MainCtx.navigationPanel.visible = visible
+        }
+
         function toggleNavigationVisibility() {
-            showNavigation = !showNavigation
-            MainCtx.navigationPanel.visible = showNavigation
+            setNavigationVisible(!showNavigation)
+            if (showNavigation)
+                sidebar.forceActiveFocus(Qt.OtherFocusReason)
         }
 
         function togglePlayqueueVisibility() {
@@ -971,23 +828,20 @@ FocusScope {
             MainCtx.playqueuePanel.visible = showPlayqueue
         }
 
-        function onIsScreenSmallChanged() {
-            //when screen becomes small hide side panels
-            if (VLCStyle.isScreenSmall) {
-                pannelVisiblity.showNavigation = false
-                pannelVisiblity.showPlayqueue = MainCtx.playqueuePanel.visible
-            } else {
-                //reshow the navigation panels to original state
-                pannelVisiblity.showNavigation = MainCtx.navigationPanel.visible
-                pannelVisiblity.showPlayqueue =  MainCtx.playqueuePanel.visible
-            }
+        function updatePanels() {
+            showNavigation = !VLCStyle.isSidebarOverlay && MainCtx.navigationPanel.visible
+            showPlayqueue = MainCtx.playqueuePanel.visible
         }
 
         Connections {
             target: VLCStyle
 
+            function onIsSidebarOverlayChanged() {
+                pannelVisiblity.updatePanels()
+            }
+
             function onIsScreenSmallChanged() {
-                pannelVisiblity.onIsScreenSmallChanged()
+                pannelVisiblity.updatePanels()
             }
         }
 
@@ -1003,7 +857,8 @@ FocusScope {
             target: MainCtx.navigationPanel
 
             function onVisibleChanged() {
-                pannelVisiblity.showNavigation = MainCtx.navigationPanel.visible
+                if (!VLCStyle.isSidebarOverlay)
+                    pannelVisiblity.showNavigation = MainCtx.navigationPanel.visible
             }
         }
     }
@@ -1014,10 +869,11 @@ FocusScope {
         PIPPlayer {
             id: playerPip
             anchors {
-                bottom: loaderUpdatePane.top
-                left: parent.left
+                bottom: miniPlayer.visible ? miniPlayer.top : loaderUpdatePane.top
+                right: parent.right
                 bottomMargin: VLCStyle.margin_normal
-                leftMargin: VLCStyle.margin_normal + VLCStyle.applicationHorizontalMargin
+                rightMargin: VLCStyle.margin_xxlarge + VLCStyle.applicationHorizontalMargin
+                             + ((playlistLoader.shown && !VLCStyle.isScreenSmall) ? playlistLoader.width : 0)
             }
 
             width: VLCStyle.dp(320, VLCStyle.scale)
@@ -1037,10 +893,11 @@ FocusScope {
                 Qt.callLater(() => { visibleBinding.when = true })
             }
 
-            dragXMin: VLCStyle.applicationHorizontalMargin
+            dragXMin: VLCStyle.applicationHorizontalMargin + (VLCStyle.isRtl ? 0 : g_mainDisplay.sidebarWidth)
             dragXMax: g_mainDisplay.width - playerPip.width - VLCStyle.applicationHorizontalMargin
+                      - (VLCStyle.isRtl ? g_mainDisplay.sidebarWidth : 0)
             dragYMin: localTopbar.y + localTopbar.height
-            dragYMax: loaderUpdatePane.y - playerPip.height
+            dragYMax: g_mainDisplay.height - g_mainDisplay.displayMargin - playerPip.height
 
             //keep the player visible on resize
             Connections {
@@ -1060,11 +917,41 @@ FocusScope {
     Dialogs {
         z: 10
         bgContent: g_mainDisplay
+        contentLeftMargin: g_mainDisplay.sidebarWidth
+        contentRightMargin: (playlistLoader.shown && !VLCStyle.isScreenSmall) ? playlistLoader.width : 0
 
         anchors {
-            bottom: miniPlayer.visible ? miniPlayer.top : parent.bottom
+            bottom: resumeDialog.visible ? resumeDialog.top
+                                         : (miniPlayer.visible ? miniPlayer.top : parent.bottom)
             left: parent.left
             right: parent.right
+        }
+    }
+
+    ResumeDialog {
+        id: resumeDialog
+
+        // the page has a main button already
+        prominent: false
+        modal: false
+
+        z: 11
+
+        anchors {
+            bottom: miniPlayer.top
+            bottomMargin: VLCStyle.margin_small
+            horizontalCenter: miniPlayer.horizontalCenter
+        }
+
+        width: Math.min(implicitWidth, miniPlayer.width)
+
+        Navigation.parentItem: g_mainDisplay
+        Navigation.upItem: stackView
+        Navigation.downItem: miniPlayer
+
+        onHidden: (hadFocus) => {
+            if (hadFocus)
+                stackView.forceActiveFocus()
         }
     }
 
@@ -1073,29 +960,38 @@ FocusScope {
         z: 11
 
         anchors {
-            bottom: miniPlayer.top
+            bottom: resumeDialog.visible ? resumeDialog.top : miniPlayer.top
             left: parent.left
             right: parent.right
             margins: VLCStyle.margin_large
+            leftMargin: VLCStyle.margin_large + g_mainDisplay.sidebarWidth
         }
     }
 
     MiniPlayer {
         id: miniPlayer
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        // the room of the page, the player is centered in it
+        readonly property real areaX: g_mainDisplay.sidebarWidth + (g_mainDisplay.sidebarWidth > 0 ? 0 : VLCStyle.applicationHorizontalMargin)
+        readonly property real areaWidth: g_mainDisplay.width - areaX
+                                          - ((playlistLoader.shown && !VLCStyle.isScreenSmall) ? playlistLoader.width
+                                                                                               : VLCStyle.applicationHorizontalMargin)
+        readonly property real areaMargin: VLCStyle.isScreenSmall ? VLCStyle.margin_xsmall : VLCStyle.margin_normal
+
+        x: {
+            const pos = Math.round(areaX + (areaWidth - width) / 2)
+            return VLCStyle.isRtl ? (g_mainDisplay.width - pos - width) : pos
+        }
+        width: Math.min(implicitWidth, areaWidth - 2 * areaMargin)
+
+        anchors.bottom: loaderUpdatePane.top
+        shownBottomMargin: areaMargin + (loaderUpdatePane.height > 0 ? 0 : VLCStyle.applicationVerticalMargin)
 
         z: 3
 
-        horizontalPadding: VLCStyle.applicationHorizontalMargin
-        bottomPadding: VLCStyle.applicationVerticalMargin + VLCStyle.margin_xsmall
-
-        background.visible: !stackViewParent.layer.enabled
-
         Navigation.parentItem: g_mainDisplay
-        Navigation.upItem: loaderUpdatePane
+        Navigation.upItem: mainRow
+        Navigation.downItem: loaderUpdatePane
 
         onVisibleChanged: {
             if (!visible && miniPlayer.activeFocus)
@@ -1120,27 +1016,12 @@ FocusScope {
         required property QtObject panelObject
         property alias atRight: resizeHandle.atRight
 
-        property alias visualBorder: visualBorder
         property alias resizeHandle: resizeHandle
 
         property alias minimumWidth: resizeHandle.minimumWidth
         property alias maximumWidth: resizeHandle.maximumWidth
 
         implicitWidth: resizeHandle.width
-
-        Rectangle {
-            id: visualBorder
-
-            anchors {
-                top: parent.top
-                bottom: parent.bottom
-                left: resizeHandle.atRight ? undefined : parent.left
-                right: resizeHandle.atRight ? parent.right: undefined
-            }
-
-            width: VLCStyle.border
-            color: g_mainDisplay.Theme.separator
-        }
 
         Widgets.HorizontalResizeHandle {
             id: resizeHandle

@@ -43,6 +43,11 @@ MainViewLoader {
 
     property bool isMusic: false
 
+    // display the playlists whatever they contain
+    property bool showAll: false
+
+    readonly property bool _squareCover: isMusic || showAll
+
     readonly property int currentIndex: currentItem?.currentIndex ?? -1
 
     property Component header: null
@@ -64,7 +69,7 @@ MainViewLoader {
     //---------------------------------------------------------------------------------------------
     // Private
 
-    property string _placeHolder: (isMusic) ? VLCStyle.noArtAlbumCover
+    property string _placeHolder: (_squareCover) ? VLCStyle.noArtAlbumCover
                                             : VLCStyle.noArtVideoCover
 
     // FIXME: remove this
@@ -99,24 +104,32 @@ MainViewLoader {
         id: playlistModel
         ml: MediaLib
 
-        playlistType: isMusic ? MLPlaylistListModel.PLAYLIST_TYPE_AUDIO
-                              : MLPlaylistListModel.PLAYLIST_TYPE_VIDEO
+        playlistType: {
+            if (root.showAll)
+                return MLPlaylistListModel.PLAYLIST_TYPE_ALL
+            return isMusic ? MLPlaylistListModel.PLAYLIST_TYPE_AUDIO
+                           : MLPlaylistListModel.PLAYLIST_TYPE_VIDEO
+        }
 
-        coverSize: (isMusic) ? Qt.size(512, 512)
+        coverSize: (root._squareCover) ? Qt.size(512, 512)
                              : Qt.size(1024, 640)
 
         coverDefault: root._placeHolder
 
-        coverPrefix: (isMusic) ? "playlist-music" : "playlist-video"
+        coverPrefix: root.showAll ? "playlist-all"
+                                  : (root.isMusic ? "playlist-music" : "playlist-video")
 
         function onBusynessChanged() {
-            if (transactionPending || loading) {
+            if (transactionPending || loading)
                 MainCtx.setCursor(root, Qt.BusyCursor)
+            else
+                MainCtx.unsetCursor(root)
+
+            if (transactionPending) {
                 visibilityTimer.start()
             } else {
                 visibilityTimer.stop()
                 progressIndicator.visible = false
-                MainCtx.unsetCursor(root)
             }
         }
 
@@ -168,7 +181,7 @@ MainViewLoader {
             for (let url in drop.urls)
                 urlList.push(drop.urls[url])
             if (index === undefined)
-                DialogsProvider.playlistsDialog(inputItems, (root.model as MLPlaylistListModel).playlistType)
+                DialogsProvider.playlistsDialog(urlList, (root.model as MLPlaylistListModel).playlistType)
             else
                 root.model.append(root.model.getItemId(index), urlList)
         } else {
@@ -186,11 +199,8 @@ MainViewLoader {
                 items.push(root.model.data(i, MLPlaylistListModel.PLAYLIST_ID))
             }
             console.assert(items.length > 0)
-            if (DialogsProvider.questionDialog(qsTr("Do you really want to delete the selected playlist?",
-                                                    "Do you really want to delete the selected playlists?",
-                                                    items.length),
-                                               qsTr("Delete playlist", "Delete playlists", items.length)))
-                root.model.deletePlaylists(items)
+            // this can be undone
+            root.model.deletePlaylists(items)
         } else {
             console.warn(root, ": Nothing to delete")
         }
@@ -222,7 +232,7 @@ MainViewLoader {
 
         z: 99
 
-        text: root.model?.transactionPending ? qsTr("Processing...") : ""
+        text: qsTr("Processing...")
 
         Timer {
             id: visibilityTimer
@@ -279,8 +289,8 @@ MainViewLoader {
 
             focus: true
 
-            basePictureWidth: isMusic ? VLCStyle.gridCover_music_width : VLCStyle.gridCover_video_width
-            basePictureHeight: isMusic ? VLCStyle.gridCover_music_height : VLCStyle.gridCover_video_height
+            basePictureWidth: root._squareCover ? VLCStyle.gridCover_music_width : VLCStyle.gridCover_video_width
+            basePictureHeight: root._squareCover ? VLCStyle.gridCover_music_height : VLCStyle.gridCover_video_height
 
             model: root.model
 
@@ -313,19 +323,19 @@ MainViewLoader {
                 title: (model.name) ? model.name
                                     : qsTr("Unknown title")
 
-                labels: [
-                    (function () {
-                        const labels = []
-                        if (model.nb_audio > 0)
-                            labels.push(qsTr("%1 Track", "%1 Tracks", model.nb_audio).arg(model.nb_audio))
-                        if (model.nb_video > 0)
-                            labels.push(qsTr("%1 Video", "%1 Videos", model.nb_video).arg(model.nb_video))
-                        if (model.nb_unknown > 0)
-                            labels.push(qsTr("%1 Other", "%1 Other", model.nb_unknown).arg(model.nb_unknown))
+                subtitle: {
+                    const labels = []
+                    if (model.nb_video > 0)
+                        labels.push(qsTr("%1 Video", "%1 Videos", model.nb_video).arg(model.nb_video))
+                    if (model.nb_audio > 0)
+                        labels.push(qsTr("%1 Track", "%1 Tracks", model.nb_audio).arg(model.nb_audio))
+                    if (model.nb_unknown > 0)
+                        labels.push(qsTr("%1 Other", "%1 Other", model.nb_unknown).arg(model.nb_unknown))
 
-                        return labels.join("\n")
-                    })()
-                ]
+                    return labels.join(", ")
+                }
+
+                labels: []
 
                 dragItem: dragItemPlaylist
 
@@ -490,13 +500,13 @@ MainViewLoader {
                 //---------------------------------------------------------------------------------
                 // NOTE: When it's music we want the cover to be square
 
-                titleCover_width: (isMusic) ? VLCStyle.trackListAlbumCover_width
+                titleCover_width: (root._squareCover) ? VLCStyle.trackListAlbumCover_width
                                             : VLCStyle.listAlbumCover_width
 
-                titleCover_height: (isMusic) ? VLCStyle.trackListAlbumCover_heigth
+                titleCover_height: (root._squareCover) ? VLCStyle.trackListAlbumCover_heigth
                                              : VLCStyle.listAlbumCover_height
 
-                titleCover_radius: (isMusic) ? VLCStyle.trackListAlbumCover_radius
+                titleCover_radius: (root._squareCover) ? VLCStyle.trackListAlbumCover_radius
                                              : VLCStyle.listAlbumCover_radius
             }
         }
@@ -505,19 +515,18 @@ MainViewLoader {
     Component {
         id: emptyLabel
 
-        Widgets.EmptyLabelHint {
-            visible: (model.count === 0)
+        Widgets.EmptyPage {
+            listModel: root.model
+            emptyIcon: VLCIcons.playlist
 
             focus: true
 
-            text: qsTr("No playlists found")
-            hint: qsTr("Right click on a media\nto add it to a playlist")
+            canAddFolder: false
 
-            cover: VLCStyle.noArtAlbumCover
+            emptyText: qsTr("No playlists found") + "\n"
+                       + qsTr("Right click on a media\nto add it to a playlist")
 
             Navigation.parentItem: root
-            Keys.priority: Keys.AfterItem
-            Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
         }
     }
 }

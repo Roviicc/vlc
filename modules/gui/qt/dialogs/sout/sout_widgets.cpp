@@ -30,6 +30,9 @@
 #include "util/qt_dirs.hpp"
 #include <vlc_intf_strings.h>
 
+#include <QPushButton>
+#include <QSpinBox>
+#include <QToolButton>
 #include <QGroupBox>
 #include <QGridLayout>
 #include <QLabel>
@@ -48,25 +51,50 @@ SoutInputBox::SoutInputBox( QWidget *_parent, const QString& mrl ) : QGroupBox( 
      **/
     setTitle( qtr( "Source" ) );
     QGridLayout *sourceLayout = new QGridLayout( this );
+    sourceLayout->setHorizontalSpacing( 24 );
+    sourceLayout->setVerticalSpacing( 2 );
+    sourceLayout->setColumnStretch( 0, 1 );
 
-    QLabel *sourceLabel = new QLabel( qtr( "Source:" ) );
-    sourceLayout->addWidget( sourceLabel, 0, 0 );
+    const auto addValue = [this, sourceLayout]( const QString& title, int column )
+    {
+        QLabel *label = new QLabel( title, this );
+        label->setProperty( "small", true );
+        sourceLayout->addWidget( label, 0, column );
 
-    sourceLine = new QLineEdit;
-    sourceLine->setReadOnly( true );
-    sourceLine->setText( mrl );
-    sourceLabel->setBuddy( sourceLine );
-    sourceLayout->addWidget( sourceLine, 0, 1 );
+        QLabel *value = new QLabel( this );
+        value->setTextFormat( Qt::PlainText );
+        value->setTextInteractionFlags( Qt::TextSelectableByMouse );
+        value->setAccessibleName( title );
+        sourceLayout->addWidget( value, 1, column );
+        return value;
+    };
 
-    QLabel *sourceTypeLabel = new QLabel( qtr( "Type:" ) );
-    sourceLayout->addWidget( sourceTypeLabel, 1, 0 );
-    sourceValueLabel = new QLabel;
-    sourceLayout->addWidget( sourceValueLabel, 1, 1 );
+    sourceValue = addValue( qtr( "Source:" ), 0 );
+    // a long path must not make the window larger
+    sourceValue->setSizePolicy( QSizePolicy::Ignored, QSizePolicy::Preferred );
+    typeValue = addValue( qtr( "Type:" ), 1 );
 
-    /* Line */
-    QFrame *line = new QFrame;
-    line->setFrameStyle( QFrame::HLine |QFrame::Sunken );
-    sourceLayout->addWidget( line, 2, 0, 1, -1 );
+    if( !mrl.isEmpty() )
+        setMRL( mrl );
+}
+
+void SoutInputBox::setSource( const QString& text )
+{
+    source = text;
+    sourceValue->setToolTip( text );
+    elideSource();
+}
+
+void SoutInputBox::elideSource()
+{
+    sourceValue->setText( sourceValue->fontMetrics().elidedText( source, Qt::ElideMiddle, sourceValue->width() ) );
+}
+
+void SoutInputBox::resizeEvent( QResizeEvent *event )
+{
+    QGroupBox::resizeEvent( event );
+    layout()->activate();
+    elideSource();
 }
 
 void SoutInputBox::setMRL( const QString& mrl )
@@ -82,23 +110,23 @@ void SoutInputBox::setMRL( const QString& mrl )
         int pos = mrl.indexOf("://");
         if( pos != -1 )
         {
-            sourceValueLabel->setText( mrl.left( pos ) );
-            sourceLine->setText( mrl );
+            typeValue->setText( mrl.left( pos ) );
+            setSource( mrl );
         }
     }
     else if ( type == "window" )
     {
         /* QUrl mangles X11 Window identifiers so use the raw mrl */
-        sourceLine->setText( mrl );
+        setSource( mrl );
     }
     else
     {
-        sourceLine->setText(
+        setSource(
             toNativeSeparators(uri.toDisplayString(
                 QUrl::RemovePassword | QUrl::PreferLocalFile | QUrl::NormalizePathSegments
             )));
         if ( type.isEmpty() ) type = qfut( I_FILE_SLASH_DIR );
-        sourceValueLabel->setText( type );
+        typeValue->setText( type );
     }
 }
 
@@ -106,7 +134,9 @@ VirtualDestBox::VirtualDestBox( QWidget *_parent ) : QWidget( _parent )
 {
     label = new QLabel( this );
     label->setWordWrap( true );
+    label->setProperty( "secondary", true );
     layout = new QGridLayout( this );
+    layout->setContentsMargins( 0, 0, 0, 0 );
     layout->addWidget( label, 0, 0, 1, -1);
 }
 

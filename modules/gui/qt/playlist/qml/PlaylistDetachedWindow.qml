@@ -67,7 +67,7 @@ Window {
     PlaylistPane {
         id: playlistView
 
-        useAcrylic: false
+        card: false
         focus: true
         anchors.fill: parent
     }

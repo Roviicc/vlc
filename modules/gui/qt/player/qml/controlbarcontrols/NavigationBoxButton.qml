@@ -27,7 +27,7 @@ import VLC.Util
 
 Widgets.IconToolButton {
     visible: Player.isInteractive
-    text: VLCIcons.ic_fluent_arrow_move
+    text: VLCIcons.move
     description: qsTr("Navigation Buttons")
 
     AccessibleCompat.id: "navigationBoxButton"

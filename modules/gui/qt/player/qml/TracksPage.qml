@@ -33,7 +33,7 @@ RowLayout {
 
     default property alias content: content.data
 
-    property int preferredWidth: VLCStyle.dp(512, VLCStyle.scale)
+    property int preferredWidth: VLCStyle.dp(456, VLCStyle.scale)
 
     //FIXME make TrackMenuController a proper type (see TrackMenu)
     required property QtObject trackMenuController
@@ -51,10 +51,8 @@ RowLayout {
     Theme.colorSet: Theme.Window
 
     Item {
-        Layout.preferredWidth: VLCStyle.dp(72, VLCStyle.scale)
+        Layout.preferredWidth: VLCStyle.dp(44, VLCStyle.scale)
         Layout.fillHeight: true
-
-        Layout.topMargin: VLCStyle.margin_large
 
         Layout.alignment: Qt.AlignLeft | Qt.AlignTop
 
@@ -63,7 +61,7 @@ RowLayout {
 
             AccessibleCompat.id: "tracksBackButton"
 
-            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.left: parent.left
 
             description: qsTr("Back")
             text: VLCIcons.back
@@ -75,19 +73,12 @@ RowLayout {
         }
     }
 
-    Rectangle {
-        Layout.preferredWidth: VLCStyle.margin_xxxsmall
-        Layout.fillHeight: true
-
-        color: root.Theme.border
-    }
-
     FocusScope {
         id: content
 
+        implicitHeight: childrenRect.height
+
         Layout.fillWidth: true
         Layout.fillHeight: true
-
-        Layout.margins: VLCStyle.margin_large
     }
 }

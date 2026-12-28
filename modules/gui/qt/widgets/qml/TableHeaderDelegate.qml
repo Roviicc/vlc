@@ -19,4 +19,9 @@ import QtQuick
 
 Item {
     required property var colModel
+
+    // the list is sorted by this column
+    property bool sorted: false
+
+    property int sortOrder: Qt.AscendingOrder
 }

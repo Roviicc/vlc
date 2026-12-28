@@ -29,6 +29,7 @@
 #include "mlhelper.hpp"
 
 #include "util/shared_input_item.hpp"
+#include "util/toaster.hpp"
 #include "util/vlctick.hpp"
 #include "player/player_controller.hpp"
 
@@ -248,13 +249,39 @@ void MLBookmarkModel::add()
         currentTime = vlc_player_GetTime( m_player );
     }
 
-    if (m_currentMediaId == 0)
+    if (!m_mediaLib)
         return;
 
-    m_mediaLib->runOnMLThread(this,
-    //ML thread
-    [mediaId = m_currentMediaId, currentTime, count = rowCount()](vlc_medialibrary_t* ml)
+    QString mediaUri;
+    uint64_t revision;
     {
+        vlc::threads::mutex_locker lock{ m_mutex };
+        if (!m_currentItem)
+            return;
+        mediaUri = m_currentItem->psz_uri;
+        revision = m_revision;
+    }
+
+    struct Ctx{
+        uint64_t mediaId = 0;
+    };
+    m_mediaLib->runOnMLThread<Ctx>(this,
+    //ML thread
+    [mediaId = m_currentMediaId, mediaUri, currentTime](vlc_medialibrary_t* ml, Ctx& ctx) mutable
+    {
+        if (mediaId == 0)
+        {
+            // the file is not in the folders of the media library, only its
+            // bookmarks are kept
+            ml_unique_ptr<vlc_ml_media_t> media { vlc_ml_get_media_by_mrl(ml, qtu(mediaUri)) };
+            if (!media)
+                media.reset( vlc_ml_new_external_media(ml, qtu(mediaUri)) );
+            if (!media)
+                return;
+            mediaId = media->i_id;
+        }
+        ctx.mediaId = mediaId;
+
         int64_t time = MS_FROM_VLC_TICK(currentTime);
 
         vlc_ml_media_add_bookmark(ml, mediaId, time);
@@ -269,8 +296,55 @@ void MLBookmarkModel::add()
         }
     },
     //UI thread
-    [this](){
+    [this, revision](quint64, Ctx& ctx){
+        {
+            vlc::threads::mutex_locker lock{ m_mutex };
+            //did we start playing a new media in between
+            if (m_revision != revision)
+                return;
+        }
+        m_currentMediaId = ctx.mediaId;
         refresh( MLBOOKMARKMODEL_REFRESH );
+    });
+}
+
+void MLBookmarkModel::showRemoved(std::vector<RemovedBookmark> removed)
+{
+    const auto describe = [](const RemovedBookmark& bookmark) {
+        const QString time = VLCDuration::fromMS( bookmark.time ).formatHMS();
+        return bookmark.name.isEmpty() ? time
+                                       : QStringLiteral("%1, %2").arg(QString::fromUtf8(bookmark.name), time);
+    };
+
+    const QString title = removed.size() == 1 ? qtr("Bookmark removed") : qtr("Bookmarks removed");
+    const QString text = removed.size() == 1 ? describe(removed.front())
+                                             : qfu(vlc_ngettext("%1 element", "%1 elements", removed.size())).arg(removed.size());
+
+    Toaster::getInstance()->show(Toaster::Success, title, text,
+                                 [self = QPointer(this), mediaLib = QPointer(m_mediaLib),
+                                  mediaId = m_currentMediaId, removed = std::move(removed)]()
+    {
+        if (!mediaLib)
+            return;
+
+        mediaLib->runOnMLThread(mediaLib,
+        //ML thread
+        [mediaId, removed](vlc_medialibrary_t* ml)
+        {
+            for (const RemovedBookmark& bookmark : removed)
+            {
+                vlc_ml_media_add_bookmark(ml, mediaId, bookmark.time);
+                vlc_ml_media_update_bookmark(ml, mediaId, bookmark.time,
+                                             bookmark.name.constData(),
+                                             bookmark.description.constData());
+            }
+        },
+        //UI thread
+        [self, mediaId]()
+        {
+            if (self && self->m_currentMediaId == mediaId)
+                self->refresh( MLBOOKMARKMODEL_REFRESH );
+        });
     });
 }
 
@@ -280,13 +354,20 @@ void MLBookmarkModel::remove( const QModelIndexList &indexes )
         return;
 
     std::vector<int64_t> bookmarkTimeList;
+    std::vector<RemovedBookmark> removed;
     for ( const auto& i : indexes )
     {
         if ( i.isValid() == false || (size_t)i.row() >= m_bookmarks->i_nb_items )
             continue;
         auto& b = m_bookmarks->p_items[i.row()];
         bookmarkTimeList.push_back(b.i_time);
+        removed.push_back({ b.i_time, b.psz_name, b.psz_description });
     }
+
+    if (removed.empty())
+        return;
+
+    showRemoved(std::move(removed));
 
     m_mediaLib->runOnMLThread(this,
     //ML thread
@@ -306,6 +387,17 @@ void MLBookmarkModel::clear()
 {
     if (m_currentMediaId == 0)
         return;
+
+    if (m_bookmarks && m_bookmarks->i_nb_items > 0)
+    {
+        std::vector<RemovedBookmark> removed;
+        for (size_t i = 0; i < m_bookmarks->i_nb_items; ++i)
+        {
+            const auto& b = m_bookmarks->p_items[i];
+            removed.push_back({ b.i_time, b.psz_name, b.psz_description });
+        }
+        showRemoved(std::move(removed));
+    }
 
     m_mediaLib->runOnMLThread(this,
     //ML thread

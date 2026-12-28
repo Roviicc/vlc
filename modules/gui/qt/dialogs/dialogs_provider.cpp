@@ -48,6 +48,9 @@
 #include "dialogs/vlm/vlm.hpp"
 #include "dialogs/sout/sout.hpp"
 #include "dialogs/sout/convert.hpp"
+#include "medialibrary/medialib.hpp"
+#include "util/toaster.hpp"
+#include "dialogs/sout/convert_progress.hpp"
 #include "dialogs/open/open.hpp"
 #include "dialogs/open/openurl.hpp"
 #include "dialogs/help/help.hpp"
@@ -60,6 +63,8 @@
 
 #include <vlc_url.h>
 
+#include <QScopedValueRollback>
+#include <QFileInfo>
 #include <QEvent>
 #include <QApplication>
 #include <QSignalMapper>
@@ -68,6 +73,11 @@
 #include <QInputDialog>
 #include <QPointer>
 #include <QMessageBox>
+#include <QVBoxLayout>
+#include <QPushButton>
+#include <QDialogButtonBox>
+#include <QLabel>
+#include <QLineEdit>
 
 #define I_OP_DIR_WINTITLE I_DIR_OR_FOLDER( N_("Open Directory"), \
                                            N_("Open Folder") )
@@ -150,14 +160,74 @@ QVariant DialogsProvider::getTextDialog(QWidget *parent,
     }
 }
 
+QString DialogsProvider::getNewName(const QString &title, const QString &label,
+                                    const QString &name, const NameCheck &isUsed)
+{
+    QDialog dialog;
+    dialog.setWindowTitle(title);
+
+    auto edit = new QLineEdit(name);
+    edit->selectAll();
+
+    auto fieldLabel = new QLabel(label);
+    fieldLabel->setBuddy(edit);
+
+    auto error = new QLabel(qtr("This name is already used"));
+    error->setProperty("error", true);
+    error->hide();
+
+    auto buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    auto layout = new QVBoxLayout(&dialog);
+    layout->addWidget(fieldLabel);
+    layout->addWidget(edit);
+    layout->addWidget(error);
+    layout->addStretch();
+    layout->addWidget(buttons);
+
+    const auto update = [&]()
+    {
+        const QString text = edit->text().trimmed();
+        const bool used = !text.isEmpty() && isUsed && isUsed(text);
+        error->setVisible(used);
+        buttons->button(QDialogButtonBox::Ok)->setEnabled(!used && !text.isEmpty());
+    };
+    connect(edit, &QLineEdit::textChanged, &dialog, update);
+    update();
+
+    dialog.setMinimumWidth(400);
+
+    if (dialog.exec() != QDialog::Accepted)
+        return {};
+    return edit->text().trimmed();
+}
+
 void DialogsProvider::quit()
 {
-    if (b_isDying)
+    if (b_isDying || !confirmQuit())
         return;
     b_isDying = true;
     assert(qApp);
     qApp->setProperty("isDying", true);
     libvlc_Quit( vlc_object_instance(p_intf) );
+}
+
+bool DialogsProvider::confirmQuit()
+{
+    if (m_quitConfirmed || !m_convertProgressDialog || !m_convertProgressDialog->isRunning())
+        return true;
+
+    // the question is already displayed
+    if (m_askingToQuit)
+        return false;
+
+    const QScopedValueRollback asking(m_askingToQuit, true);
+    m_quitConfirmed = confirmDestruction(qtr("A file is still being converted. Quit anyway?"),
+                                         m_convertProgressDialog->currentFile(),
+                                         qtr("Quit"));
+    return m_quitConfirmed;
 }
 
 void DialogsProvider::customEvent( QEvent *event )
@@ -343,12 +413,12 @@ void DialogsProvider::gotoTimeDialog()
     toggleDialogVisible(m_gotoTimeDialog);
 }
 
-#ifdef ENABLE_VLM
 void DialogsProvider::vlmDialog()
 {
+#ifdef ENABLE_VLM
     toggleDialogVisible(m_vlmDialog);
-}
 #endif
+}
 
 void DialogsProvider::helpDialog()
 {
@@ -482,6 +552,29 @@ bool DialogsProvider::questionDialog(const QString& text, const QString &title) 
 
     int result = messageBox.exec();
     return result == QMessageBox::Yes;
+}
+
+bool DialogsProvider::confirmDestruction(const QString& text, const QString& details, const QString& action) const
+{
+    QMessageBox messageBox;
+    messageBox.setText(text);
+    messageBox.setInformativeText(details);
+    messageBox.setWindowTitle(action);
+
+    const auto cancel = messageBox.addButton(QMessageBox::Cancel);
+    const auto confirm = messageBox.addButton(action, QMessageBox::AcceptRole);
+    confirm->setProperty("danger", true);
+    confirm->setProperty("main", false);
+    // the style sheet doesn't see the new properties otherwise
+    confirm->style()->unpolish(confirm);
+    confirm->style()->polish(confirm);
+    messageBox.setDefaultButton(cancel);
+    messageBox.setEscapeButton(cancel);
+
+    QVLCDialog::setWindowTransientParent(&messageBox, nullptr, p_intf);
+
+    messageBox.exec();
+    return messageBox.clickedButton() == confirm;
 }
 
 void DialogsProvider::mediaCodecDialog()
@@ -799,6 +892,33 @@ void DialogsProvider::PLOpenDir()
     openDirectory( p_intf, true );
 }
 
+void DialogsProvider::addScannedFolder()
+{
+    MediaLib* const mediaLib = p_intf->p_mi ? p_intf->p_mi->getMediaLibrary() : nullptr;
+    if (!mediaLib)
+        return;
+
+    const QUrl folder = QFileDialog::getExistingDirectoryUrl(nullptr, qtr("Please choose a folder"),
+                                                             p_intf->p_mi->getDialogFilePath());
+    if (folder.isEmpty())
+        return;
+
+    p_intf->p_mi->setDialogFilePath(folder);
+
+    struct Ctx { bool success; };
+    mediaLib->runOnMLThread<Ctx>(this,
+    //ML thread
+    [folder](vlc_medialibrary_t* ml, Ctx& ctx) {
+        ctx.success = vlc_ml_add_folder(ml, qtu(folder.toString(QUrl::FullyEncoded))) == VLC_SUCCESS;
+    },
+    //UI thread
+    [folder](quint64, Ctx& ctx) {
+        if (!ctx.success)
+            Toaster::getInstance()->showError(qtr("VLC can't add this folder"),
+                                              folder.toDisplayString(QUrl::PreferLocalFile));
+    });
+}
+
 void DialogsProvider::PLAppendDir()
 {
     openDirectory( p_intf, false );
@@ -873,11 +993,29 @@ void DialogsProvider::savePlayingToPlaylist()
 
     if ( psz_selected_module )
     {
-        vlc_playlist_Lock( p_intf->p_playlist  );
-        vlc_playlist_Export( p_intf->p_playlist,
-                             qtu( toNativeSeparators( file ) ),
-                             psz_selected_module );
-        vlc_playlist_Unlock( p_intf->p_playlist  );
+        // the core doesn't tell why it can't write the file
+        QFile output( file );
+        const bool existed = output.exists();
+        QString reason;
+        if ( !output.open( QIODevice::WriteOnly | QIODevice::Append ) )
+            reason = output.errorString();
+        output.close();
+
+        int ret = VLC_EGENERIC;
+        if ( reason.isEmpty() )
+        {
+            vlc::playlist::vlc_playlist_locker lock{ p_intf->p_playlist };
+            ret = vlc_playlist_Export( p_intf->p_playlist,
+                                       qtu( toNativeSeparators( file ) ),
+                                       psz_selected_module );
+        }
+        if ( ret != VLC_SUCCESS )
+        {
+            if ( !existed )
+                output.remove();
+            Toaster::getInstance()->showError( qtr( "VLC can't save the Play Queue" ), reason );
+            return;
+        }
         getSettings()->setValue( "last-playlist-ext", psz_last_playlist_ext );
     }
 }
@@ -892,6 +1030,7 @@ void DialogsProvider::streamingDialog( QWindow *parent,
                                        QStringList options )
 {
     QStringList outputMRLs;
+    QStringList outputFiles;
 
     /* Stream */
     // Does streaming multiple files make sense?  I suppose so, just stream one
@@ -915,10 +1054,8 @@ void DialogsProvider::streamingDialog( QWindow *parent,
         s->setAttribute( Qt::WA_QuitOnClose, false ); // See #4883
         if( s->exec() == QDialog::Accepted )
         {
-            /* Clear the playlist.  This is because we're going to be populating
-               it */
-            THEMPL->clear();
             outputMRLs = s->getMrls();
+            outputFiles = s->getOutputFiles();
             delete s;
         }
         else
@@ -935,6 +1072,22 @@ void DialogsProvider::streamingDialog( QWindow *parent,
         const QString &mrl = mrls[std::distance(outputMRLs.cbegin(), it)];
         QString title = "Converting " + mrl;
         outputMedias.append(vlc::playlist::Media(mrl, title, options + (*it).split(" :")));
+
+        if( !outputFiles.isEmpty() )
+        {
+            if( !m_convertProgressDialog )
+                m_convertProgressDialog = std::make_unique<ConvertProgressDialog>( nullptr, p_intf );
+
+            const QFileInfo output( outputFiles.at( std::distance(outputMRLs.cbegin(), it) ) );
+            m_convertProgressDialog->addFile( SharedInputItem( outputMedias.last().raw() ),
+                                              output.fileName(), toNativeSeparators( output.path() ) );
+        }
+    }
+
+    if( !outputFiles.isEmpty() )
+    {
+        m_convertProgressDialog->show();
+        m_convertProgressDialog->raise();
     }
 
     if( !outputMedias.empty() )
@@ -989,9 +1142,7 @@ void  DialogsProvider::loadMediaFile( const es_format_category_e category, const
 
     foreach( const QString &qsUrl, qsl )
     {
-
-        if ( THEMIM->AddAssociatedMedia( category, qsUrl, true, true, false ) )
-            msg_Warn( p_intf, "unable to load media from '%s', category(%d)", qtu( qsUrl ), category );
+        THEMIM->addMediaFile( category, qsUrl );
     }
 }
 
