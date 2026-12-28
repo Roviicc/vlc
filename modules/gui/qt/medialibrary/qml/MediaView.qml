@@ -168,7 +168,8 @@ MainViewLoader {
                 image: model.small_cover ?? ""
                 fallbackImage: model.isVideo ? VLCStyle.noArtVideoCover : VLCStyle.noArtAlbumCover
 
-                title: model.title || qsTr("Unknown title")
+                title: (model.title === undefined) ? "" // still loading
+                                                   : (model.title || qsTr("Unknown title"))
                 missing: model.isMissing ?? false
 
                 subtitle: missing ? qsTr("File not found") : (model.duration?.formatHMS() ?? "--:--")

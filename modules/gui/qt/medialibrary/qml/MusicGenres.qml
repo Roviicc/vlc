@@ -177,7 +177,8 @@ MainViewLoader {
                             elide: Text.ElideRight
                             font.pixelSize: VLCStyle.fontSize_large
                             font.weight: Font.DemiBold
-                            text: model.name || qsTr("Unknown genre")
+                            text: (model.name === undefined) ? "" // still loading
+                                                             : (model.name || qsTr("Unknown genre"))
                             color: "white"
                             horizontalAlignment: Text.AlignHCenter
                         }

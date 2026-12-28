@@ -44,7 +44,9 @@ Item {
         label.Accessible.ignored = true
     }
 
-    T.ToolTip.visible: visible && truncated && (hoverHandler.hovered || showFullText)
+    // a text that is set after the tooltip was asked for is not shown, wait for it
+    T.ToolTip.visible: visible && truncated && T.ToolTip.text.length > 0
+                       && (hoverHandler.hovered || showFullText)
     T.ToolTip.text: label?.text ?? ""
     T.ToolTip.delay: VLCStyle.delayToolTipAppear
     // it must not hide the items around for long

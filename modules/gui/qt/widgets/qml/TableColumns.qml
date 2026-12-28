@@ -47,6 +47,8 @@ Item {
     // implement this function for providing custom text for title column
     property var _titleTextProvider: function (rowModel, colModel) {
         const text = rowModel?.[colModel.criteria]
+        if (text === undefined) // still loading
+            return ""
         return text || qsTr("Unknown title")
     }
 
@@ -71,6 +73,9 @@ Item {
             const criteria = criterias[i]
 
             const value = rowModel[criteria]
+
+            if (value === undefined) // still loading
+                return ""
 
             if (value.formatShort) {
                 string += value.formatShort()
@@ -308,6 +313,22 @@ Item {
                 color: source.delegate?.isCurrent ? source.Theme.accent
                                                   : (_missing ? source.Theme.fg.secondary
                                                               : source.Theme.fg.primary)
+            }
+
+            // The row is there, but not its data yet, see also LoadingShapes
+            Rectangle {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+
+                // the texts don't have the same length
+                width: parent.width * [0.6, 0.42, 0.52, 0.48, 0.56][(source.index ?? 0) % 5]
+                height: VLCStyle.dp(12, VLCStyle.scale)
+
+                visible: root.showTitleText && !!source.rowModel
+                         && source.rowModel[source.colModel.criteria] === undefined
+
+                radius: VLCStyle.dp(4, VLCStyle.scale)
+                color: source.Theme.bg.highlight
             }
         }
 

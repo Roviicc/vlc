@@ -254,6 +254,10 @@ FocusScope {
             }
         } else if (KeyHelper.matchPageUp(event)) {
             newIndex = Math.max(0, currentIndex - nbItemPerRow * 5)
+        } else if (KeyHelper.matchFirst(event)) {
+            newIndex = Math.min(_count - 1, 0)
+        } else if (KeyHelper.matchLast(event)) {
+            newIndex = _count - 1
         } else if (event.matches(StandardKey.SelectAll)) {
             event.accepted = true
             selectionModel.selectAll()

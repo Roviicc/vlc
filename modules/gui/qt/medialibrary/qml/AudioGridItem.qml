@@ -32,10 +32,11 @@ Widgets.GridItem {
 
     fillMode: Image.PreserveAspectCrop
 
-    title: model.title || qsTr("Unknown title")
+    title: (model.title === undefined) ? "" // still loading
+                                       : (model.title || qsTr("Unknown title"))
     missing: model.isMissing ?? false
 
-    subtitle: missing ? qsTr("File not found") : (model.main_artist || qsTr("Unknown artist"))
+    subtitle: missing ? qsTr("File not found") : (model.title === undefined) ? "" : (model.main_artist || qsTr("Unknown artist"))
     pictureWidth: VLCStyle.gridCover_music_width
     pictureHeight: VLCStyle.gridCover_music_height
     onPlayClicked: {
