@@ -169,6 +169,8 @@ public:
     VLCVarChoiceModel m_deinterlace;
     VLCVarChoiceModel m_deinterlaceMode;
     QVLCBool m_autoscale;
+    QVLCInteger m_coveredBottom;
+    int m_coveredBottomHeight = 0;
     bool            m_hasVideo = false;
     bool            m_fullscreen = false;
     bool            m_wallpaperMode = false;

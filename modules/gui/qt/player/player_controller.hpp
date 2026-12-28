@@ -186,6 +186,8 @@ public:
     Q_PROPERTY(bool fullscreen READ isFullscreen WRITE setFullscreen NOTIFY fullscreenChanged FINAL)
     Q_PROPERTY(bool wallpaperMode READ getWallpaperMode WRITE setWallpaperMode NOTIFY wallpaperModeChanged FINAL)
     Q_PROPERTY(bool autoscale READ getAutoscale WRITE setAutoscale NOTIFY autoscaleChanged FINAL)
+    // Height of the controls above the video, in pixels of the screen: subtitles are shown above them
+    Q_PROPERTY(int coveredBottom READ getCoveredBottom WRITE setCoveredBottom NOTIFY coveredBottomChanged FINAL)
 
     //aout properties
     Q_PROPERTY(float volume READ getVolume WRITE setVolume NOTIFY volumeChanged FINAL)
@@ -381,6 +383,8 @@ public slots:
     void setWallpaperMode( bool );
     bool getAutoscale() const;
     void setAutoscale( bool );
+    int getCoveredBottom() const;
+    void setCoveredBottom( int height );
 
     //aout properties
     float getVolume() const;
@@ -476,6 +480,7 @@ signals:
     void fullscreenChanged( bool );
     void wallpaperModeChanged( bool );
     void autoscaleChanged( bool );
+    void coveredBottomChanged( int );
     void voutListChanged( vout_thread_t **pp_vout, int i_vout );
 
     //aout properties

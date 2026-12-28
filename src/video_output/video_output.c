@@ -671,6 +671,14 @@ void vout_ChangeSpuChannelMargin(vout_thread_t *vout,
         spu_ChangeChannelOrderMargin(sys->spu, order, margin);
 }
 
+void vout_ChangeCoveredBottom(vout_thread_t *vout, unsigned height)
+{
+    vout_thread_sys_t *sys = VOUT_THREAD_TO_SYS(vout);
+    assert(!sys->dummy);
+    if (likely(sys->spu != NULL))
+        spu_ChangeCoveredBottom(sys->spu, height);
+}
+
 void vout_ChangeViewpoint(vout_thread_t *vout,
                           const vlc_viewpoint_t *p_viewpoint)
 {

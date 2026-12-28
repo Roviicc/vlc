@@ -691,6 +691,16 @@ FocusScope {
         }
     }
 
+    // Subtitles and the title of the video are shown above the controls
+    Binding {
+        target: Player
+        property: "coveredBottom"
+
+        value: (MainCtx.hasEmbededVideo && !rootPlayer._controlsUnderVideo && playerToolbarVisibilityFSM.isVisible)
+               ? Math.ceil((rootPlayer.height - controlBar.y + VLCStyle.margin_xxsmall) * MainCtx.effectiveDevicePixelRatio(rootPlayer.Window.window))
+               : 0
+    }
+
     FadeControllerStateGroup {
         id: toolbarVisibility
         //initial state value is "", using a binding avoid animation on startup

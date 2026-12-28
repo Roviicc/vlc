@@ -305,6 +305,8 @@ void PlayerControllerPrivate::UpdateVouts(vout_thread_t **vouts, size_t i_vouts,
     m_deinterlace.resetObject( main_vout );
     m_deinterlaceMode.resetObject( main_vout );
     m_autoscale.resetObject( main_vout );
+    m_coveredBottom.resetObject( main_vout );
+    m_coveredBottom.setValue( m_coveredBottomHeight );
 
     emit q->voutListChanged(vouts, i_vouts);
     if( hadVideo != m_hasVideo )
@@ -1284,6 +1286,7 @@ PlayerControllerPrivate::PlayerControllerPrivate(PlayerController *playercontrol
     , m_deinterlace((vout_thread_t*)nullptr, "deinterlace")
     , m_deinterlaceMode((vout_thread_t*)nullptr, "deinterlace-mode")
     , m_autoscale((vout_thread_t*)nullptr, "autoscale")
+    , m_coveredBottom((vout_thread_t*)nullptr, "covered-bottom")
     , m_audioStereoMode((audio_output_t*)nullptr, "stereo-mode")
     , m_audioMixMode((audio_output_t*)nullptr, "mix-mode")
     , m_audioDeviceList(m_player)
@@ -1898,6 +1901,22 @@ void PlayerController::setAutoscale( bool new_val )
 {
     Q_D(PlayerController);
     d->m_autoscale.setValue( new_val );
+}
+
+int PlayerController::getCoveredBottom() const
+{
+    Q_D(const PlayerController);
+    return d->m_coveredBottomHeight;
+}
+
+void PlayerController::setCoveredBottom( int height )
+{
+    Q_D(PlayerController);
+    if (d->m_coveredBottomHeight == height)
+        return;
+    d->m_coveredBottomHeight = height;
+    d->m_coveredBottom.setValue( height );
+    emit coveredBottomChanged( height );
 }
 
 //AOUT PROPERTIES

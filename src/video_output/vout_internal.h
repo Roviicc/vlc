@@ -168,6 +168,7 @@ void vout_ControlChangeInterlacing(vout_thread_t *, bool);
 void vout_ControlChangeSubSources(vout_thread_t *, const char *);
 void vout_ControlChangeSubFilters(vout_thread_t *, const char *);
 void vout_ChangeSpuChannelMargin(vout_thread_t *, enum vlc_vout_order order, int);
+void vout_ChangeCoveredBottom(vout_thread_t *, unsigned height);
 void vout_ChangeViewpoint( vout_thread_t *, const vlc_viewpoint_t *);
 void vout_ControlChangeStereo(vout_thread_t *vout, vlc_stereoscopic_mode_t);
 void vout_ChangeIccProfile(vout_thread_t *, vlc_icc_profile_t *);
@@ -199,6 +200,8 @@ void spu_Detach( spu_t * );
 void spu_SetClockDelay(spu_t *spu, size_t channel_id, vlc_tick_t delay);
 void spu_SetClockRate(spu_t *spu, size_t channel_id, float rate);
 void spu_ChangeChannelOrderMargin(spu_t *, enum vlc_vout_order, int);
+/** Keeps the texts above the part of the window that the interface covers */
+void spu_ChangeCoveredBottom(spu_t *, unsigned height);
 void spu_SetHighlight(spu_t *, const vlc_spu_highlight_t*);
 
 /**
