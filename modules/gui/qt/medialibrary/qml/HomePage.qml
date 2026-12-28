@@ -262,6 +262,9 @@ Widgets.PageExt {
                 model: MLRecentVideoModel {
                     ml: MediaLib
 
+                    // the last watched first
+                    sortOrder: Qt.DescendingOrder
+
                     chunkSize: VLCStyle.gridView_maxNbItemPerRow_wide
 
                     // FIXME: Make limit 0 load no items, instead of loading all items.
