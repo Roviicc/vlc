@@ -36,6 +36,7 @@
 #include "widgets/native/qvlcframe.hpp"
 #include "maininterface/mainctx.hpp"
 
+#include <QApplication>
 #include <QHBoxLayout>
 #include "util/colorizedsvgicon.hpp"
 #include "util/toaster.hpp"
@@ -715,6 +716,16 @@ QStringList PrefsDialog::modifiedTitles() const
 /* The window is closed without any answer about the modifications */
 void PrefsDialog::reject()
 {
+    // Another window waits for an answer, to choose a folder for example. It can't
+    // outlive this one, which the shortcut of the preferences also closes.
+    QWidget *modal = QApplication::activeModalWidget();
+    if( modal && modal != this && modal->isVisible() )
+    {
+        modal->raise();
+        modal->activateWindow();
+        return;
+    }
+
     if( m_isClosing )
     {
         QVLCDialog::reject();
