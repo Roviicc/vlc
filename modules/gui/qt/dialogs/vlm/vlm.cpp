@@ -484,7 +484,7 @@ VLMAWidget::VLMAWidget( VLMWrapper *_vlm, const QString& _name,
     objLayout->addWidget( modifyButton, 0, 5 );
 
     QToolButton *deleteButton = new QToolButton;
-    deleteButton->setIcon( QIcon( ":/menu/clear.svg" ) );
+    deleteButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/clear.svg", deleteButton ) );
     deleteButton->setToolTip( qtr("Delete") );
     objLayout->addWidget( deleteButton, 0, 6 );
 

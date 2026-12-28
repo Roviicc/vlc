@@ -21,6 +21,7 @@
  *****************************************************************************/
 
 #include "extensions_manager.hpp"
+#include "util/colorizedsvgicon.hpp"
 #include "player/player_controller.hpp"
 #include "extensions.hpp"
 
@@ -177,7 +178,7 @@ void ExtensionsManager::menu( QMenu *current )
             }
 
             submenu->addSeparator();
-            action = submenu->addAction( QIcon( ":/menu/clear.svg" ),
+            action = submenu->addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/clear.svg", submenu ),
                                          qtr( "Deactivate" ) );
             menuMapper->setMapping( action, MENU_MAP( 0, i_ext ) );
             connect( action, &QAction::triggered, menuMapper, QOverload<>::of(&QSignalMapper::map) );

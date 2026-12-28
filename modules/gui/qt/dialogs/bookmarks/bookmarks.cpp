@@ -29,7 +29,7 @@
 #include "medialibrary/mlbookmarkmodel.hpp"
 #include "maininterface/mainctx.hpp"
 
-#include <QHBoxLayout>
+#include <QVBoxLayout>
 #include <QPushButton>
 #include <QDialogButtonBox>
 #include <QTreeView>
@@ -41,15 +41,15 @@ BookmarksDialog::BookmarksDialog( qt_intf_t *_p_intf ):QVLCFrame( _p_intf )
     setWindowTitle( qtr( "Edit Bookmarks" ) );
     setWindowRole( "vlc-bookmarks" );
 
-    QHBoxLayout *layout = new QHBoxLayout( this );
+    QVBoxLayout *layout = new QVBoxLayout( this );
 
-    QDialogButtonBox *buttonsBox = new QDialogButtonBox( Qt::Vertical );
+    QDialogButtonBox *buttonsBox = new QDialogButtonBox;
     addButton = new QPushButton( qtr( "Create" ) );
     addButton->setToolTip( qtr( "Create a new bookmark" ) );
-    buttonsBox->addButton( addButton, QDialogButtonBox::ActionRole );
+    buttonsBox->addButton( addButton, QDialogButtonBox::AcceptRole );
     delButton = new QPushButton( qtr( "Delete" ) );
     delButton->setToolTip( qtr( "Delete the selected item" ) );
-    buttonsBox->addButton( delButton, QDialogButtonBox::ActionRole );
+    buttonsBox->addButton( delButton, QDialogButtonBox::ResetRole );
     clearButton = new QPushButton( qtr( "Clear" ) );
     clearButton->setToolTip( qtr( "Delete all the bookmarks" ) );
     buttonsBox->addButton( clearButton, QDialogButtonBox::ResetRole );
@@ -79,8 +79,8 @@ BookmarksDialog::BookmarksDialog( qt_intf_t *_p_intf ):QVLCFrame( _p_intf )
 
     bookmarksList->resize( sizeHint() );
 
-    layout->addWidget( buttonsBox );
     layout->addWidget( bookmarksList );
+    layout->addWidget( buttonsBox );
 
     connect( bookmarksList, &QTreeView::activated, this, &BookmarksDialog::activateItem);
     connect( m_model, &QAbstractListModel::modelReset, this, &BookmarksDialog::updateButtons );

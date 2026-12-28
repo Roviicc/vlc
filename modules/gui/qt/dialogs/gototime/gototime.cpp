@@ -24,6 +24,7 @@
 #endif
 
 #include "gototime.hpp"
+#include "util/colorizedsvgicon.hpp"
 
 #include "player/player_controller.hpp"
 #include "util/vlctick.hpp"
@@ -61,8 +62,10 @@ GotoTimeDialog::GotoTimeDialog( qt_intf_t *_p_intf)
     timeEdit->setAlignment( Qt::AlignRight );
     timeEdit->setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Minimum );
 
-    QPushButton *resetButton = new QPushButton( QIcon(":/menu/update.svg"), "" );
+    QPushButton *resetButton = new QPushButton( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/update.svg", this ), "" );
     resetButton->setToolTip( qtr("Reset") );
+    resetButton->setAccessibleName( qtr("Reset") );
+    resetButton->setAutoDefault( false );
 
     mainLayout->addWidget( timeIntro, 0, 0, 1, 1 );
     mainLayout->addWidget( timeEdit, 0, 1, 1, 1 );

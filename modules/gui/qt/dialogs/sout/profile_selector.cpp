@@ -21,6 +21,7 @@
  *****************************************************************************/
 
 #include "dialogs/sout/profile_selector.hpp"
+#include "util/colorizedsvgicon.hpp"
 #include "dialogs/sout/profiles.hpp"
 #include "dialogs/sout/sout.hpp"
 #include "util/soutchain.hpp"
@@ -56,17 +57,17 @@ VLCProfileSelector::VLCProfileSelector( QWidget *_parent ): QWidget( _parent )
     layout->addWidget( profileBox );
 
     QToolButton *editButton = new QToolButton( this );
-    editButton->setIcon( QIcon( ":/menu/preferences.svg" ) );
+    editButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/preferences.svg", this ) );
     editButton->setToolTip( qtr( "Edit selected profile" ) );
     layout->addWidget( editButton );
 
     QToolButton *deleteButton = new QToolButton( this );
-    deleteButton->setIcon( QIcon( ":/menu/clear.svg" ) );
+    deleteButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/clear.svg", this ) );
     deleteButton->setToolTip( qtr( "Delete selected profile" ) );
     layout->addWidget( deleteButton );
 
     QToolButton *newButton = new QToolButton( this );
-    newButton->setIcon( QIcon( ":/menu/profile_new.svg" ) );
+    newButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/profile_new.svg", this ) );
     newButton->setToolTip( qtr( "Create a new profile" ) );
     layout->addWidget(newButton);
 
@@ -643,20 +644,13 @@ void VLCProfileEditor::muxSelected()
     SETYESNOSTATE( capstream, "capstream" );
     SETYESNOSTATE( capchaps, "capchaps" );
 
-    int textsize = QFontMetrics(ui.muxerwarning->font()).ascent();
     if( current->property("module").toString() == "avformat" )
         ui.muxerwarning->setText(
-                    QString( "<img src=\":/menu/info.svg\" width=%2 height=%2/> %1" )
-                    .arg( qtr( "This muxer is not provided directly by VLC: It could be missing." ) )
-                    .arg(textsize)
-                    );
+                    qtr( "This muxer is not provided directly by VLC: It could be missing." ));
     else if ( !caps["muxers"].contains( current->property("module").toString() ) &&
               !caps["muxers"].contains( "mux_" + current->property("module").toString() ) )
         ui.muxerwarning->setText(
-                    QString( "<img src=\":/menu/clear.svg\" width=%2 height=%2/> %1" )
-                    .arg( qtr( "This muxer is missing. Using this profile will fail" ) )
-                    .arg(textsize)
-                    );
+                    qtr( "This muxer is missing. Using this profile will fail" ));
     else
         ui.muxerwarning->setText("");
     return;

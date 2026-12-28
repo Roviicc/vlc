@@ -53,6 +53,7 @@ OpenUrlDialog::OpenUrlDialog( qt_intf_t *_p_intf,
     connect( but, &QPushButton::clicked, this, &OpenUrlDialog::play );
 
     but = box->addButton( qtr( "&Enqueue" ), QDialogButtonBox::AcceptRole );
+    but->setProperty( "main", false );
     connect( but, &QPushButton::clicked, this, &OpenUrlDialog::enqueue );
 
     but = box->addButton( qtr( "&Cancel" ) , QDialogButtonBox::RejectRole );

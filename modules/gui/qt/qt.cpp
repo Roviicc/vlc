@@ -98,6 +98,7 @@ extern "C" char **environ;
 #include "util/vlctick.hpp"
 #include "util/shared_input_item.hpp"
 #include "util/toaster.hpp"
+#include "style/nativestyle.hpp"
 #include "util/vlcqtmessagehandler.hpp"
 #include "network/networkmediamodel.hpp"
 #include "network/devicesourceprovider.hpp"
@@ -937,6 +938,7 @@ static void *Thread( void *obj )
     QApplication app( argc, argv );
     app.setProperty("initialStyle", app.style()->name());
     setInterfaceFont();
+    NativeStyle::install();
 
     {
         // Install custom translator:
@@ -1485,7 +1487,7 @@ static void *Thread( void *obj )
         }
         else
 #endif
-        if ( !QApplication::setStyle( s_style ) )
+        if ( !NativeStyle::install( s_style ) )
         {
             // With VLC 3.0 we provide the Fusion style, but not with VLC 4.0.
             // Since we use the same setting key, if the style is no longer

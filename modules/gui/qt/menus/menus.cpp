@@ -189,7 +189,7 @@ void VLCMenuBar::FileMenu(qt_intf_t *p_intf, QMenu *menu)
         ":/menu/capture-card.svg", &DialogsProvider::openCaptureDialog, "Ctrl+C" );
 
     addDPStaticEntry( menu, qtr( "Open &Location from clipboard" ),
-                      NULL, &DialogsProvider::openUrlDialog, "Ctrl+V" );
+                      ":/menu/link.svg", &DialogsProvider::openUrlDialog, "Ctrl+V" );
 
     if( mi && var_InheritBool( p_intf, "save-recentplay" ) && mi->hasMediaLibrary() )
     {
@@ -199,15 +199,16 @@ void VLCMenuBar::FileMenu(qt_intf_t *p_intf, QMenu *menu)
         QMenu* recentsMenu = new RecentMenu(recentModel, mi->getMediaLibrary(), menu);
         recentsMenu->setTitle(qtr( "Open &Recent Media" ) );
         recentModel->setParent(recentsMenu);
+        recentsMenu->menuAction()->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/history.svg", menu ) );
         menu->addMenu( recentsMenu );
     }
 
     menu->addSeparator();
 
-    addDPStaticEntry( menu, qfut( I_PL_SAVE ), "", &DialogsProvider::savePlayingToPlaylist,
+    addDPStaticEntry( menu, qfut( I_PL_SAVE ), ":/menu/save.svg", &DialogsProvider::savePlayingToPlaylist,
         "Ctrl+Y" );
 
-    addDPStaticEntry( menu, qtr( "Conve&rt / Save..." ), "",
+    addDPStaticEntry( menu, qtr( "Conve&rt / Save..." ), ":/menu/convert.svg",
         &DialogsProvider::openAndTranscodingDialogs, "Ctrl+R" );
     addDPStaticEntry( menu, qtr( "&Stream..." ),
         ":/menu/stream.svg", &DialogsProvider::openAndStreamingDialogs, "Ctrl+S" );
@@ -399,9 +400,9 @@ void VLCMenuBar::VolumeEntries( QMenu *current )
 {
     current->addSeparator();
 
-    current->addAction( QIcon( ":/menu/volume-high.svg" ), qtr( "&Increase Volume" ), THEMIM, &PlayerController::setVolumeUp );
-    current->addAction( QIcon( ":/menu/volume-low.svg" ), qtr( "&Decrease Volume" ), THEMIM, &PlayerController::setVolumeDown );
-    current->addAction( QIcon( ":/menu/volume-muted.svg" ), qtr( "&Mute" ), THEMIM, &PlayerController::toggleMuted );
+    current->addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/volume-high.svg", current ), qtr( "&Increase Volume" ), THEMIM, &PlayerController::setVolumeUp );
+    current->addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/volume-low.svg", current ), qtr( "&Decrease Volume" ), THEMIM, &PlayerController::setVolumeDown );
+    current->addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/volume-muted.svg", current ), qtr( "&Mute" ), THEMIM, &PlayerController::toggleMuted );
 }
 
 /**

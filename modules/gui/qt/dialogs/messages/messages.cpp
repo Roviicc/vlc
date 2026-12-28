@@ -24,6 +24,7 @@
 #endif
 
 #include <QPlainTextEdit>
+#include "util/colorizedsvgicon.hpp"
 #include <QTextCursor>
 #include <QTextBlock>
 #include <QFileDialog>
@@ -85,6 +86,8 @@ MessagesDialog::MessagesDialog( qt_intf_t *_p_intf)
     ui.bottomButtonsBox->addButton( new QPushButton( qtr("&Close"), this ),
                                          QDialogButtonBox::RejectRole );
 
+    ui.bottomButtonsBox->addButton( ui.saveLogButton, QDialogButtonBox::ResetRole );
+
     /* Error messages */
     DialogErrorModel *errors = DialogErrorModel::getInstance();
     connect( errors, &DialogErrorModel::countChanged, this, &MessagesDialog::errorsCountChanged );
@@ -104,7 +107,7 @@ MessagesDialog::MessagesDialog( qt_intf_t *_p_intf)
     ui.filterEdit->setText( getSettings()->value( "Messages/messages-filter" ).toString() );
 
     updateButton = new QToolButton;
-    updateButton->setIcon( QIcon(":/menu/update.svg") );
+    updateButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/update.svg", updateButton ) );
     updateButton->setAutoRaise( true );
     ui.mainTab->setCornerWidget( updateButton );
 
@@ -425,7 +428,7 @@ void MessagesDialog::updateOrClear()
 
 void MessagesDialog::tabChanged( int i )
 {
-    updateButton->setIcon( i > 1 ? QIcon(":/menu/update.svg") : QIcon(":/menu/clear.svg") );
+    updateButton->setIcon( i > 1 ? ColorizedSvgIcon::colorizedIconForWidget( ":/menu/update.svg", updateButton ) : ColorizedSvgIcon::colorizedIconForWidget( ":/menu/clear.svg", updateButton ) );
     updateButton->setToolTip( i > 1 ? qtr("Update the tree")
                                      : i == 0 ? qtr("Clear the messages")
                                               : qtr("Clear the errors"));

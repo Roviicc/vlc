@@ -17,6 +17,7 @@
  *****************************************************************************/
 
 #include "systray.hpp"
+#include "util/colorizedsvgicon.hpp"
 
 #include <QImageReader>
 
@@ -193,11 +194,11 @@ void VLCSystray::update()
     VLCMenuBar::VolumeEntries( m_menu.get() );
     m_menu->addSeparator();
     m_menu->addAction(
-        QIcon(":/menu/file.svg"), qtr( "&Open Media" ),
+        ColorizedSvgIcon::colorizedIconForWidget( ":/menu/file.svg", m_menu.get() ), qtr( "&Open Media" ),
         THEDP, &DialogsProvider::openFileDialog);
 
     m_menu->addAction(
-        QIcon(":/menu/exit.svg"), qtr( "&Quit" ),
+        ColorizedSvgIcon::colorizedIconForWidget( ":/menu/exit.svg", m_menu.get() ), qtr( "&Quit" ),
         THEDP, &DialogsProvider::quit);
 
     /* Set the menu */

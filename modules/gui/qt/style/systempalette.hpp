@@ -100,6 +100,8 @@ public:
     Q_PROPERTY(ColorSchemeModel::ColorScheme  source READ source WRITE setSource NOTIFY sourceChanged FINAL)
     Q_PROPERTY(bool isDark MEMBER m_isDark NOTIFY paletteChanged FINAL)
     Q_PROPERTY(bool hasCSDImage READ hasCSDImage NOTIFY hasCSDImageChanged FINAL)
+    // the windows and the menus that are not made with QML use this palette too
+    Q_PROPERTY(bool appliesToWidgets MEMBER m_appliesToWidgets FINAL)
     Q_PROPERTY(CSDMetrics* csdMetrics READ getCSDMetrics NOTIFY CSDMetricsChanged FINAL)
 
 public:
@@ -145,6 +147,7 @@ private:
 
     ColorSchemeModel::ColorScheme m_source = ColorSchemeModel::ColorScheme::Day;
     bool m_isDark = false;
+    bool m_appliesToWidgets = false;
     bool m_hasCSDImage = false;
 
     // set when the user chose another accent color than ours

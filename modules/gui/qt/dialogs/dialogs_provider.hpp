@@ -219,9 +219,7 @@ public slots:
     void synchroDialog();
     void messagesDialog( int page = 0 );
     void sendKey( int key );
-#ifdef ENABLE_VLM
     void vlmDialog();
-#endif
     void helpDialog();
 #if defined(UPDATE_CHECK)
     void updateDialog(Mode mode = Toggle);

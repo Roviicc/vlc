@@ -343,12 +343,12 @@ void DialogsProvider::gotoTimeDialog()
     toggleDialogVisible(m_gotoTimeDialog);
 }
 
-#ifdef ENABLE_VLM
 void DialogsProvider::vlmDialog()
 {
+#ifdef ENABLE_VLM
     toggleDialogVisible(m_vlmDialog);
-}
 #endif
+}
 
 void DialogsProvider::helpDialog()
 {
@@ -490,11 +490,14 @@ bool DialogsProvider::confirmDestruction(const QString& text, const QString& det
     messageBox.setText(text);
     messageBox.setInformativeText(details);
     messageBox.setWindowTitle(action);
-    messageBox.setIcon(QMessageBox::Warning);
 
     const auto cancel = messageBox.addButton(QMessageBox::Cancel);
-    const auto confirm = messageBox.addButton(action, QMessageBox::DestructiveRole);
+    const auto confirm = messageBox.addButton(action, QMessageBox::AcceptRole);
     confirm->setProperty("danger", true);
+    confirm->setProperty("main", false);
+    // the style sheet doesn't see the new properties otherwise
+    confirm->style()->unpolish(confirm);
+    confirm->style()->polish(confirm);
     messageBox.setDefaultButton(cancel);
     messageBox.setEscapeButton(cancel);
 

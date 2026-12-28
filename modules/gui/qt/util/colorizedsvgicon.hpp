@@ -28,6 +28,8 @@ class ColorizedSvgIcon : public QIcon
         return ((mode << 4) | state);
     }
 
+    ColorizedSvgIcon() = default;
+
 public:
     explicit ColorizedSvgIcon(const QString& filename,
                               const QColor color1 = {},

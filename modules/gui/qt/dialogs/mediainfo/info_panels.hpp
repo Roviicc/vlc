@@ -55,6 +55,9 @@ public:
     bool isInEditMode();
     void setEditMode( bool );
 
+    /// shown in the footer of the window
+    QPushButton *getFingerprintButton() const { return fingerprintButton; }
+
 private:
     SharedInputItem p_input;
     qt_intf_t *p_intf;

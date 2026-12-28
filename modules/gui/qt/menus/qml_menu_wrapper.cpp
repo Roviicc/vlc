@@ -94,6 +94,9 @@ void StringListMenu::popup(const QPoint &point, const QVariantList &stringList)
 
             str = variantMap[QStringLiteral("text")].toString();
             icon = variantMap[QStringLiteral("icon_svg")].toString();
+
+            if (variantMap[QStringLiteral("separator")].toBool())
+                m->addSeparator();
         }
 
         const auto action = m->addAction(str, this, [this, i, str]()
@@ -771,7 +774,7 @@ void QmlSubtitleMenu::beforePopup(QMenu * menu) /* override */
         emit triggered(Open);
     });
 
-    menu->addAction(QIcon(":/menu/sync.svg"), qtr("Synchronize"), this, [this]()
+    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/sync.svg", menu ), qtr("Synchronize"), this, [this]()
     {
         emit triggered(Synchronize);
     });
@@ -808,7 +811,7 @@ void QmlAudioMenu::beforePopup(QMenu * menu) /* override */
         emit triggered(Open);
     });
 
-    menu->addAction(QIcon(":/menu/sync.svg"), qtr("Synchronize"), this, [this]()
+    menu->addAction(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/sync.svg", menu ), qtr("Synchronize"), this, [this]()
     {
         emit triggered(Synchronize);
     });
@@ -1080,7 +1083,7 @@ void PlaylistMediaContextMenu::popup(const QModelIndexList & selected, QPoint po
 
     action = menu->addAction(qtr("Remove Selected"));
 
-    action->setIcon(QIcon(":/menu/remove.svg"));
+    action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/remove.svg", menu ));
 
     connect(action, &QAction::triggered, [this, selected]() {
         m_model->remove(selected);
@@ -1265,7 +1268,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
 
     if (selectedItem) {
         action = m_menu->addAction( qtr("Information") );
-        action->setIcon(QIcon(":/menu/info.svg"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/info.svg", m_menu.get() ));
         connect(action, &QAction::triggered, [selectedItem]( ) {
             DialogsProvider::getInstance()->mediaInfoDialog(selectedItem);
         });
@@ -1273,7 +1276,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
         m_menu->addSeparator();
 
         action = m_menu->addAction( qtr("Show Containing Directory...") );
-        action->setIcon(QIcon(":/menu/folder.svg"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/folder.svg", m_menu.get() ));
         connect(action, &QAction::triggered, [this, selectedItem]( ) {
             m_controler->explore(selectedItem);
         });
@@ -1312,7 +1315,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
         m_menu->addSeparator();
 
         action = m_menu->addAction( qtr("Remove Selected") );
-        action->setIcon(QIcon(":/menu/remove.svg"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/remove.svg", m_menu.get() ));
         connect(action, &QAction::triggered, [this]( ) {
             // the view may be filtered
             const bool viaProxy = m_proxyModel && m_selectionModel->model() == m_proxyModel;
@@ -1329,7 +1332,7 @@ void PlaylistContextMenu::popup(int selectedIndex, QPoint pos )
     if (m_model->rowCount() > 0)
     {
         action = m_menu->addAction( qtr("Clear the play queue") );
-        action->setIcon(QIcon(":/menu/clear.svg"));
+        action->setIcon(ColorizedSvgIcon::colorizedIconForWidget( ":/menu/clear.svg", m_menu.get() ));
         connect(action, &QAction::triggered, [this]( ) {
             m_controler->clear();
         });

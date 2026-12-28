@@ -247,7 +247,7 @@ ExtensionTab::ExtensionTab( qt_intf_t *p_intf_ )
     QDialogButtonBox *buttonsBox = new QDialogButtonBox;
 
     // More information button
-    butMoreInfo = new QPushButton( QIcon( ":/menu/info.svg" ),
+    butMoreInfo = new QPushButton( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/info.svg", this ),
                                    qtr( "More information..." ),
                                    this );
     connect( butMoreInfo, &QPushButton::clicked, this, &ExtensionTab::moreInformation );
@@ -255,7 +255,7 @@ ExtensionTab::ExtensionTab( qt_intf_t *p_intf_ )
 
     // Reload button
     ExtensionsManager *EM = ExtensionsManager::getInstance();
-    QPushButton *reload = new QPushButton( QIcon( ":/menu/update.svg" ),
+    QPushButton *reload = new QPushButton( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/update.svg", this ),
                                            qtr( "Reload extensions" ),
                                            this );
     connect( reload, &QPushButton::clicked, [this, EM](){
@@ -419,7 +419,7 @@ AddonsTab::AddonsTab( qt_intf_t *p_intf_ ) : QVLCFrame( p_intf_ )
 
 
     // Update button
-    QPushButton *reposyncButton = new QPushButton( QIcon( ":/menu/update.svg" ),
+    QPushButton *reposyncButton = new QPushButton( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/update.svg", this ),
                                               qtr("Find more addons online") );
     reposyncButton->setSizePolicy( QSizePolicy::Minimum, QSizePolicy::Preferred );
     switchStack->insertWidget( ONLYLOCALADDONS, reposyncButton );
@@ -1037,7 +1037,7 @@ QWidget *AddonItemDelegate::createEditor( QWidget *parent,
     editorWidget->setLayout( new QHBoxLayout() );
     editorWidget->layout()->setContentsMargins(0, 0, 0, 0);
 
-    infoButton = new QPushButton( QIcon( ":/menu/info.svg" ),
+    infoButton = new QPushButton( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/info.svg", parent ),
                                   qtr( "More information..." ) );
     connect( infoButton, &QPushButton::clicked, this, &AddonItemDelegate::showInfo );
     editorWidget->layout()->addWidget( infoButton );
@@ -1046,7 +1046,7 @@ QWidget *AddonItemDelegate::createEditor( QWidget *parent,
     {
         if ( index.data( AddonsModel::Role::STATE ).value<AddonsModel::State>()
             == AddonsModel::State::STATE_INSTALLED )
-            installButton = new QPushButton( QIcon( ":/menu/remove.svg" ),
+            installButton = new QPushButton( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/remove.svg", parent ),
                                              qtr("&Uninstall"), parent );
         else
         {

@@ -56,14 +56,13 @@ OpenDialog::OpenDialog(qt_intf_t *_p_intf, QWindow* parent )
     captureOpenPanel = new CaptureOpenPanel( this, p_intf );
 
     /* Insert the tabs */
-    ui.Tab->insertTab( OPEN_FILE_TAB, fileOpenPanel, QIcon( ":/menu/file.svg" ),
+    ui.Tab->insertTab( OPEN_FILE_TAB, fileOpenPanel,
                        qtr( "&File" ) );
-    ui.Tab->insertTab( OPEN_DISC_TAB, discOpenPanel, QIcon( ":/menu/disc.svg" ),
+    ui.Tab->insertTab( OPEN_DISC_TAB, discOpenPanel,
                        qtr( "&Disc" ) );
-    ui.Tab->insertTab( OPEN_NETWORK_TAB, netOpenPanel, QIcon( ":/menu/network.svg" ),
+    ui.Tab->insertTab( OPEN_NETWORK_TAB, netOpenPanel,
                        qtr( "&Network" ) );
-    ui.Tab->insertTab( OPEN_CAPTURE_TAB, captureOpenPanel,
-                       QIcon( ":/menu/capture-card.svg" ), qtr( "Capture &Device" ) );
+    ui.Tab->insertTab( OPEN_CAPTURE_TAB, captureOpenPanel, qtr( "Capture &Device" ) );
 
     /* Hide the Slave input widgets */
     ui.slaveLabel->hide();
@@ -73,6 +72,7 @@ OpenDialog::OpenDialog(qt_intf_t *_p_intf, QWindow* parent )
     /* Buttons Creation */
     /* Play Button */
     playButton = ui.playButton;
+    playButton->setProperty( "main", true );
 
     /* Cancel Button */
     cancelButton = new QPushButton( qtr( "&Cancel" ) );
@@ -133,6 +133,7 @@ OpenDialog::OpenDialog(qt_intf_t *_p_intf, QWindow* parent )
 
     /* Buttons action */
     BUTTONACT( playButton, &OpenDialog::selectSlots );
+    BUTTONACT( ui.enqueueButton, &OpenDialog::enqueue );
     BUTTONACT( selectButton, &OpenDialog::close );
     BUTTONACT( cancelButton, &OpenDialog::cancel );
 
@@ -169,6 +170,8 @@ void OpenDialog::setActionFlag(OpenDialog::ActionFlag flag)
 /* Finish the dialog and decide if you open another one after */
 void OpenDialog::setMenuAction()
 {
+    ui.enqueueButton->setVisible( i_action_flag == OPEN_AND_PLAY );
+
     if( i_action_flag == SELECT )
     {
         playButton->hide();

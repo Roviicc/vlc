@@ -48,6 +48,7 @@
 #include <QScrollArea>
 
 #include <QStyleFactory>
+#include "style/nativestyle.hpp"
 #include <QScreen>
 #include <QDir>
 
@@ -1362,7 +1363,7 @@ void SPrefsPanel::changeStyle()
         // Queue this call in order to prevent
         // updating the preferences dialog when
         // it is rejected:
-        QApplication::setStyle( style );
+        NativeStyle::install( style );
     }, Qt::QueuedConnection );
 }
 

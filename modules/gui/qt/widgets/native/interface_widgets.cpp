@@ -35,6 +35,7 @@
 #include "dialogs/mediainfo/info_panels.hpp"
 
 #include <QApplication>
+#include <QIcon>
 #include <QAction>
 #include <QUrl>
 
@@ -49,8 +50,8 @@ CoverArtLabel::CoverArtLabel( QWidget *parent, qt_intf_t *_p_i )
     connect( THEMIM, QOverload<QString>::of(&PlayerController::artChanged),
              this, QOverload<const QString&>::of(&CoverArtLabel::showArtUpdate) );
 
-    setMinimumHeight( 128 );
-    setMinimumWidth( 128 );
+    setMinimumHeight( 160 );
+    setMinimumWidth( 160 );
     setScaledContents( false );
     setAlignment( Qt::AlignCenter );
 
@@ -112,7 +113,9 @@ void CoverArtLabel::showArtUpdate( const QString& url )
     }
     else
     {
-        pix = QPixmap( ":/placeholder/noart.png" );
+        const bool isDark = qApp->palette().color( QPalette::Window ).lightnessF() < 0.5;
+        pix = QIcon( isDark ? ":/placeholder/noart_albumCover_dark.svg" : ":/placeholder/noart_albumCover.svg" )
+                  .pixmap( QSize( minimumWidth(), minimumHeight() ), devicePixelRatio() );
     }
     setPixmap( pix );
 }

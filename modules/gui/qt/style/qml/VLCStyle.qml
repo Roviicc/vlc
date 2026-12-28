@@ -37,6 +37,7 @@ QtObject {
 
     readonly property SystemPalette palette:  SystemPalette {
         objectName: "themePalette"
+        appliesToWidgets: true
         source: MainCtx.colorScheme.scheme
         ctx: MainCtx
     }

@@ -281,6 +281,9 @@ libqt_plugin_la_SOURCES = \
 	style/qtthemeprovider.hpp \
 	style/colorcontext.cpp \
 	style/colorcontext.hpp \
+	style/designtokens.hpp \
+	style/nativestyle.cpp \
+	style/nativestyle.hpp \
 	style/systempalette.cpp \
 	style/systempalette.hpp \
 	style/vlcicons.cpp 	style/vlcicons.hpp \
@@ -497,6 +500,7 @@ nodist_libqt_plugin_la_SOURCES = \
 	network/networkmediamodel.moc.cpp \
 	network/standardpathmodel.moc.cpp \
 	style/colorcontext.moc.cpp \
+	style/nativestyle.moc.cpp \
 	style/systempalette.moc.cpp \
 	style/vlcicons.moc.cpp \
 	player/delay_estimator.moc.cpp \
@@ -950,7 +954,33 @@ libqt_plugin_la_RES = \
 	pixmaps/icons/ic_fluent_tag_24_regular.svg \
 	pixmaps/icons/ic_fluent_video_24_filled.svg \
 	pixmaps/icons/ic_fluent_video_24_regular.svg \
+	pixmaps/style/check_black.svg \
+	pixmaps/style/check_dark.svg \
+	pixmaps/style/check_light.svg \
+	pixmaps/style/check_white.svg \
+	pixmaps/style/chevron_down_dark.svg \
+	pixmaps/style/chevron_down_disabled.svg \
+	pixmaps/style/chevron_down_light.svg \
+	pixmaps/style/chevron_right_dark.svg \
+	pixmaps/style/chevron_right_disabled.svg \
+	pixmaps/style/chevron_right_light.svg \
+	pixmaps/style/chevron_up_dark.svg \
+	pixmaps/style/chevron_up_disabled.svg \
+	pixmaps/style/chevron_up_light.svg \
+	pixmaps/style/dot_black.svg \
+	pixmaps/style/dot_white.svg \
 	pixmaps/menu/add.svg \
+	pixmaps/menu/play.svg \
+	pixmaps/menu/headphones.svg \
+	pixmaps/menu/playlist_add.svg \
+	pixmaps/menu/heart.svg \
+	pixmaps/menu/heart_off.svg \
+	pixmaps/menu/eye.svg \
+	pixmaps/menu/eye_off.svg \
+	pixmaps/menu/convert.svg \
+	pixmaps/menu/save.svg \
+	pixmaps/menu/link.svg \
+	pixmaps/menu/history.svg \
 	pixmaps/menu/capture-card.svg \
 	pixmaps/menu/clear.svg \
 	pixmaps/menu/disc.svg \

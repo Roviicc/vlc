@@ -25,6 +25,7 @@
 #endif
 
 #include "searchlineedit.hpp"
+#include "util/colorizedsvgicon.hpp"
 #include "customwidgets.hpp"
 
 #include <QPainter>
@@ -37,7 +38,7 @@
 SearchLineEdit::SearchLineEdit( QWidget *parent ) : QLineEdit( parent )
 {
     clearButton = new QFramelessButton( this );
-    clearButton->setIcon( QIcon( ":/menu/search_clear.svg" ) );
+    clearButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/search_clear.svg", this ) );
     clearButton->setIconSize( QSize( 16, 16 ) );
     clearButton->setCursor( Qt::ArrowCursor );
     clearButton->setToolTip( qfu(vlc_pgettext("Tooltip|Clear", "Clear")) );
