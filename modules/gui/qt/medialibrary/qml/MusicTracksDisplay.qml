@@ -33,7 +33,9 @@ Widgets.PageExt {
     property alias model: tracklistdisplay_id.model
     property alias selectionModel: tracklistdisplay_id.selectionModel
 
-    property var sortModel: [
+    defaultSortCriteria: "title"
+
+    sortModel: [
         { text: qsTr("Title"),    criteria: "title"},
         { text: qsTr("Album"),    criteria: "album_title" },
         { text: qsTr("Artist"),   criteria: "main_artist" },
@@ -41,6 +43,27 @@ Widgets.PageExt {
         { text: qsTr("Track"),    criteria: "track_number" },
         { text: qsTr("Disc"),     criteria: "disc_number" }
     ]
+
+    headerAction: Component {
+        Widgets.ActionButtonPrimary {
+            text: qsTr("Play all")
+            iconTxt: VLCIcons.play_filled
+
+            visible: tracklistdisplay_id.model.count > 0
+            enabled: visible
+
+            // only the icon fits in the small windows
+            showText: !VLCStyle.isScreenSmall
+
+            onClicked: {
+                const model = tracklistdisplay_id.model
+                const indexes = []
+                for (let i = 0; i < model.count; ++i)
+                    indexes.push(model.index(i, 0))
+                model.addAndPlay(indexes)
+            }
+        }
+    }
 
     function setCurrentItemFocus(reason) {
         tracklistdisplay_id.setCurrentItemFocus(reason);

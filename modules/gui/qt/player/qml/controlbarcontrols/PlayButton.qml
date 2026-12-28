@@ -33,6 +33,27 @@ T.Control {
 
     property bool paintOnly: false
 
+    // Show the button as the main action, filled and bigger than the other controls
+    property bool prominent: false
+
+    // The accent colors are used when the button is prominent, except above a video
+    readonly property bool _onVideo: MainCtx.hasEmbededVideo
+
+    readonly property color fillColor: _onVideo ? "white" : accentTheme.Theme.bg.primary
+
+    readonly property color foregroundColor: _onVideo ? "black" : accentTheme.Theme.fg.primary
+
+    Item {
+        id: accentTheme
+
+        visible: false
+
+        Theme.colorSet: Theme.ButtonAccent
+        Theme.enabled: root.Theme.enabled
+        Theme.hovered: root.Theme.hovered
+        Theme.pressed: root.Theme.pressed
+    }
+
     Theme.colorSet: Theme.ToolButton
 
     Theme.enabled: root.enabled || root.paintOnly
@@ -69,29 +90,6 @@ T.Control {
     T.ToolTip.delay: VLCStyle.delayToolTipAppear
     T.ToolTip.text: root.Accessible.name
 
-    // States
-
-    states: [
-        State {
-            name: "hovered"
-            when: cursorInside
-
-            PropertyChanges {
-                hoverShadow.opacity: 1.0
-            }
-        }
-    ]
-
-    transitions: Transition {
-        from: ""; to: "*"
-        reversible: true
-        NumberAnimation {
-            properties: "opacity"
-            easing.type: Easing.InOutSine
-            duration: VLCStyle.duration_veryShort
-        }
-    }
-
     // Keys
 
     Keys.onPressed: (event) => {
@@ -99,7 +97,6 @@ T.Control {
             if (!event.isAutoRepeat) {
                 _keyOkPressed = true
                 keyHoldTimer.restart()
-                innerRectangle.state = "diminished"
             }
             event.accepted = true
         }
@@ -111,7 +108,6 @@ T.Control {
             if (!event.isAutoRepeat) {
                 _keyOkPressed = false
                 keyHoldTimer.stop()
-                innerRectangle.state = ""
                 if (Player.playingState !== Player.PLAYING_STATE_STOPPED)
                     MainPlaylistController.togglePlayPause()
             }
@@ -122,7 +118,6 @@ T.Control {
     // Functions
 
     function _pressAndHoldAction() {
-        innerRectangle.state = ""
         _keyOkPressed = false
         MainPlaylistController.stop()
     }
@@ -160,15 +155,6 @@ T.Control {
             }
         }
 
-        onCursorInsideChanged: {
-            if (pressed && !cursorInside) {
-                // Press and hold action can no longer be done,
-                // so reset the state in order to reset the
-                // animation:
-                innerRectangle.state = ""
-            }
-        }
-
         onPressed: (mouse) => {
             if (!cursorInside) {
                 mouse.accepted = false
@@ -176,11 +162,6 @@ T.Control {
             }
 
             root.forceActiveFocus(Qt.MouseFocusReason)
-            innerRectangle.state = "diminished"
-        }
-
-        onReleased: {
-            innerRectangle.state = ""
         }
 
         onClicked: (mouse) => {
@@ -211,10 +192,9 @@ T.Control {
                 return VLCIcons.play_filled
         }
 
-        color: cursorInside ? root.Theme.accent
-                            : "black"  //foreground is always black
+        color: root.prominent ? root.foregroundColor : root.Theme.fg.primary
 
-        font.pixelSize: Math.round(parent.height / 1.7)
+        font.pixelSize: VLCStyle.dp(root.prominent ? 24 : 20, VLCStyle.scale)
 
         font.family: VLCIcons.fontFamily
 
@@ -222,99 +202,33 @@ T.Control {
         horizontalAlignment: Text.AlignHCenter
 
         Accessible.ignored: true
-
-        DelayedBehavior on color {
-            delayedEnabled: root.Theme.initialized
-
-            ColorAnimation {
-                duration: VLCStyle.duration_veryShort
-                easing.type: Easing.InOutSine
-            }
-        }
     }
 
-    background: Item {
-        implicitWidth: height
-        implicitHeight: VLCStyle.icon_medium
+    background: Widgets.AnimatedBackground {
+        implicitWidth: implicitHeight
+        implicitHeight: VLCStyle.dp(root.prominent ? 44 : 36, VLCStyle.scale)
 
-        Widgets.AnimatedBackground {
-            anchors.fill: parent
-            anchors.margins: -border.width * 4
+        radius: height / 2
 
-            radius: width / 2
-            border.pixelAligned: false
+        enabled: root.Theme.initialized
 
-            enabled: root.Theme.initialized
+        color: root.prominent ? root.fillColor : root.Theme.bg.primary
 
-            border.color: root.visualFocus ? root.Theme.visualFocus : Qt.alpha(root.Theme.visualFocus, 0.0)
-        }
+        border.pixelAligned: false
+        border.color: "transparent"
 
+        // the focus ring is outside of the button, which can have the color of the ring
         Rectangle {
             anchors.fill: parent
+            anchors.margins: -2 * border.width
 
-            radius: width / 2
+            visible: root.visualFocus
 
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#e25b01" }
-                GradientStop { position: 1.0; color: "#f89a06" }
-            }
+            radius: height / 2
+            color: "transparent"
 
-            Widgets.RoundedRectangleShadow {
-                id: hoverShadow
-
-                visible: opacity > 0
-                opacity: 0
-
-                blurRadius: VLCStyle.dp(9, VLCStyle.scale)
-                yOffset: VLCStyle.dp(4, VLCStyle.scale)
-
-                color: root.Theme.accent.alpha(0.29)
-            }
-
-            Rectangle {
-                id: innerRectangle
-
-                color: "white"
-
-                anchors.fill: parent
-                anchors.margins: _diminished ? (parent.width / 2)
-                                             : VLCStyle.dp(2, VLCStyle.scale)
-
-                radius: width / 2
-
-                property bool _diminished: false
-
-                onStateChanged: {
-                    if (state === "diminished") {
-                        marginBehavior.enabled = true
-                        bindingTimer.start()
-                    } else {
-                        bindingTimer.stop()
-                        marginBehavior.enabled = false
-                        _diminished = false
-                    }
-                }
-
-                Timer {
-                    // Do not immediately start the animation.
-                    // Give some time if the intention is not
-                    // to hold the button.
-                    id: bindingTimer
-                    interval: mouseArea.pressAndHoldInterval / 3
-                    onTriggered: innerRectangle._diminished = true
-                }
-
-                Behavior on anchors.margins {
-                    id: marginBehavior
-                    NumberAnimation {
-                        // Press and hold action must be triggered
-                        // as soon as the inner rectangle diminishes.
-                        // Subtract the interval here so that we satisfy
-                        // that condition.
-                        duration: mouseArea.pressAndHoldInterval - bindingTimer.interval
-                    }
-                }
-            }
+            border.width: VLCStyle.focus_border
+            border.color: root.Theme.visualFocus
         }
     }
 }

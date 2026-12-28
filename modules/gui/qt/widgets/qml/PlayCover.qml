@@ -41,8 +41,6 @@ T.RoundButton {
     //       Maybe we could crank this to 1.1.
     scale: (hovered && !pressed) ? 1.05 : 1.0
 
-    property real _hoverProgress: hovered ? 1.0 : 0.0
-
     activeFocusOnTab: false
 
     signal tapped(var point)
@@ -66,34 +64,18 @@ T.RoundButton {
         }
     }
 
-    Behavior on _hoverProgress {
-        NumberAnimation {
-            duration: VLCStyle.duration_short
-
-            easing.type: Easing.InOutSine
-        }
-    }
-
     // Children
 
     background: Rectangle {
         radius: root.radius
 
         color: "white"
-
-        Widgets.DefaultShadow {
-
-        }
     }
 
     contentItem: Widgets.IconLabel {
         text: VLCIcons.play_filled
 
-        color: {
-            const accent = root.Theme.accent
-            const t = root._hoverProgress
-            return Qt.rgba(accent.r * t, accent.g * t, accent.b * t, 1)
-        }
+        color: "black"
 
         font.pixelSize: Math.round(parent.width / 2)
     }

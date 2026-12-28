@@ -78,11 +78,14 @@ T.Control {
 
     hoverEnabled: true
 
-    verticalPadding: VLCStyle.margin_xxxsmall
+    // room for the rounded background
+    leftInset: VLCStyle.margin_xsmall
+    rightInset: VLCStyle.margin_xsmall
 
-    leftPadding: VLCStyle.margin_normal
+    verticalPadding: VLCStyle.margin_xxsmall
 
-    rightPadding: VLCStyle.margin_normal
+    leftPadding: leftInset + VLCStyle.margin_xsmall
+    rightPadding: rightInset + VLCStyle.margin_xsmall
 
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
@@ -130,44 +133,25 @@ T.Control {
     Theme.enabled: delegate.enabled
 
     background: Widgets.AnimatedBackground {
-        color: selected ? delegate.Theme.bg.highlight : delegate.Theme.bg.primary
+        radius: VLCStyle.button_radius
+
+        color: (delegate.selected || delegate.isCurrent) ? delegate.Theme.bg.highlight : delegate.Theme.bg.primary
 
         enabled: delegate.Theme.initialized
 
         border.color: delegate.visualFocus ? delegate.Theme.visualFocus : Qt.alpha(delegate.Theme.visualFocus, 0.0)
-
-        Widgets.CurrentIndicator {
-            anchors {
-                left: parent.left
-                leftMargin: VLCStyle.margin_xxsmall
-                verticalCenter: parent.verticalCenter
-            }
-
-            implicitHeight: parent.height * 3 / 4
-
-            color: {
-                if (delegate.isCurrent)
-                    return delegate.Theme.accent
-
-                // based on design, Theme can't handle this case
-                if (!delegate.hovered)
-                    return delegate.Theme.indicator.alpha(0)
-
-                return delegate.Theme.indicator
-            }
-        }
     }
 
     contentItem: RowLayout {
-        spacing: 0
+        spacing: VLCStyle.margin_small
 
         property alias artworkTextureProvider: artwork.effectiveTextureProviderItem
 
         Item {
             id: artworkItem
 
-            Layout.preferredHeight: VLCStyle.icon_playlistArt
-            Layout.preferredWidth: VLCStyle.icon_playlistArt
+            Layout.preferredHeight: VLCStyle.dp(36, VLCStyle.scale)
+            Layout.preferredWidth: VLCStyle.dp(36, VLCStyle.scale)
             Layout.alignment: Qt.AlignVCenter
 
             Accessible.role: Accessible.Graphic
@@ -188,7 +172,6 @@ T.Control {
                 anchors.fill: parent
                 fillMode: Image.PreserveAspectFit
                 source: defaultSource
-                visible: !statusIcon.visible
                 asynchronous: true
                 opacity: (status === Image.Ready ? 1.0 : 0.0)
                 radius: VLCStyle.listAlbumCover_radius
@@ -242,27 +225,17 @@ T.Control {
                         artwork.source = Qt.binding(() => { return artwork.targetSource; })
                     }
                 }
-
-                Widgets.DefaultShadow {
-                    visible: (artwork.status === Image.Ready)
-                    z: -2
-                }
             }
 
-            Widgets.IconLabel {
-                id: statusIcon
+            Widgets.CoverOverlay {
+                anchors.fill: parent
 
-                anchors.centerIn: parent
-                visible: (delegate.isCurrent && text !== "")
-                color: delegate.Theme.accent
-                text: {
-                    if (Player.playingState === Player.PLAYING_STATE_PLAYING)
-                        return VLCIcons.volume_high
-                    else if (Player.playingState === Player.PLAYING_STATE_PAUSED)
-                        return VLCIcons.pause_filled
-                    else
-                        return ""
-                }
+                radius: artwork.radius
+
+                isCurrent: delegate.isCurrent
+                showPlay: delegate.hovered
+
+                onPlayClicked: MainPlaylistController.goTo(delegate.mappedIndex(), true)
             }
         }
 
@@ -271,37 +244,36 @@ T.Control {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.leftMargin: VLCStyle.margin_large
-            spacing: VLCStyle.margin_xxxsmall
+            spacing: 0
 
             Widgets.ListLabel {
                 id: textInfo
 
                 Layout.fillWidth: true
 
-                font.weight: delegate.isCurrent ? Font.Bold : Font.DemiBold
                 text: delegate.title || qsTr("Unknown Title")
-                color: delegate.Theme.fg.primary
+                color: delegate.isCurrent ? delegate.Theme.accent : delegate.Theme.fg.primary
             }
 
-            Widgets.ListSubtitleLabel {
+            Widgets.MenuCaption {
                 id: textArtist
 
                 Layout.fillWidth: true
 
+                visible: text.length > 0
+
                 text: delegate.artist || (delegate.title.length === 0 ? delegate.url : "")
-                color: delegate.Theme.fg.primary
+                color: delegate.Theme.fg.secondary
             }
         }
 
-        Widgets.ListLabel {
+        Widgets.MenuCaption {
             id: textDuration
 
             text: delegate.duration.formatHMS()
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            color: delegate.Theme.fg.primary
-            opacity: 0.5
+            horizontalAlignment: Text.AlignRight
+            color: delegate.Theme.fg.secondary
+            font.features: { "tnum": 1 }
         }
     }
 
@@ -383,7 +355,7 @@ T.Control {
 
         onSingleTapped: (eventPoint, button) => {
             // initial action is handled in `DelegateTouchTapHandler`
-            MainPlaylistController.goTo(delegate.index, true)
+            MainPlaylistController.goTo(delegate.mappedIndex(), true)
         }
 
         onDoubleTapped: (eventPoint, button) => {

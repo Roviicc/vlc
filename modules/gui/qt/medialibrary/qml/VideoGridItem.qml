@@ -59,18 +59,24 @@ Widgets.GridItem {
         implicitWidth: root.pictureWidth
         implicitHeight: root.pictureHeight
 
-        Widgets.ScaledImage {
-            id: image
-
-            anchors.right: parent.right
+        // tells the videos that were never played
+        Rectangle {
+            anchors.left: parent.left
             anchors.top: parent.top
+            anchors.margins: VLCStyle.margin_xsmall
 
             width: VLCStyle.gridItem_newIndicator
             height: width
 
+            radius: width / 2
+
             visible: root.showNewIndicator
 
-            source: VLCStyle.newIndicator
+            color: "#fe8a15"
+
+            // it has to be seen on any picture
+            border.width: VLCStyle.dp(2, VLCStyle.scale)
+            border.color: "white"
         }
 
         Widgets.VideoQualityLabels {

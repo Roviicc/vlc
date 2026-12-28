@@ -68,7 +68,8 @@ T.ItemDelegate {
     property alias effectiveRadius: picture.effectiveRadius
     property alias pictureOverlay: picture.imageOverlay
 
-    property alias selectedShadow: selectedShadow
+    // show the button of the context menu when the item is hovered
+    property bool showMenuButton: true
 
     property alias artworkTextureProvider: picture.textureProvider
 
@@ -111,7 +112,7 @@ T.ItemDelegate {
             when: highlighted
 
             PropertyChanges {
-                selectedShadow.opacity: 1.0
+                scrim.opacity: 1.0
                 picture.implicitPlayCoverShowPlay: true
             }
         }
@@ -131,8 +132,8 @@ T.ItemDelegate {
 
                 NumberAnimation {
                     properties: "opacity"
-                    duration: VLCStyle.duration_long
-                    easing.type: Easing.InSine
+                    duration: VLCStyle.duration_short
+                    easing.type: Easing.OutQuad
                 }
             }
         },
@@ -149,8 +150,8 @@ T.ItemDelegate {
 
                 NumberAnimation {
                     properties: "opacity"
-                    duration: VLCStyle.duration_long
-                    easing.type: Easing.OutSine
+                    duration: VLCStyle.duration_short
+                    easing.type: Easing.OutQuad
                 }
             }
         }
@@ -244,10 +245,10 @@ T.ItemDelegate {
         enabled: root.Theme.initialized
 
         //don't show the backgroud unless selected
-        color: root.selected ?  root.Theme.bg.highlight : root.Theme.bg.primary
+        color: root.selected ? root.Theme.bg.highlight : Qt.alpha(root.Theme.bg.highlight, 0.0)
         border.color: visualFocus ? root.Theme.visualFocus : Qt.alpha(root.Theme.visualFocus, 0.0)
 
-        radius: root.pictureRadius + selectedBorderWidth
+        radius: Math.min(root.pictureRadius + selectedBorderWidth, VLCStyle.panel_radius)
     }
 
     contentItem: ColumnLayout {
@@ -288,21 +289,57 @@ T.ItemDelegate {
              }
 
             // only visible when the item is hovered or focused
-            DoubleShadow {
-                id: selectedShadow
+            Item {
+                id: scrim
+
+                anchors.fill: parent
+
+                // below the play button
+                z: 1
 
                 visible: opacity > 0
                 opacity: 0
 
-                primaryColor: Qt.rgba(0, 0, 0, .08)
-                primaryVerticalOffset: VLCStyle.dp(1, VLCStyle.scale)
-                primaryBlurRadius: VLCStyle.dp(3, VLCStyle.scale)
+                Rectangle {
+                    anchors.fill: parent
 
-                secondaryColor: Qt.rgba(0, 0, 0, .24)
-                secondaryVerticalOffset: VLCStyle.dp(8, VLCStyle.scale)
-                secondaryBlurRadius: VLCStyle.dp(24, VLCStyle.scale)
+                    radius: picture.radius
 
-                z: -1
+                    color: Qt.rgba(0, 0, 0, 0.4)
+                }
+
+                Widgets.IconToolButton {
+                    id: menuButton
+
+                    // keep it inside of the round pictures
+                    readonly property real _margin: Math.max(VLCStyle.margin_xxsmall,
+                                                             Math.round(Math.min(picture.radius, picture.width / 2) * 0.3))
+
+                    anchors.top: parent.top
+                    anchors.right: parent.right
+                    anchors.margins: _margin
+
+                    width: VLCStyle.bannerButton_width
+                    height: VLCStyle.bannerButton_height
+
+                    visible: root.showMenuButton
+
+                    activeFocusOnTab: false
+                    focusPolicy: Qt.NoFocus
+
+                    text: VLCIcons.ellipsis
+                    description: qsTr("Menu")
+
+                    color: "white"
+                    backgroundColor: hovered ? Qt.rgba(1, 1, 1, 0.2) : "transparent"
+
+                    onClicked: {
+                        // the menu is about this item
+                        if (!root.selected)
+                            root.itemClicked(Qt.NoModifier, true)
+                        root.contextMenuButtonClicked(picture, menuButton.mapToGlobal(0, menuButton.height))
+                    }
+                }
             }
         }
 

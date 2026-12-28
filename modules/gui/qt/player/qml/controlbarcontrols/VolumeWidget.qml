@@ -69,6 +69,7 @@ T.Pane {
             id: volumeBtn
 
             focus: true
+            padding: VLCStyle.margin_xsmall
             paintOnly: root.paintOnly
             text: {
                 if (_player.muted)
@@ -120,6 +121,9 @@ T.Pane {
 
             Layout.fillHeight: true
             Layout.margins: VLCStyle.margin_xsmall
+
+            handleAlwaysVisible: true
+            handleWidth: VLCStyle.dp(12, VLCStyle.scale)
 
             property bool _inhibitPlayerVolumeUpdate: false
 

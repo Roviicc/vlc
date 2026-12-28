@@ -20,6 +20,8 @@ import QtQuick.Layouts
 
 import VLC.MainInterface
 import VLC.PlayerControls as PC
+import VLC.Style
+import VLC.Widgets as Widgets
 
 Repeater {
     id: repeater
@@ -114,6 +116,10 @@ Repeater {
             // navigation parent of control is always controlLayout
             // so it can be set here unlike leftItem and rightItem:
             item.Navigation.parentItem = repeater
+
+            // make the icon buttons easy to reach
+            if (item instanceof Widgets.IconToolButton)
+                item.padding = Qt.binding(() => VLCStyle.margin_xsmall)
 
             if (typeof item.activeFocusOnTab === "boolean")
                 item.activeFocusOnTab = true

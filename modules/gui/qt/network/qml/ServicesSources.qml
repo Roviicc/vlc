@@ -105,6 +105,8 @@ Widgets.PageExt {
                     root.browseSourceRoot(model.name, Qt.TabFocusReason)
             }
 
+            showMenuButton: is_podcast
+
             onItemClicked : (modifier, select) => {
                 if (select)
                     grid.selectionModel.updateSelection(modifier, grid.currentIndex, index)

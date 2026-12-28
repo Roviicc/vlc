@@ -233,7 +233,7 @@ FocusScope {
 
                     AccessibleCompat.id: "artistPlayButton"
 
-                    iconTxt: VLCIcons.play
+                    iconTxt: VLCIcons.play_filled
                     text: qsTr("Play all")
                     focus: true
 

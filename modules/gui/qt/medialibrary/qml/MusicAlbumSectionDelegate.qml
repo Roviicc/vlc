@@ -203,7 +203,7 @@ T.Pane {
     component PlayButton: Widgets.ActionButtonPrimary {
         required property MusicAlbumSectionDelegate delegate
 
-        iconTxt: VLCIcons.play
+        iconTxt: VLCIcons.play_filled
         text: qsTr("Play")
         enabled: !!delegate?._albumData?.id
         visible: delegate._initialFetchCompleted

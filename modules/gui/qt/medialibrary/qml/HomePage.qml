@@ -234,8 +234,6 @@ Widgets.PageExt {
                 headerPositioning: ListView.InlineHeader
                 enableBeginningFade: false
                 enableEndFade: false
-                sectionProperty: ""
-
                 interactive: false
                 gridOnly: true
 
@@ -312,7 +310,6 @@ Widgets.PageExt {
                 listHeaderPositioning: ListView.InlineHeader
                 enableBeginningFade: false
                 enableEndFade: false
-                listSectionProperty: ""
 
                 interactive: false
                 gridOnly: true
@@ -389,8 +386,6 @@ Widgets.PageExt {
                 headerPositioning: ListView.InlineHeader
                 enableBeginningFade: false
                 enableEndFade: false
-                sectionProperty: ""
-
                 interactive: false
                 gridOnly: true
 
@@ -470,7 +465,6 @@ Widgets.PageExt {
                 listHeaderPositioning: ListView.InlineHeader
                 enableBeginningFade: false
                 enableEndFade: false
-                listSectionProperty: ""
 
                 interactive: false
                 gridOnly: true

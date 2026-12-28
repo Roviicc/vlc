@@ -71,6 +71,7 @@ Item {
     readonly property real paintedHeight: fallbackImage.visible ? fallbackImage.paintedHeight : image.paintedHeight
 
     property alias fillMode: image.fillMode
+    property int fallbackFillMode: fillMode
 
     readonly property Item textureProvider: fallbackImage.visible ? fallbackImage.textureProviderItem : image.textureProviderItem
 
@@ -131,6 +132,18 @@ Item {
         }
     }
 
+    // the image only paints the background below itself
+    Rectangle {
+        anchors.fill: parent
+
+        visible: fallbackImage.visible
+                 && (root.fallbackFillMode === Image.PreserveAspectFit)
+                 && (root.width !== root.height)
+
+        radius: root.radius
+        color: root.color
+    }
+
     Widgets.ImageExt {
         id: fallbackImage
 
@@ -144,7 +157,7 @@ Item {
 
         backgroundColor: root.color
 
-        fillMode: root.fillMode
+        fillMode: root.fallbackFillMode
 
         visible: image.source.toString() === "" //RoundImage.source is a QUrl
                  || image.status === Image.Error
@@ -156,8 +169,13 @@ Item {
 
         readonly property url defaultSource: visible ? root.fallbackImageSource : ""
 
-        sourceSize: Qt.size(root.pictureWidth * root.eDPR,
-                            root.pictureHeight * root.eDPR)
+        sourceSize: {
+            // the fallback images are square, they would be stretched by the size of the picture
+            const fit = (fillMode === Image.PreserveAspectFit && root.pictureWidth > 0 && root.pictureHeight > 0)
+            const side = Math.min(root.pictureWidth, root.pictureHeight)
+            return Qt.size((fit ? side : root.pictureWidth) * root.eDPR,
+                           (fit ? side : root.pictureHeight) * root.eDPR)
+        }
 
         cache: true
     }
@@ -178,6 +196,9 @@ Item {
         Widgets.PlayCover {
             anchors.centerIn: parent
             width: playIconSize
+
+            // above what the user of the cover puts on it
+            z: 2
 
             visible: (opacity > 0.0 || root.playCoverShowPlay)
 

@@ -167,6 +167,13 @@ def main(model_fd):
         c = font.createChar(charcode)
         glyph["charcode"]  = "\\u{:x}".format(charcode)
         c.importOutlines(glyph["path"])
+        # an open contour is not taken into account by correctDirection()
+        contours = c.foreground
+        for contour in contours:
+            contour.closed = True
+        c.foreground = contours
+        # the holes must turn in the other direction than their outline
+        c.correctDirection()
         #scale glyph to fit between 200 (base line) and 800 (x 0.6)
         #c.transform((0.6, 0.0, 0.0, 0.6, 200, 200.))
         c.vwidth = 1024

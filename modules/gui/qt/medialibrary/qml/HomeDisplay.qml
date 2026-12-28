@@ -98,8 +98,6 @@ Widgets.PageLoader {
                     }
                 }
 
-                sectionProperty: model.sortCriteria === "title" ? "title_first_symbol" : ""
-
                 contextMenu: MLContextMenu {
                     model: continueWatching.model
 
@@ -165,8 +163,6 @@ Widgets.PageLoader {
                     sortOrder: newVideoPage.sort.order
                     searchPattern: newVideoPage.search.pattern
                 }
-
-                sectionProperty: model.sortCriteria === "title" ? "title_first_symbol" : ""
 
                 contextMenu: MLContextMenu {
                     model: newVideo.model

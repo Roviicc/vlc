@@ -51,6 +51,8 @@ Widgets.GridItem {
     }
 
     fillMode: Image.PreserveAspectCrop
+    // the icons are square
+    mediaCover.fallbackFillMode: Image.PreserveAspectFit
 
     cacheImage: true // we may have network thumbnail
 
@@ -74,6 +76,10 @@ Widgets.GridItem {
             || type === NetworkMediaModel.TYPE_PLAYLIST)
             && (mrl === "vlc://nop"))
             return defaultTxt
+
+        // the path is noise next to the name of the folder
+        if (mrl.startsWith("file:"))
+            return ""
 
         return mrl || defaultTxt
     }

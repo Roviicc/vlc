@@ -931,8 +931,6 @@ FocusScope {
 
                     text: qsTr("#"),
 
-                    showSection: "",
-
                     hCenterText: true
                 }
             }, {
@@ -947,14 +945,12 @@ FocusScope {
                     colDelegate: tableColumns.titleTextDelegate
                 }
             }, {
-                size: 1,
+                size: 0.5,
 
                 model: {
                     criteria: "duration",
 
                     text: qsTr("Duration"),
-
-                    showSection: "",
 
                     headerDelegate: tableColumns.timeHeaderDelegate,
                     colDelegate: tableColumns.timeColDelegate
@@ -979,14 +975,12 @@ FocusScope {
                     text: qsTr("Album")
                 }
             }, {
-                size: 1,
+                size: 0.5,
 
                 model: {
                     criteria: "duration",
 
                     text: qsTr("Duration"),
-
-                    showSection: "",
 
                     headerDelegate: tableColumns.timeHeaderDelegate,
                     colDelegate: tableColumns.timeColDelegate

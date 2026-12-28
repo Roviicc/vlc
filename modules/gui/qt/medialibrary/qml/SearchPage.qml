@@ -120,7 +120,6 @@ Widgets.PageExt {
                 emptyLabel: null
 
                 headerPositioning: ListView.InlineHeader
-                sectionProperty: ""
                 interactive: false
                 reuseItems: false
 

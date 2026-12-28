@@ -134,7 +134,7 @@ FocusScope {
 
                             AccessibleCompat.id: "videoInfoPlayButton"
 
-                            iconTxt: VLCIcons.play
+                            iconTxt: VLCIcons.play_filled
                             text: qsTr("Play")
                             onClicked: MediaLib.addAndPlay( model.id )
                         }

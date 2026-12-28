@@ -50,6 +50,8 @@ Widgets.PageLoader {
 
             title: qsTr("Genres")
 
+            defaultSortCriteria: "name"
+
             /* List View */
             contentItem: MusicGenres {
                 id: genresView
@@ -82,6 +84,8 @@ Widgets.PageLoader {
             property alias parentId: albumsView.parentId
 
             title: qsTr("Genres - %1").arg(genreName)
+
+            defaultSortCriteria: "title"
 
             /* List View */
             contentItem: MusicAlbums {

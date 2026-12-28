@@ -65,6 +65,8 @@ Widgets.PageLoader {
 
             title: qsTr("Playlists")
 
+            defaultSortCriteria: "title"
+
             headerAction: Component {
                 Widgets.ButtonExt {
                     Theme.colorSet: Theme.ButtonAccent

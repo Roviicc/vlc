@@ -155,7 +155,6 @@ MainViewLoader {
                     contextMenu.popup(selectionModel.selectedIndexes, globalMousePos)
                 }
 
-                selectedShadow.anchors.margins: VLCStyle.dp(1, VLCStyle.scale) // outside border
             }
         }
     }

@@ -103,6 +103,8 @@ Widgets.PageLoader {
 
             title: folderModel.name
 
+            defaultSortCriteria: "name"
+
             contentItem: BrowseDeviceView {
                 property var sortModel: [
                     { text: qsTr("Alphabetic"), criteria: "name" },
@@ -140,6 +142,8 @@ Widgets.PageLoader {
             required property int sd_source
 
             title: deviceModel.name
+
+            defaultSortCriteria: "name"
 
             sortModel: [
                 { text: qsTr("Alphabetic"), criteria: "name" },

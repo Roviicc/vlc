@@ -102,8 +102,6 @@ Widgets.PageLoader {
                     sortOrder: videosPage.sort.order
                 }
 
-                sectionProperty: model.sortCriteria === "title" ? "title_first_symbol" : ""
-
                 contextMenu: MLContextMenu {
                     model: videosView.model
 

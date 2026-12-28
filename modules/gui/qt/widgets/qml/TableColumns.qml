@@ -34,7 +34,7 @@ Item {
     // NOTE: That's useful when we want to enforce a cover criteria for the titleDelegate.
     property string criteriaCover: "cover"
 
-    property int fillMode: Image.PreserveAspectFit
+    property int fillMode: Image.PreserveAspectCrop
 
     property int titleCover_width: VLCStyle.trackListAlbumCover_width
     property int titleCover_height: VLCStyle.trackListAlbumCover_heigth
@@ -90,7 +90,7 @@ Item {
 
         RowLayout {
             anchors.fill: parent
-            spacing: VLCStyle.margin_normal
+            spacing: VLCStyle.margin_small
 
             Widgets.MediaCover {
                 id: cover
@@ -107,8 +107,7 @@ Item {
 
                 fillMode: root.fillMode
 
-                playCoverShowPlay: (titleDel.currentlyFocused || titleDel.containsMouse)
-                playIconSize: VLCStyle.play_cover_small
+                playCoverShowPlay: false
                 radius: root.titleCover_radius
                 color: titleDel.Theme.bg.secondary
 
@@ -124,11 +123,16 @@ Item {
                     }
                 }
 
-                DefaultShadow {
+                Widgets.CoverOverlay {
+                    anchors.fill: parent
 
+                    radius: root.titleCover_radius
+
+                    isCurrent: titleDel.delegate?.isCurrent ?? false
+                    showPlay: titleDel.currentlyFocused || titleDel.containsMouse
+
+                    onPlayClicked: root.playClicked(titleDel.rowModel)
                 }
-
-                onPlayIconClicked: root.playClicked(titleDel.rowModel)
             }
 
             TitleText {
@@ -145,45 +149,45 @@ Item {
 
     property Component titleHeaderDelegate: TableHeaderDelegate {
         id: titleHeadDel
-        Row {
+        Widgets.TableHeaderLabel {
             anchors.fill: parent
+            anchors.leftMargin: root.titleCover_width + VLCStyle.margin_small
 
-            spacing: VLCStyle.margin_normal
+            visible: root.showTitleText
 
-            Widgets.IconLabel {
-                width: root.titleCover_width
-                height: parent.height
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                font.pixelSize: VLCStyle.icon_tableHeader
-
-                text: VLCIcons.album_cover
-                color: titleHeadDel.Theme.fg.secondary
-            }
-
-            TitleHeaderText {
-                height: parent.height
-
-                color: titleHeadDel.Theme.fg.secondary
-
-                text: titleHeadDel.colModel.text ?? ""
-            }
+            text: titleHeadDel.colModel.text ?? ""
+            sorted: titleHeadDel.sorted
+            sortOrder: titleHeadDel.sortOrder
         }
     }
 
     property Component timeHeaderDelegate: TableHeaderDelegate {
-        Widgets.IconLabel {
-            width: timeTextMetric.width
-            height: parent.height
+        id: timeHeadDel
 
-            anchors.centerIn: parent
+        Row {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
 
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+            spacing: VLCStyle.margin_xxsmall
 
-            text: VLCIcons.time
-            font.pixelSize: VLCStyle.icon_tableHeader
-            color: parent.Theme.fg.secondary
+            Widgets.IconLabel {
+                anchors.verticalCenter: parent.verticalCenter
+
+                visible: timeHeadDel.sorted
+
+                text: (timeHeadDel.sortOrder === Qt.AscendingOrder) ? VLCIcons.ic_fluent_chevron_up_24
+                                                                    : VLCIcons.ic_fluent_chevron_down_24
+                font.pixelSize: VLCStyle.fontSize_small
+                color: timeHeadDel.Theme.fg.primary
+            }
+
+            Widgets.IconLabel {
+                anchors.verticalCenter: parent.verticalCenter
+
+                text: VLCIcons.time
+                font.pixelSize: VLCStyle.icon_tableHeader
+                color: timeHeadDel.sorted ? timeHeadDel.Theme.fg.primary : timeHeadDel.Theme.fg.secondary
+            }
         }
     }
 
@@ -200,12 +204,14 @@ Item {
     property Component titleTextHeaderDelegate: TableHeaderDelegate {
         id: titleHeaderTextDel
 
-        TitleHeaderText {
-            height: parent.height
+        Widgets.TableHeaderLabel {
+            anchors.fill: parent
 
-            color: titleHeaderTextDel.Theme.fg.secondary
+            visible: root.showTitleText
 
             text: titleHeaderTextDel.colModel.text ?? ""
+            sorted: titleHeaderTextDel.sorted
+            sortOrder: titleHeaderTextDel.sortOrder
         }
     }
 
@@ -213,35 +219,18 @@ Item {
         id: timeDel
 
         Widgets.ListLabel {
-            width: timeTextMetric.width
-            height: parent.height
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
 
-            anchors.centerIn: parent
+            width: Math.min(implicitWidth, parent.width)
 
-            horizontalAlignment: Text.AlignHCenter
-            text: timeDel.rowModel?.[timeDel.colModel.criteria]?.formatShort() ?? ""
-            color: timeDel.selected
-                ? timeDel.Theme.fg.highlight
-                : timeDel.Theme.fg.primary
+            font.weight: Font.Normal
+            font.features: { "tnum": 1 }
+
+            text: timeDel.rowModel?.[timeDel.colModel.criteria]?.formatHMS() ?? ""
+            color: timeDel.delegate?.isCurrent ? timeDel.Theme.accent
+                                               : timeDel.Theme.fg.secondary
         }
-    }
-
-    // Children
-
-    TextMetrics {
-        id: timeTextMetric
-
-        font.pixelSize: VLCStyle.fontSize_normal
-        text: "000h00"
-    }
-
-    component TitleHeaderText: Widgets.CaptionLabel {
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-
-        visible: root.showTitleText
-
-        Accessible.ignored: true
     }
 
     component TitleText: Column {
@@ -273,10 +262,8 @@ Item {
                       ? root._titleTextProvider(source.rowModel, source.colModel)
                       : ""
 
-                color: source.selected
-                    ? source.Theme.fg.highlight
-                    : source.Theme.fg.primary
-
+                color: source.delegate?.isCurrent ? source.Theme.accent
+                                                  : source.Theme.fg.primary
             }
         }
 
@@ -291,9 +278,7 @@ Item {
 
             text: (visible) ? root.getCriterias(source.colModel, source.rowModel) : ""
 
-            color: source.selected
-                ? source.Theme.fg.highlight
-                : source.Theme.fg.secondary
+            color: source.Theme.fg.secondary
         }
     }
 

@@ -29,6 +29,8 @@ Widgets.PageExt {
 
     title: qsTr("Albums")
 
+    defaultSortCriteria: "title"
+
     contentItem: MusicAlbums {
         focus: true
 

@@ -58,7 +58,6 @@ MainViewLoader {
     readonly property int rowHeight: currentItem?.rowHeight ?? 0
 
     // 'role' used for tableview's section text
-    required  property string sectionProperty
 
     // NOTE: The ContextMenu depends on the model so we have to provide it too.
     required property MLContextMenu contextMenu
@@ -209,7 +208,6 @@ MainViewLoader {
 
             activeFocusOnTab: true
 
-            section.property: root.sectionProperty
 
             fadingEdge.enableBeginningFade: root.enableBeginningFade
             fadingEdge.enableEndFade: root.enableEndFade

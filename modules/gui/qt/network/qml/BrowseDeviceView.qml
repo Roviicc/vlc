@@ -207,6 +207,8 @@ FocusScope {
                 pictureWidth: gridView.maxPictureWidth
                 pictureHeight: gridView.maxPictureHeight
 
+                showMenuButton: false
+
                 onItemClicked: (modifier, select) => { root.onClicked(model, index, modifier, select) }
 
                 onItemDoubleClicked: root.onDoubleClicked(model, index)
@@ -246,25 +248,17 @@ FocusScope {
             }]
 
             property var _modelMedium: [{
-                size: 1,
-
-                model: {
-                    criteria: "artwork",
-
-                    text: qsTr("Cover"),
-
-                    isSortable: false,
-
-                    headerDelegate: tableColumns.titleHeaderDelegate,
-                    colDelegate: artworkColumn
-                }
-            }, {
                 weight: 1,
 
                 model: {
                     criteria: "name",
 
-                    text: qsTr("Name")
+                    title: "name",
+
+                    text: qsTr("Name"),
+
+                    headerDelegate: tableColumns.titleHeaderDelegate,
+                    colDelegate: artworkColumn
                 }
             }, {
                 weight: 1,
@@ -295,7 +289,7 @@ FocusScope {
             sortModel: (_availableRowWidth < VLCStyle.colWidth(4)) ? _modelSmall
                                                                    : _modelMedium
 
-            preferredHeader: root.header
+            preferredHeader: root.header ?? null
 
             selectionModel: modelSelect
 
@@ -314,8 +308,6 @@ FocusScope {
 
                 titleCover_width: VLCStyle.listAlbumCover_width
                 titleCover_height: VLCStyle.listAlbumCover_height
-
-                showTitleText: listView.sortModel === listView._modelSmall
             }
 
             Component {
@@ -357,9 +349,9 @@ FocusScope {
                                     return text
                             }
 
-                            color: itemText.selected
-                                ? itemText.Theme.fg.highlight
-                                : itemText.Theme.fg.primary
+                            font.weight: Font.Normal
+
+                            color: itemText.Theme.fg.secondary
                         }
                     }
                 }

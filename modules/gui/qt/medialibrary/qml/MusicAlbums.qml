@@ -233,14 +233,12 @@ MainViewLoader {
                     text: qsTr("Artist")
                 }
             }, {
-                size: 1,
+                size: 0.5,
 
                 model: {
                     criteria: "duration",
 
                     text: qsTr("Duration"),
-
-                    showSection: "",
 
                     headerDelegate: tableColumns.timeHeaderDelegate,
                     colDelegate: tableColumns.timeColDelegate
@@ -251,7 +249,6 @@ MainViewLoader {
             selectionModel: root.selectionModel
             onActionForSelection: (selection) => _actionAtIndex(selection[0])
             Navigation.parentItem: root
-            section.property: "title_first_symbol"
             preferredHeader: root.header
             dragItem: albumDragItem
             rowHeight: VLCStyle.tableCoverRow_height
@@ -276,20 +273,6 @@ MainViewLoader {
                 id: tableColumns
 
                 showCriterias: (tableView_id.sortModel === tableView_id._modelSmall)
-            }
-
-            Connections {
-                target: albumModelId
-                function onSortCriteriaChanged() {
-                    switch (albumModelId.sortCriteria) {
-                    case "title":
-                    case "main_artist":
-                        tableView_id.section.property = albumModelId.sortCriteria + "_first_symbol"
-                        break;
-                    default:
-                        tableView_id.section.property = ""
-                    }
-                }
             }
         }
     }

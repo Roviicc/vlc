@@ -155,7 +155,7 @@ FocusScope {
                 Widgets.ActionButtonPrimary {
                     id: _playActionBtn
 
-                    iconTxt: VLCIcons.play
+                    iconTxt: VLCIcons.play_filled
                     text: qsTr("Play")
                     onClicked: MediaLib.addAndPlay( root.model.id )
 
@@ -369,8 +369,6 @@ FocusScope {
 
                     text: VLCStyle.isScreenSmall ? qsTr("Tracks") : qsTr("Title"),
 
-                    showSection: "",
-
                     subCriterias: ["track_number", "duration"],
 
                     colDelegate: tableColumns.titleTextDelegate,
@@ -389,14 +387,12 @@ FocusScope {
 
                     text: qsTr("#"),
 
-                    showSection: "",
-
                     hCenterText: true
                 }
             },
                 ..._titleModel,
             {
-                size: 1,
+                size: 0.5,
 
                 model: {
                     criteria: "duration",
@@ -404,8 +400,6 @@ FocusScope {
                     visible: true,
 
                     text: qsTr("Duration"),
-
-                    showSection: "",
 
                     colDelegate: tableColumns.timeColDelegate,
                     headerDelegate: tableColumns.timeHeaderDelegate

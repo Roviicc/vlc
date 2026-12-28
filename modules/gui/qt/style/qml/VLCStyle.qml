@@ -93,15 +93,15 @@ QtObject {
     readonly property int heightAlbumCover_large: MainCtx.dp(255, scale);
     readonly property int heightAlbumCover_xlarge: MainCtx.dp(512, scale);
 
-    readonly property int listAlbumCover_height: MainCtx.dp(32, scale)
-    readonly property int listAlbumCover_width: listAlbumCover_height * 16.0/9
+    readonly property int listAlbumCover_height: MainCtx.dp(36, scale)
+    readonly property int listAlbumCover_width: listAlbumCover_height
     readonly property int listAlbumCover_radius: MainCtx.dp(4, scale)
-    readonly property int trackListAlbumCover_width: MainCtx.dp(32, scale)
-    readonly property int trackListAlbumCover_heigth: MainCtx.dp(32, scale)
+    readonly property int trackListAlbumCover_width: MainCtx.dp(36, scale)
+    readonly property int trackListAlbumCover_heigth: MainCtx.dp(36, scale)
     readonly property int trackListAlbumCover_radius: MainCtx.dp(4, scale)
 
-    readonly property int tableCoverRow_height: Math.max(listAlbumCover_height, fontHeight_normal) + margin_xsmall * 2
-    readonly property int tableRow_height: fontHeight_normal + margin_small * 2
+    readonly property int tableCoverRow_height: Math.max(listAlbumCover_height, fontHeight_normal) + margin_xxsmall * 2
+    readonly property int tableRow_height: tableCoverRow_height
 
     readonly property int icon_xsmall: MainCtx.dp(8, scale);
     readonly property int icon_small: MainCtx.dp(12, scale);
@@ -116,13 +116,13 @@ QtObject {
     readonly property int icon_audioPlayerButton: MainCtx.dp(32, scale)
     readonly property int icon_playlist: icon_normal
     readonly property int icon_track: icon_normal
-    readonly property int icon_tableHeader: icon_normal
+    readonly property int icon_tableHeader: MainCtx.dp(16, scale)
     readonly property int icon_playlistHeader: icon_normal
     readonly property int icon_banner: icon_toolbar
     readonly property int icon_logo: MainCtx.dp(28, scale)
     readonly property int icon_play: MainCtx.dp(28, scale)
     readonly property int icon_addressBar: icon_normal
-    readonly property int icon_actionButton: icon_normal
+    readonly property int icon_actionButton: icon_toolbar
     readonly property int icon_PIP: icon_normal
     readonly property int icon_CSD: icon_small
     readonly property int icon_playlistArt: MainCtx.dp(32, scale)
@@ -182,7 +182,7 @@ QtObject {
     readonly property real button_radius: MainCtx.dp(8, scale)
     readonly property real panel_radius: MainCtx.dp(16, scale)
 
-    readonly property int contextButton_width: icon_normal
+    readonly property int contextButton_width: MainCtx.dp(36, scale)
     readonly property int contextButton_margin: margin_xxsmall
 
     readonly property int checkButton_width: MainCtx.dp(56, scale)
@@ -197,7 +197,7 @@ QtObject {
     readonly property int table_section_text_margin: MainCtx.dp(10, scale)
 
     readonly property int gridCover_network_width: colWidth(1)
-    readonly property int gridCover_network_height: gridCover_network_width
+    readonly property int gridCover_network_height: Math.round(gridCover_network_width * 0.58)
     readonly property int gridCover_network_border: MainCtx.dp(3, scale)
 
     readonly property int gridCover_music_width: colWidth(1)
@@ -252,7 +252,7 @@ QtObject {
 
     readonly property int table_cover_border: MainCtx.dp(2, scale)
 
-    readonly property int tableHeaderText_height: fontHeight_normal
+    readonly property int tableHeaderText_height: MainCtx.dp(36, scale)
 
     readonly property int artistBanner_height: MainCtx.dp(200, scale)
 

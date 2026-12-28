@@ -41,6 +41,9 @@ T.Slider {
 
     property real handleWidth: VLCStyle.icon_xsmall
 
+    // otherwise the handle is only shown when the slider is used
+    property bool handleAlwaysVisible: false
+
     property real radius: VLCStyle.dp(3, VLCStyle.scale)
 
     // when set the tooltip will follow the mouse when control is hoverred
@@ -96,7 +99,7 @@ T.Slider {
         radius: width / 2
 
         color: control.color
-        visible: (control.visualFocus || control.pressed) && control.enabled
+        visible: (control.handleAlwaysVisible || control.visualFocus || control.pressed) && control.enabled
     }
 
     background: Rectangle {

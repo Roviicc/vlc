@@ -233,25 +233,17 @@ Widgets.PageExt {
                 }]
 
                 property var _modelMedium: [{
-                    size: 1,
-
-                    model: {
-                        criteria: "thumbnail",
-
-                        text: qsTr("Cover"),
-
-                        isSortable: false,
-
-                        headerDelegate: tableColumns.titleHeaderDelegate,
-                        colDelegate: thumbnailColumn
-                    }
-                }, {
                     weight: 1,
 
                     model: {
                         criteria: "name",
 
-                        text: qsTr("Name")
+                        title: "name",
+
+                        text: qsTr("Name"),
+
+                        headerDelegate: tableColumns.titleHeaderDelegate,
+                        colDelegate: thumbnailColumn
                     }
                 }, {
                     weight: 1,
@@ -264,7 +256,7 @@ Widgets.PageExt {
                         showContextButton: true
                     }
                 }, {
-                    size: 1,
+                    size: 0.5,
 
                     model: {
                         criteria: "duration",
@@ -311,8 +303,6 @@ Widgets.PageExt {
 
                     titleCover_width: VLCStyle.listAlbumCover_width
                     titleCover_height: VLCStyle.listAlbumCover_height
-
-                    showTitleText: tableView.sortModel === tableView._modelSmall
                 }
             }
         }

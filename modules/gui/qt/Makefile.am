@@ -1370,6 +1370,7 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/CheckButton.qml \
 	widgets/qml/CheckedDelegate.qml \
 	widgets/qml/ComboBoxExt.qml \
+	widgets/qml/CoverOverlay.qml \
 	widgets/qml/AcrylicBackground.qml \
 	widgets/qml/FloatingNotification.qml \
 	widgets/qml/AnimatedBackground.qml \
@@ -1389,6 +1390,7 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/EmptyLabelHint.qml \
 	widgets/qml/EmptyState.qml \
 	widgets/qml/GridItem.qml \
+	widgets/qml/GridListSwitch.qml \
 	widgets/qml/GridSortFilterControls.qml \
 	widgets/qml/HorizontalResizeHandle.qml \
 	widgets/qml/IconLabel.qml \
@@ -1401,6 +1403,7 @@ libqml_module_widgets_a_QML = \
 	widgets/qml/TableViewDelegateExt.qml \
 	widgets/qml/TableRowDelegate.qml \
 	widgets/qml/TableHeaderDelegate.qml \
+	widgets/qml/TableHeaderLabel.qml \
 	widgets/qml/DefaultShadow.qml \
 	widgets/qml/ListLabel.qml \
 	widgets/qml/MediaCover.qml \

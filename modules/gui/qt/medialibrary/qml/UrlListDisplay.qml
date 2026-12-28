@@ -35,14 +35,67 @@ Widgets.TableViewExt {
     property alias sortOrder: urlModel.sortOrder
     property alias sortCriteria: urlModel.sortCriteria
 
+    readonly property real _tileSize: VLCStyle.listAlbumCover_height
+
     property Component urlHeaderDelegate: Widgets.TableHeaderDelegate {
-        Widgets.IconLabel {
+        id: urlHeader
+
+        Widgets.TableHeaderLabel {
             anchors.fill: parent
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            font.pixelSize: VLCStyle.icon_tableHeader
-            text: VLCIcons.history
-            color: parent.Theme.fg.secondary
+            // above the text of the rows
+            anchors.leftMargin: listView_id._tileSize + VLCStyle.margin_small
+
+            text: urlHeader.colModel.text ?? ""
+        }
+    }
+
+    property Component urlDelegate: Widgets.TableRowDelegate {
+        id: urlRow
+
+        readonly property bool _isCurrent: urlRow.delegate?.isCurrent ?? false
+
+        Rectangle {
+            id: urlTile
+
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+
+            width: listView_id._tileSize
+            height: width
+
+            radius: VLCStyle.trackListAlbumCover_radius
+
+            color: urlRow.Theme.bg.secondary
+
+            Widgets.IconLabel {
+                anchors.centerIn: parent
+
+                text: VLCIcons.ic_fluent_link_24_regular
+                font.pixelSize: VLCStyle.icon_toolbar
+                color: urlRow.Theme.fg.secondary
+            }
+
+            Widgets.CoverOverlay {
+                anchors.fill: parent
+
+                radius: parent.radius
+
+                isCurrent: urlRow._isCurrent
+                showPlay: urlRow.containsMouse || urlRow.currentlyFocused
+
+                onPlayClicked: MediaLib.addAndPlay(urlRow.rowModel.id)
+            }
+        }
+
+        Widgets.ListLabel {
+            anchors.left: urlTile.right
+            anchors.leftMargin: VLCStyle.margin_small
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+
+            text: urlRow.rowModel?.url ?? ""
+            color: urlRow._isCurrent ? urlRow.Theme.accent
+                                     : urlRow.Theme.fg.primary
         }
     }
 
@@ -59,9 +112,8 @@ Widgets.TableViewExt {
 
             isSortable: false,
 
-            showSection: "url",
-
-            headerDelegate: urlHeaderDelegate
+            headerDelegate: urlHeaderDelegate,
+            colDelegate: urlDelegate
         }
     }, {
         size: 1,
@@ -73,14 +125,11 @@ Widgets.TableViewExt {
 
             isSortable: false,
 
-            showSection: "",
-            showContextButton: true,
-
-            headerDelegate: tableColumns.timeHeaderDelegate
+            showContextButton: true
         }
     }]
 
-    rowHeight: VLCStyle.listAlbumCover_height + VLCStyle.margin_xxsmall * 2
+    rowHeight: VLCStyle.tableCoverRow_height
 
     rowContextMenu: contextMenu
 
@@ -102,8 +151,4 @@ Widgets.TableViewExt {
         model: urlModel
     }
 
-
-    MLTableColumns {
-        id: tableColumns
-    }
 }

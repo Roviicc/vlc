@@ -42,7 +42,6 @@ MainViewLoader {
     property bool enableBeginningFade: true
     property bool enableEndFade: true
 
-    property string listSectionProperty: model.sortCriteria === "title" ? "title_first_symbol" : "" // "", when as a row
 
     property int listCoverWidth: VLCStyle.trackListAlbumCover_width
     property int listCoverHeight: VLCStyle.trackListAlbumCover_heigth
@@ -221,7 +220,7 @@ MainViewLoader {
                     placeHolder: VLCStyle.noArtAlbumCover // TODO: better fallback image
                 }
             }, {
-                size: 1,
+                size: 0.5,
 
                 model: {
                     criteria: "duration",
@@ -261,8 +260,6 @@ MainViewLoader {
             headerPositioning: root.listHeaderPositioning
 
             rowHeight: VLCStyle.tableCoverRow_height
-
-            section.property: root.listSectionProperty
 
             fadingEdge.enableBeginningFade: root.enableBeginningFade
             fadingEdge.enableEndFade: root.enableEndFade

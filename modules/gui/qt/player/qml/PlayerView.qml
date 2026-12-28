@@ -1076,7 +1076,7 @@ FocusScope {
                                  , playlistView.maximumWidth)
             height: playlistpopup.height
 
-            useAcrylic: false
+            card: false
             focus: true
 
             wheelEnabled: true
