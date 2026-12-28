@@ -113,6 +113,11 @@ T.ItemDelegate {
 
     Keys.onMenuPressed: root.contextMenuButtonClicked(picture, root.mapToGlobal(VLCStyle.isRtl ? root.width : 0, root.height))
 
+    // the button would take it
+    Keys.onSpacePressed: (event) => {
+        event.accepted = MainCtx.sendPlaybackKey(event.key, event.modifiers)
+    }
+
     Component.onCompleted: {
         // Qt Quick AbstractButton sets a cursor for itself, unset it so that if the view has
         // busy cursor, it is visible over the delegate:

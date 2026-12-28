@@ -263,7 +263,10 @@ FocusScope {
             selectionModel.selectAll()
         }
 
-        if (KeyHelper.matchOk(event)) {
+        if (MainCtx.sendPlaybackKey(event.key, event.modifiers)) {
+            event.accepted = true
+            _releaseActionButtonPressed = false
+        } else if (KeyHelper.matchOk(event)) {
             // Keep activation handling on release to avoid double interpretation.
             event.accepted = true
             _releaseActionButtonPressed = true

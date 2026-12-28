@@ -650,7 +650,9 @@ ListView {
             target = newTarget
         }
 
-        if (event.matches(StandardKey.SelectAll)) {
+        if (MainCtx.sendPlaybackKey(event.key, event.modifiers)) {
+            event.accepted = true
+        } else if (event.matches(StandardKey.SelectAll)) {
             event.accepted = true
             if (selectionModel)
                 selectionModel.selectAll()

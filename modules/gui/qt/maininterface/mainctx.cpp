@@ -556,6 +556,18 @@ void MainCtx::sendHotkey(Qt::Key key , Qt::KeyboardModifiers modifiers)
     sendVLCHotkey(qtEventToVLCKey(&event));
 }
 
+bool MainCtx::sendPlaybackKey(Qt::Key key, Qt::KeyboardModifiers modifiers)
+{
+    if (key != Qt::Key_Space || modifiers != Qt::NoModifier)
+        return false;
+
+    if (!p_intf->p_mainPlayerController->isStarted() && p_intf->p_mainPlaylistController->isEmpty())
+        return false;
+
+    sendHotkey(key, modifiers);
+    return true;
+}
+
 void MainCtx::sendVLCHotkey(int vlcHotkey)
 {
     // the core would clear the play queue silently, do it here to be able to undo it

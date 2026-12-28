@@ -263,12 +263,17 @@ PLAYER_ACTION_HANDLER(State)
             enum vlc_player_state state = vlc_player_GetState(player);
             if (state == VLC_PLAYER_STATE_PAUSED)
                 vlc_player_Resume(player);
+            else if (state == VLC_PLAYER_STATE_STOPPED)
+                vlc_playlist_Start(intf->p_sys->playlist);
             else
                 vlc_player_Pause(player);
             break;
         }
         case ACTIONID_PLAY:
-            vlc_player_Start(player);
+            if (vlc_player_GetState(player) == VLC_PLAYER_STATE_STOPPED)
+                vlc_playlist_Start(intf->p_sys->playlist);
+            else
+                vlc_player_Start(player);
             break;
         case ACTIONID_PAUSE:
             vlc_player_Pause(player);

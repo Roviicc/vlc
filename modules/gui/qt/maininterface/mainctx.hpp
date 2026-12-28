@@ -552,6 +552,11 @@ public slots:
     void setPlayerView(bool);
 
     void sendHotkey(Qt::Key key, Qt::KeyboardModifiers modifiers );
+    /**
+     * @brief let Space play and pause in the lists, instead of playing the item again
+     * @return false when there is nothing to play or pause, or if it is another key
+     */
+    bool sendPlaybackKey(Qt::Key key, Qt::KeyboardModifiers modifiers );
     void sendVLCHotkey(int vlcHotkey);
 
     void emitBoss();
