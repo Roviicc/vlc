@@ -31,10 +31,12 @@ Widgets.IconToolButton {
     // Proprerties
 
     readonly property var _parentItem: {
-        if ((typeof rootPlayer !== 'undefined') && (rootPlayer !== null))
+        if ((typeof rootPlayer !== 'undefined') && rootPlayer)
             return rootPlayer
-        else
+        else if ((typeof g_mainDisplay !== 'undefined') && g_mainDisplay)
             return g_mainDisplay
+        else
+            return null // the page is being closed, or the toolbar editor
     }
 
     // Signals
@@ -80,13 +82,13 @@ Widgets.IconToolButton {
             // popups inherit from their window, follow the button
             Theme.palette: root.Theme.palette
 
-            readonly property rect _viewRect: visible
+            readonly property rect _viewRect: (visible && root._parentItem)
                 ? root.mapFromItem(root._parentItem,
                     Qt.rect(0, 0, root._parentItem.width, root._parentItem.positionSliderY))
                 : Qt.rect(0, 0, 0, 0)
 
-            maximumWidth: root._parentItem.width - VLCStyle.margin_xsmall * 2
-            maximumHeight: root._parentItem.positionSliderY - VLCStyle.margin_xsmall
+            maximumWidth: (root._parentItem?.width ?? 0) - VLCStyle.margin_xsmall * 2
+            maximumHeight: (root._parentItem?.positionSliderY ?? 0) - VLCStyle.margin_xsmall
 
             // above the controls, next to the button
             x: Helpers.clamp(-VLCStyle.margin_xsmall,
