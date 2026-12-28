@@ -57,7 +57,7 @@ Widgets.PageExt {
     subtitle: {
         const count = model.count
         const tracks = qsTr("%1 Track", "%1 Tracks", count).arg(count)
-        return _playlist ? (tracks + ", " + _playlist.duration.formatHMS()) : tracks
+        return (_playlist && count > 0) ? (tracks + ", " + _playlist.duration.formatHMS()) : tracks
     }
 
     onBreadcrumbSelected: (_, reason) => _showPlaylists(reason)

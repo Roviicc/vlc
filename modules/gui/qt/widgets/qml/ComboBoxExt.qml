@@ -87,9 +87,9 @@ T.ComboBox {
     background: Widgets.AnimatedBackground {
         enabled: control.Theme.initialized
         color: control.bgColor
-        border.color: control.Theme.border
-        border.width: VLCStyle.dp(2, VLCStyle.scale)
-        radius: VLCStyle.dp(2, VLCStyle.scale)
+        border.color: control.visualFocus ? control.Theme.visualFocus : control.Theme.border
+        border.width: control.visualFocus ? VLCStyle.focus_border : VLCStyle.border
+        radius: VLCStyle.button_radius
     }
 
     popup: Popup {
@@ -111,6 +111,7 @@ T.ComboBox {
                 enabled: control.Theme.initialized
                 border.color: visualFocus ? control.Theme.visualFocus : Qt.alpha(control.Theme.visualFocus, 0.0)
                 color: control.Theme.bg.secondary
+                radius: VLCStyle.button_radius
             }
 
             ScrollIndicator.vertical: ScrollIndicator { }
@@ -120,7 +121,7 @@ T.ComboBox {
             color: control.bgColor
             border.color: control.borderColor
             border.pixelAligned: (radius < Number.EPSILON)
-            radius: 2
+            radius: VLCStyle.button_radius
         }
     }
 }

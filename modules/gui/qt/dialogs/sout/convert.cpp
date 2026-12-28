@@ -26,12 +26,22 @@
 
 #include "dialogs/sout/sout.hpp"
 #include "dialogs/sout/convert.hpp"
+#include "dialogs/dialogs_provider.hpp"
+#include "dialogs/sout/profile_selector.hpp"
 #include "dialogs/sout/sout_widgets.hpp"
 #include "maininterface/mainctx.hpp"
 
 #include "util/qt_dirs.hpp"
 
+#include <QBoxLayout>
+#include <QButtonGroup>
+#include <QGridLayout>
+#include <QDir>
+#include <QFileInfo>
 #include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QRadioButton>
 #include <QGroupBox>
 #include <QDialogButtonBox>
 #include <QFileDialog>
@@ -48,7 +58,9 @@ ConvertDialog::ConvertDialog( QWindow *parent, qt_intf_t *_p_intf,
     setWindowTitle( qtr( "Convert" ) );
     setWindowRole( "vlc-convert" );
 
-    QGridLayout *mainLayout = new QGridLayout( this );
+    QVBoxLayout *mainLayout = new QVBoxLayout( this );
+    mainLayout->setContentsMargins( 24, 20, 24, 20 );
+    mainLayout->setSpacing( 16 );
     SoutInputBox *inputBox = new SoutInputBox( this );
     incomingMRLs = &inputMRLs;
 
@@ -60,7 +72,7 @@ ConvertDialog::ConvertDialog( QWindow *parent, qt_intf_t *_p_intf,
     {
         inputBox->setMRL( qtr( "Multiple files selected." ) );
     }
-    mainLayout->addWidget( inputBox, 0, 0, 1, -1  );
+    mainLayout->addWidget( inputBox );
 
     /**
      * Destination
@@ -69,7 +81,7 @@ ConvertDialog::ConvertDialog( QWindow *parent, qt_intf_t *_p_intf,
     QGridLayout *destLayout = new QGridLayout( destBox );
 
     QLabel *destLabel = new QLabel( qtr( "Destination file:" ) );
-    destLayout->addWidget( destLabel, 0, 0);
+    destLayout->addWidget( destLabel, 0, 0, 1, -1 );
 
     fileLine = new QLineEdit;
     fileLine->setMinimumWidth( 300 );
@@ -80,7 +92,7 @@ ConvertDialog::ConvertDialog( QWindow *parent, qt_intf_t *_p_intf,
     if(singleFileSelected)
     {
         QPushButton *fileSelectButton = new QPushButton( qtr( "Browse" ) );
-        destLayout->addWidget( fileSelectButton, 0, 2);
+        destLayout->addWidget( fileSelectButton, 1, 1 );
         BUTTONACT( fileSelectButton, &ConvertDialog::fileBrowse );
     }
 
@@ -93,15 +105,14 @@ ConvertDialog::ConvertDialog( QWindow *parent, qt_intf_t *_p_intf,
                 "with the same name." ) );
 
         appendBox = new QCheckBox( qtr( "Append '-converted' to filename" ) );
-        destLayout->addWidget( appendBox, 1, 0 );
+        destLayout->addWidget( appendBox, 2, 0, 1, -1 );
     }
-    destLayout->addWidget( fileLine, 0, 1 );
-    mainLayout->addWidget( destBox, 3, 0, 1, -1  );
-
+    destLayout->addWidget( fileLine, 1, 0 );
 
     /* Profile Editor */
     QGroupBox *settingBox = new QGroupBox( qtr( "Settings" ) );
-    QGridLayout *settingLayout = new QGridLayout( settingBox );
+    QVBoxLayout *settingLayout = new QVBoxLayout( settingBox );
+    settingLayout->setSpacing( 12 );
 
     QRadioButton *convertRadio = new QRadioButton( qtr( "Convert" ) );
     dumpRadio = new QRadioButton( qtr( "Dump raw input" ) );
@@ -110,27 +121,35 @@ ConvertDialog::ConvertDialog( QWindow *parent, qt_intf_t *_p_intf,
     buttonGroup->addButton( dumpRadio );
     convertRadio->setChecked( true );
 
-    settingLayout->addWidget( convertRadio, 1, 0 );
+    settingLayout->addWidget( convertRadio );
 
     QWidget *convertPanel = new QWidget( this );
     QVBoxLayout *convertLayout = new QVBoxLayout( convertPanel );
-
-    displayBox = new QCheckBox( qtr( "Display the output" ) );
-    displayBox->setToolTip( qtr( "This displays the resulting media, but can "
-                               "slow things down." ) );
-    convertLayout->addWidget( displayBox );
-
-    deinterBox = new QCheckBox( qtr( "Deinterlace" ) );
-    convertLayout->addWidget( deinterBox );
+    convertLayout->setContentsMargins( 0, 0, 0, 0 );
+    convertLayout->setSpacing( 12 );
 
     profile = new VLCProfileSelector( this );
     convertLayout->addWidget( profile );
 
-    settingLayout->addWidget( convertPanel, 2, 0 );
+    displayBox = new QCheckBox( qtr( "Display the output" ) );
+    displayBox->setToolTip( qtr( "This displays the resulting media, but can "
+                               "slow things down." ) );
+    deinterBox = new QCheckBox( qtr( "Deinterlace" ) );
 
-    settingLayout->addWidget( dumpRadio, 5, 0 );
+    QHBoxLayout *optionsLayout = new QHBoxLayout;
+    optionsLayout->setSpacing( 16 );
+    optionsLayout->addWidget( displayBox );
+    optionsLayout->addWidget( deinterBox );
+    optionsLayout->addStretch();
+    convertLayout->addLayout( optionsLayout );
 
-    mainLayout->addWidget( settingBox, 1, 0, 1, -1  );
+    settingLayout->addWidget( convertPanel );
+
+    settingLayout->addWidget( dumpRadio );
+
+    mainLayout->addWidget( settingBox );
+    mainLayout->addWidget( destBox );
+    mainLayout->addStretch();
 
     /* Buttons */
     okButton = new QPushButton( qtr( "&Start" ) );
@@ -141,7 +160,8 @@ ConvertDialog::ConvertDialog( QWindow *parent, qt_intf_t *_p_intf,
     buttonBox->addButton( okButton, QDialogButtonBox::AcceptRole );
     buttonBox->addButton( cancelButton, QDialogButtonBox::RejectRole );
 
-    mainLayout->addWidget( buttonBox, 5, 3 );
+    mainLayout->addWidget( buttonBox );
+    setMinimumWidth( 620 );
 
     connect( buttonBox, &QDialogButtonBox::accepted, this, &ConvertDialog::accept );
     connect( buttonBox, &QDialogButtonBox::rejected, this, &ConvertDialog::reject );
@@ -164,10 +184,63 @@ void ConvertDialog::fileBrowse()
             .arg( fileExtension ).arg( qtr("All") ), 0, QFileDialog::DontConfirmOverwrite );
     fileLine->setText( urlToDisplayString( outgoingMRL ) );
     setDestinationFileExtension();
+
+    // never write into the file which is being read
+    if( outgoingMRL.isLocalFile() && outgoingMRL.toLocalFile() == QUrl( incomingMRLs->first() ).toLocalFile() )
+    {
+        outgoingMRL = QUrl::fromLocalFile( convertedName( outgoingMRL.toLocalFile(), true ) );
+        fileLine->setText( urlToDisplayString( outgoingMRL ) );
+    }
+}
+
+QString ConvertDialog::outputFile( const QString& input ) const
+{
+    // Only one file, use the destination provided
+    if( singleFileSelected )
+        return outgoingMRL.isLocalFile() ? outgoingMRL.toLocalFile() : fileLine->text();
+
+    // Multiple, use the convention.
+    // Remove the file:// from the front of our MRL
+    return convertedName( QUrl( input ).toLocalFile(), appendBox->isChecked() );
+}
+
+QString ConvertDialog::convertedName( const QString& input, bool append ) const
+{
+    const QFileInfo info( input );
+    const auto path = [&info]( const QString& suffix, const QString& extension )
+    {
+        const QString name = info.completeBaseName() + suffix;
+        return info.dir().filePath( extension.isEmpty() ? name : name + u'.' + extension );
+    };
+
+    // the raw input keeps its extension
+    const QString extension = dumpRadio->isChecked() ? info.suffix() : profile->getMux();
+    const QString output = path( append ? QStringLiteral( "-converted" ) : QString(), extension );
+
+    // never write into the file which is being read
+    return ( output == info.filePath() ) ? path( QStringLiteral( "-converted" ), extension ) : output;
 }
 
 void ConvertDialog::accept()
 {
+    mrls.clear();
+    outputFiles.clear();
+
+    QStringList existing;
+    for( const QString& input : *incomingMRLs )
+    {
+        const QString output = outputFile( input );
+        outputFiles.append( output );
+        if( QFileInfo::exists( output ) )
+            existing.append( output );
+    }
+
+    // ask now, not once the conversion is started
+    if( !existing.isEmpty()
+        && !THEDP->confirmDestruction( qtr( "The output file already exists." ),
+                                       toNativeSeparators( existing.join( u'\n' ) ), qtr( "Overwrite" ) ) )
+        return;
+
     hide();
 
     for(int i = 0; i < incomingMRLs->length(); i++)
@@ -176,7 +249,7 @@ void ConvertDialog::accept()
 
         if( dumpRadio->isChecked() )
         {
-            mrl.header(" :demux=dump :demuxdump-file=" + fileLine->text());
+            mrl.header(" :demux=dump :demuxdump-file=" + outputFiles.at(i));
         }
         else
         {
@@ -187,45 +260,14 @@ void ConvertDialog::accept()
                 mrl.option("deinterlace");
             }
 
-            QString newFileName;
-
-            // Only one file, use the destination provided
-            if(singleFileSelected)
-            {
-                newFileName = outgoingMRL.toLocalFile();
-            }
-
-            // Multiple, use the convention.
-            else
-            {
-                QString fileExtension = ( ! profile->isEnabled() ) ? QStringLiteral(".*") : QStringLiteral(".") + profile->getMux();
-
-                newFileName = incomingMRLs->at(i);
-
-                // Remove the file:// from the front of our MRL
-                newFileName = QUrl(newFileName).toLocalFile();
-
-                // Remote the existing extension (if any)
-                int extentionPos = newFileName.lastIndexOf('.');
-                if(extentionPos >= 0)
-                {
-                    newFileName = newFileName.remove(extentionPos, newFileName.length() - extentionPos);
-                }
-
-                // If we have multiple files (i.e. we have an appenBox) and it's checked
-                if( appendBox->isChecked() )
-                {
-                    newFileName = newFileName.append("-converted");
-                }
-
-                // Stick our new extension on
-                newFileName = newFileName.append(fileExtension);
-            }
+            const QString newFileName = outputFiles.at(i);
 
             mrl.end();
             SoutModule dstModule("std");
             SoutModule file("file");
-            file.option("no-overwrite");
+            // unless the user agreed, and in case it was created in the meantime
+            if( !existing.contains( newFileName ) )
+                file.option("no-overwrite");
             dstModule.option("access", file);
             dstModule.option("mux", profile->getMux());
             dstModule.option("dst", newFileName);

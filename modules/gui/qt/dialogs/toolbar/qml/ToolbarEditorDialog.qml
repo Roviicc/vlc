@@ -18,6 +18,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Templates as T
+import QtQuick.Window
 import QtQuick.Layouts
 
 import VLC.MainInterface
@@ -29,10 +30,10 @@ import VLC.Dialogs
 WindowDialog {
     id: root
 
-    width: minimumWidth
-    height: 600
+    width: Math.min(VLCStyle.dp(1080, VLCStyle.scale), Screen.desktopAvailableWidth)
+    height: Math.min(VLCStyle.dp(680, VLCStyle.scale), Screen.desktopAvailableHeight)
 
-    minimumWidth: 825
+    minimumWidth: Math.min(VLCStyle.dp(640, VLCStyle.scale), Screen.desktopAvailableWidth)
     minimumHeight: 400
 
     modal: true
@@ -85,7 +86,7 @@ WindowDialog {
         ColumnLayout {
             anchors.fill: parent
 
-            spacing: VLCStyle.margin_small
+            spacing: VLCStyle.margin_normal
 
             RowLayout {
                 Layout.fillHeight: false
@@ -93,7 +94,6 @@ WindowDialog {
                 spacing: VLCStyle.margin_xsmall
 
                 Widgets.MenuLabel {
-                    Layout.fillWidth: true
                     Layout.minimumWidth: implicitWidth
 
                     color: root.Theme.fg.primary
@@ -103,8 +103,8 @@ WindowDialog {
                 Widgets.ComboBoxExt {
                     id: comboBox
 
-                    Layout.fillWidth: (implicitWidth > Layout.minimumWidth)
-                    Layout.minimumWidth: VLCStyle.combobox_width_large
+                    Layout.preferredWidth: Math.min(implicitWidth, VLCStyle.dp(320, VLCStyle.scale))
+                    Layout.minimumWidth: VLCStyle.dp(200, VLCStyle.scale)
                     Layout.minimumHeight: VLCStyle.combobox_height_normal
 
                     // this is not proper way to do it,
@@ -166,7 +166,7 @@ WindowDialog {
 
                 Widgets.IconToolButton {
                     description: qsTr("New profile")
-                    text: VLCIcons.ic_fluent_document_add_24_regular
+                    text: VLCIcons.add
 
                     onClicked: {
                         root.newProfile(MainCtx.controlbarProfileModel.newProfile)
@@ -180,6 +180,10 @@ WindowDialog {
                     onClicked: {
                           MainCtx.controlbarProfileModel.deleteSelectedProfile()
                     }
+                }
+
+                Item {
+                    Layout.fillWidth: true
                 }
             }
 

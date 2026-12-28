@@ -74,6 +74,9 @@ QLabel[pageTitle="true"] { font-size: 36px; font-weight: 700; }
 QLabel[sectionTitle="true"] { font-size: 17px; font-weight: 700; }
 QLabel[strong="true"] { font-weight: 600; }
 QLabel[small="true"] { font-size: 12px; color: @textSecondary@; }
+QLabel[success="true"] { color: @textSuccess@; }
+QLabel[danger="true"] { color: @textDanger@; }
+QLabel[error="true"] { font-size: 12px; color: @textDanger@; }
 QLabel[small="true"]:disabled, QLabel[secondary="true"]:disabled { color: @textDisabled@; }
 QLabel[keyField="true"] {
     background: @surface@; border: 2px solid @focus@; border-radius: 8px; font-size: 14px; font-weight: 600;
@@ -329,6 +332,8 @@ QSlider::sub-page:horizontal:disabled, QSlider::add-page:vertical:disabled, QSli
 
 QProgressBar { background: @quiet@; color: @text@; border: none; border-radius: 4px; text-align: center; }
 QProgressBar::chunk { background: @fill@; border-radius: 4px; }
+QProgressBar[thin="true"] { min-height: 4px; max-height: 4px; border-radius: 2px; }
+QProgressBar[thin="true"]::chunk { border-radius: 2px; }
 
 /* menus */
 
@@ -386,6 +391,8 @@ QString makeStyleSheet(const Tokens& t, bool isDark)
         { "selected", t.bgSelected.name() },
         { "hoverOnSurface", isDark ? t.bgRaised.name() : t.bgHover.name() },
         { "warning", t.bgWarning.name() },
+        { "textDanger", t.textDanger.name() },
+        { "textSuccess", t.textSuccess.name() },
         { "textWarning", t.textWarning.name() },
         // the menus are raised, a lighter color is needed on them
         { "menuSelected", isDark ? t.quiet.lighter(130).name() : t.bgSelected.name() },

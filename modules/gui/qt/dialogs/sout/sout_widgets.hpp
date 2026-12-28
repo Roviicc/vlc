@@ -38,10 +38,15 @@ class SoutInputBox : public QGroupBox
         SoutInputBox( QWidget *_parent = NULL, const QString& mrl = "" );
 
         void setMRL( const QString& );
+    protected:
+        void resizeEvent( QResizeEvent * ) override;
     private:
-        QLineEdit *sourceLine;
-        QLabel *sourceValueLabel;
+        void setSource( const QString& );
+        void elideSource();
 
+        QString source;
+        QLabel *sourceValue;
+        QLabel *typeValue;
 };
 
 class VirtualDestBox : public QWidget

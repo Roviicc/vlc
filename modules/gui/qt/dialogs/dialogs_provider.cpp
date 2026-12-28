@@ -48,6 +48,7 @@
 #include "dialogs/vlm/vlm.hpp"
 #include "dialogs/sout/sout.hpp"
 #include "dialogs/sout/convert.hpp"
+#include "dialogs/sout/convert_progress.hpp"
 #include "dialogs/open/open.hpp"
 #include "dialogs/open/openurl.hpp"
 #include "dialogs/help/help.hpp"
@@ -60,6 +61,8 @@
 
 #include <vlc_url.h>
 
+#include <QScopedValueRollback>
+#include <QFileInfo>
 #include <QEvent>
 #include <QApplication>
 #include <QSignalMapper>
@@ -152,12 +155,28 @@ QVariant DialogsProvider::getTextDialog(QWidget *parent,
 
 void DialogsProvider::quit()
 {
-    if (b_isDying)
+    if (b_isDying || !confirmQuit())
         return;
     b_isDying = true;
     assert(qApp);
     qApp->setProperty("isDying", true);
     libvlc_Quit( vlc_object_instance(p_intf) );
+}
+
+bool DialogsProvider::confirmQuit()
+{
+    if (m_quitConfirmed || !m_convertProgressDialog || !m_convertProgressDialog->isRunning())
+        return true;
+
+    // the question is already displayed
+    if (m_askingToQuit)
+        return false;
+
+    const QScopedValueRollback asking(m_askingToQuit, true);
+    m_quitConfirmed = confirmDestruction(qtr("A file is still being converted. Quit anyway?"),
+                                         m_convertProgressDialog->currentFile(),
+                                         qtr("Quit"));
+    return m_quitConfirmed;
 }
 
 void DialogsProvider::customEvent( QEvent *event )
@@ -915,6 +934,7 @@ void DialogsProvider::streamingDialog( QWindow *parent,
                                        QStringList options )
 {
     QStringList outputMRLs;
+    QStringList outputFiles;
 
     /* Stream */
     // Does streaming multiple files make sense?  I suppose so, just stream one
@@ -939,6 +959,7 @@ void DialogsProvider::streamingDialog( QWindow *parent,
         if( s->exec() == QDialog::Accepted )
         {
             outputMRLs = s->getMrls();
+            outputFiles = s->getOutputFiles();
             delete s;
         }
         else
@@ -955,6 +976,22 @@ void DialogsProvider::streamingDialog( QWindow *parent,
         const QString &mrl = mrls[std::distance(outputMRLs.cbegin(), it)];
         QString title = "Converting " + mrl;
         outputMedias.append(vlc::playlist::Media(mrl, title, options + (*it).split(" :")));
+
+        if( !outputFiles.isEmpty() )
+        {
+            if( !m_convertProgressDialog )
+                m_convertProgressDialog = std::make_unique<ConvertProgressDialog>( nullptr, p_intf );
+
+            const QFileInfo output( outputFiles.at( std::distance(outputMRLs.cbegin(), it) ) );
+            m_convertProgressDialog->addFile( SharedInputItem( outputMedias.last().raw() ),
+                                              output.fileName(), toNativeSeparators( output.path() ) );
+        }
+    }
+
+    if( !outputFiles.isEmpty() )
+    {
+        m_convertProgressDialog->show();
+        m_convertProgressDialog->raise();
     }
 
     if( !outputMedias.empty() )

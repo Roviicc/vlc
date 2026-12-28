@@ -23,6 +23,7 @@
 # include "config.h"
 #endif
 
+#include "util/shared_input_item.hpp"
 #include "../qt.hpp"
 #include <vlc_cxx_helpers.hpp>
 #include <QObject>
@@ -416,6 +417,8 @@ signals:
     //playback
     void playingStateChanged( PlayingState state );
     void inputChanged( bool hasInput );
+    /// @p completed is false when the media was stopped by the user or an error
+    void currentMediaStopping( const SharedInputItem &item, bool completed );
     void nameChanged( const QString& );
     void bufferingChanged( float );
     void rateChanged( float );

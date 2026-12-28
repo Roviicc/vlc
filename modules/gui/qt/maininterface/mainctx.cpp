@@ -812,6 +812,10 @@ void MainCtx::onWindowClose( QWindow* )
     PlaylistController* playlistController = p_intf->p_mainPlaylistController;
     PlayerController* playerController = p_intf->p_mainPlayerController;
 
+    // the playback is stopped below, before asking the dialogs provider to quit
+    if (!THEDP->confirmQuit())
+        return;
+
     if (m_videoSurfaceProvider)
         m_videoSurfaceProvider->onWindowClosed();
     //We need to make sure that noting is playing anymore otherwise the vout will be closed

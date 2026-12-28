@@ -107,6 +107,11 @@ class YesNoCheckBox : public QCheckBox
     Q_OBJECT
 public:
     YesNoCheckBox( QWidget *parent );
+
+    QSize sizeHint() const override;
+
+protected:
+    void paintEvent( QPaintEvent * ) override;
 };
 
 #endif

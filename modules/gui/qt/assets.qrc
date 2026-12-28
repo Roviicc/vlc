@@ -140,25 +140,6 @@
         <file alias="Inter-SemiBold.otf">fonts/Inter-SemiBold.otf</file>
         <file alias="Inter-Bold.otf">fonts/Inter-Bold.otf</file>
     </qresource>
-    <qresource prefix="/prefsmenu">
-        <file alias="advprefs_audio.svg">pixmaps/prefs/advprefs_audio.svg</file>
-        <file alias="advprefs_codec.svg">pixmaps/prefs/advprefs_codec.svg</file>
-        <file alias="advprefs_extended.svg">pixmaps/prefs/advprefs_extended.svg</file>
-        <file alias="advprefs_intf.svg">pixmaps/prefs/advprefs_intf.svg</file>
-        <file alias="advprefs_playlist.svg">pixmaps/prefs/advprefs_playlist.svg</file>
-        <file alias="advprefs_sout.svg">pixmaps/prefs/advprefs_sout.svg</file>
-        <file alias="advprefs_video.svg">pixmaps/prefs/advprefs_video.svg</file>
-        <file alias="spref_audio.png">pixmaps/prefs/spref_audio.png</file>
-        <file alias="spref_hotkeys.png">pixmaps/prefs/spref_hotkeys.png</file>
-        <file alias="spref_input.png">pixmaps/prefs/spref_input.png</file>
-        <file alias="spref_interface.png">pixmaps/prefs/spref_interface.png</file>
-        <file alias="spref_medialibrary.png">pixmaps/prefs/spref_medialibrary.png</file>
-        <file alias="spref_subtitles.png">pixmaps/prefs/spref_subtitles.png</file>
-        <file alias="spref_video.png">pixmaps/prefs/spref_video.png</file>
-        <file alias="sample_complete.png">pixmaps/prefs/sample_complete.png</file>
-        <file alias="sample_minimal.png">pixmaps/prefs/sample_minimal.png</file>
-        <file alias="sample_skins.png">pixmaps/prefs/sample_skins.png</file>
-    </qresource>
     <qresource prefix="/style">
         <file alias="check_black.svg">pixmaps/style/check_black.svg</file>
         <file alias="check_dark.svg">pixmaps/style/check_dark.svg</file>

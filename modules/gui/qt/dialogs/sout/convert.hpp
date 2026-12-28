@@ -41,8 +41,12 @@ public:
     virtual ~ConvertDialog(){}
 
     QStringList getMrls() {return mrls;}
+    QStringList getOutputFiles() const {return outputFiles;}
 
 private:
+    QString outputFile( const QString& input ) const;
+    QString convertedName( const QString& input, bool append ) const;
+
     QLineEdit *fileLine;
 
     QCheckBox *displayBox, *deinterBox, *appendBox;
@@ -54,6 +58,7 @@ private:
     const bool singleFileSelected;
     QUrl outgoingMRL;
     QStringList mrls;
+    QStringList outputFiles;
 
 public slots:
     void accept() override;

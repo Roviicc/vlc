@@ -45,7 +45,8 @@ Widgets.GridItem {
     title: model.title || qsTr("Unknown title")
     subtitle: {
         const duration = model?.duration
-        if (!duration)
+        // the length is not known until the file is analyzed
+        if (!duration?.valid())
             return ""
         // the watched part is displayed for the videos that are not finished
         if (model.progress > 0)

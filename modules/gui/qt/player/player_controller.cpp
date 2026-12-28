@@ -516,6 +516,16 @@ void on_player_error_changed(vlc_player_t *, enum vlc_player_error , void *data)
     msg_Dbg( that->p_intf, "on_player_error_changed");
 }
 
+static void on_player_stopping_current_media(vlc_player_t *, input_item_t *media,
+                                             enum vlc_player_media_stopping_reason reason, void *data)
+{
+    PlayerControllerPrivate* that = static_cast<PlayerControllerPrivate*>(data);
+    msg_Dbg( that->p_intf, "on_player_stopping_current_media");
+    that->callAsync([that, item = SharedInputItem(media), completed = (reason == VLC_PLAYER_MEDIA_STOPPING_EOS)](){
+        emit that->q_func()->currentMediaStopping( item, completed );
+    });
+}
+
 static void on_player_buffering(vlc_player_t *, float new_buffering, void *data)
 {
     PlayerControllerPrivate* that = static_cast<PlayerControllerPrivate*>(data);
@@ -1138,6 +1148,7 @@ static const struct vlc_player_cbs player_cbs = [] {
     cbs.on_state_changed = on_player_state_changed;
     cbs.on_error_changed = on_player_error_changed;
     cbs.on_buffering_changed = on_player_buffering;
+    cbs.on_stopping_current_media = on_player_stopping_current_media;
     cbs.on_capabilities_changed = on_player_capabilities_changed;
     cbs.on_track_list_changed = on_player_track_list_changed;
     cbs.on_track_selection_changed = on_player_track_selection_changed;

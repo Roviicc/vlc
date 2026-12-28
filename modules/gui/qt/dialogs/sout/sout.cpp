@@ -28,84 +28,172 @@
 
 #include "dialogs/sout/sout.hpp"
 #include "util/qt_dirs.hpp"
+#include "dialogs/sout/profile_selector.hpp"
 #include "dialogs/sout/sout_widgets.hpp"
 #include "widgets/native/qvlcframe.hpp"
 #include "util/colorizedsvgicon.hpp"
 
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QFrame>
+#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QScreen>
+#include <QScrollArea>
 #include <QString>
-
-#include <cassert>
+#include <QTextEdit>
+#include <QToolButton>
+#include <QVBoxLayout>
 #include <QWindow>
 
-SoutDialog::SoutDialog( QWindow *parent, qt_intf_t *_p_intf, const QString& inputChain )
-{
-    p_intf = _p_intf;
+#include <cassert>
 
+SoutDialog::SoutDialog( QWindow *parent, qt_intf_t *_p_intf, const QString& inputChain )
+    : QVLCDialog( parent, _p_intf )
+{
     setWindowTitle( qtr( "Stream Output" ) );
     setWindowRole( "vlc-stream-output" );
 
-    // NOTE: Aero style seems to be incompatible with
-    //       Qt Modern Windows Style dark mode
-    setWizardStyle(QWizard::ModernStyle);
+    const auto content = new QWidget;
+    const auto contentLayout = new QVBoxLayout( content );
+    contentLayout->setContentsMargins( 24, 20, 24, 20 );
+    contentLayout->setSpacing( 16 );
 
-    QVLCDialog::setWindowTransientParent(this, parent , p_intf);
+    // there is no source when only the output is chosen
+    if( !inputChain.isEmpty() )
+        contentLayout->addWidget( new SoutInputBox( this, inputChain ) );
+    contentLayout->addWidget( createDestinations() );
+    contentLayout->addWidget( createTranscoding() );
+    contentLayout->addWidget( createOptions() );
+    contentLayout->addStretch();
 
-    /* UI stuff */
-    ui.setupUi( this );
-    ui.inputBox->setMRL( inputChain );
-    ui.helpEdit->setPlainText( qtr("This wizard will allow you to stream or "
-            "convert your media for use locally, on your private network, "
-            "or on the Internet.\n"
-            "You should start by checking that source matches what you want "
-            "your input to be and then press the \"Next\" "
-            "button to continue.\n") );
+    const auto area = new QScrollArea;
+    area->setFrameStyle( QFrame::NoFrame );
+    area->setWidgetResizable( true );
+    area->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff );
+    area->setWidget( content );
 
-    ui.mrlEdit->setToolTip ( qtr( "Stream output string.\n"
+    const auto line = new QFrame;
+    line->setFrameShape( QFrame::HLine );
+
+    const auto buttonBox = new QDialogButtonBox;
+    buttonBox->setContentsMargins( 24, 14, 24, 14 );
+    buttonBox->addButton( qtr( "Stream" ), QDialogButtonBox::AcceptRole );
+    buttonBox->addButton( qtr( "Cancel" ), QDialogButtonBox::RejectRole );
+    connect( buttonBox, &QDialogButtonBox::accepted, this, &SoutDialog::accept );
+    connect( buttonBox, &QDialogButtonBox::rejected, this, &SoutDialog::reject );
+
+    const auto layout = new QVBoxLayout( this );
+    layout->setContentsMargins( 0, 0, 0, 0 );
+    layout->setSpacing( 0 );
+    layout->addWidget( area, 1 );
+    layout->addWidget( line );
+    layout->addWidget( buttonBox );
+
+    connect( m_allStreams, &QCheckBox::toggled, this, &SoutDialog::updateChain );
+    connect( m_localOutput, &QCheckBox::toggled, this, &SoutDialog::updateChain );
+    connect( m_transcode, &QCheckBox::toggled, this, &SoutDialog::updateChain );
+    connect( m_transcode, &QCheckBox::toggled, m_profile, &QWidget::setEnabled );
+    connect( m_profile, &VLCProfileSelector::optionsChanged, this, &SoutDialog::updateChain );
+
+    updateChain();
+
+    resize( QSize( 660, 760 ).boundedTo( screen()->availableSize() ) );
+}
+
+QWidget *SoutDialog::createDestinations()
+{
+    const auto box = new QGroupBox( qtr( "Destination Setup" ) );
+
+    const auto help = new QLabel( qtr( "Add destinations following the streaming methods you need. Be sure to check "
+                                       "with transcoding that the format is compatible with the method used." ) );
+    help->setProperty( "secondary", true );
+    help->setWordWrap( true );
+
+    m_newDestination = new QComboBox;
+    m_newDestination->addItem( qtr( "File" ) );
+    m_newDestination->addItem( "HTTP" );
+    m_newDestination->addItem( "MS-WMSP (MMSH)" );
+    m_newDestination->addItem( "RTSP" );
+    m_newDestination->addItem( "SRT / MPEG Transport Stream" );
+    m_newDestination->addItem( "RIST / MPEG Transport Stream" );
+    m_newDestination->addItem( "RTP / MPEG Transport Stream" );
+    m_newDestination->addItem( "RTP Audio/Video Profile" );
+    m_newDestination->addItem( "UDP (legacy)" );
+    m_newDestination->addItem( "Icecast" );
+
+    const auto label = new QLabel( qtr( "New destination" ) );
+    label->setBuddy( m_newDestination );
+
+    const auto addButton = new QPushButton( qtr( "Add" ) );
+    addButton->setAutoDefault( false );
+    addButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/add.svg", addButton ) );
+    BUTTONACT( addButton, &SoutDialog::addDest );
+
+    const auto newLayout = new QHBoxLayout;
+    newLayout->setSpacing( 12 );
+    newLayout->addWidget( m_newDestination, 1 );
+    newLayout->addWidget( addButton );
+
+    m_destinationsLayout = new QVBoxLayout;
+    m_destinationsLayout->setSpacing( 12 );
+
+    m_localOutput = new QCheckBox( qtr( "Display locally" ) );
+
+    const auto layout = new QVBoxLayout( box );
+    layout->addWidget( help );
+    layout->addSpacing( 4 );
+    layout->addWidget( label );
+    layout->addLayout( newLayout );
+    layout->addLayout( m_destinationsLayout );
+    layout->addSpacing( 4 );
+    layout->addWidget( m_localOutput );
+    return box;
+}
+
+QWidget *SoutDialog::createTranscoding()
+{
+    const auto box = new QGroupBox( qtr( "Transcoding Options" ) );
+
+    m_transcode = new QCheckBox( qtr( "Activate Transcoding" ) );
+    m_transcode->setChecked( true );
+    m_profile = new VLCProfileSelector( box );
+
+    const auto layout = new QVBoxLayout( box );
+    layout->setSpacing( 12 );
+    layout->addWidget( m_transcode );
+    layout->addWidget( m_profile );
+    return box;
+}
+
+QWidget *SoutDialog::createOptions()
+{
+    const auto box = new QGroupBox( qtr( "Option Setup" ) );
+
+    m_allStreams = new QCheckBox( qtr( "Stream all elementary streams" ) );
+
+    m_chainEdit = new QTextEdit;
+    m_chainEdit->setAcceptRichText( false );
+    m_chainEdit->setTabChangesFocus( true );
+    m_chainEdit->setFixedHeight( 72 );
+    m_chainEdit->setToolTip( qtr( "Stream output string.\n"
                 "This is automatically generated "
                  "when you change the above settings,\n"
                  "but you can change it manually." ) ) ;
 
-    ui.destTab->setTabsClosable( true );
-    QTabBar* tb = ui.destTab->findChild<QTabBar*>();
-    if( tb != NULL ) tb->tabButton(0, QTabBar::RightSide)->hide();
-    connect( ui.destTab, &QTabWidget::tabCloseRequested, this, &SoutDialog::closeTab );
-    ui.destTab->setTabIcon( 0, ColorizedSvgIcon::colorizedIconForWidget( ":/menu/add.svg", ui.destTab ) );
+    const auto label = new QLabel( qtr( "Generated stream output string" ) );
+    label->setBuddy( m_chainEdit );
 
-    ui.destBox->addItem( qtr( "File" ) );
-    ui.destBox->addItem( "HTTP" );
-    ui.destBox->addItem( "MS-WMSP (MMSH)" );
-    ui.destBox->addItem( "RTSP" );
-    ui.destBox->addItem( "SRT / MPEG Transport Stream" );
-    ui.destBox->addItem( "RIST / MPEG Transport Stream" );
-    ui.destBox->addItem( "RTP / MPEG Transport Stream" );
-    ui.destBox->addItem( "RTP Audio/Video Profile" );
-    ui.destBox->addItem( "UDP (legacy)" );
-    ui.destBox->addItem( "Icecast" );
-
-    BUTTONACT( ui.addButton, &SoutDialog::addDest );
-
-    /* Connect everything to the updateChain function */
-
-    /* Misc */
-    connect( ui.soutAll, &QCheckBox::toggled, this, &SoutDialog::updateChain );
-    connect( ui.localOutput, &QCheckBox::toggled, this, &SoutDialog::updateChain );
-    connect( ui.transcodeBox, &QCheckBox::toggled, this, &SoutDialog::updateChain );
-    connect( ui.profileSelect, &VLCProfileSelector::optionsChanged, this, &SoutDialog::updateChain );
-
-    setButtonText( QWizard::BackButton, qtr("Back") );
-    setButtonText( QWizard::CancelButton, qtr("Cancel") );
-    setButtonText( QWizard::NextButton, qtr("Next") );
-    setButtonText( QWizard::FinishButton, qtr("Stream") );
-}
-
-void SoutDialog::closeTab( int i )
-{
-    if( i == 0 ) return;
-
-    QWidget* temp = ui.destTab->widget( i );
-    ui.destTab->removeTab( i );
-    delete temp;
-    updateChain();
+    const auto layout = new QVBoxLayout( box );
+    layout->addWidget( m_allStreams );
+    layout->addSpacing( 4 );
+    layout->addWidget( label );
+    layout->addWidget( m_chainEdit );
+    return box;
 }
 
 void SoutDialog::addDest( )
@@ -113,7 +201,7 @@ void SoutDialog::addDest( )
     VirtualDestBox *db;
     QString caption;
 
-    switch( ui.destBox->currentIndex() )
+    switch( m_newDestination->currentIndex() )
     {
         case 0:
             db = new FileDestBox( this, p_intf );
@@ -160,44 +248,71 @@ void SoutDialog::addDest( )
             return;
     }
 
-    int index = ui.destTab->addTab( db, caption );
+    const auto title = new QLabel( caption );
+    title->setProperty( "strong", true );
+
+    const auto removeButton = new QToolButton;
+    removeButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/search_clear.svg", removeButton ) );
+    removeButton->setFocusPolicy( Qt::StrongFocus );
+    removeButton->setToolTip( qtr( "Remove" ) );
+    removeButton->setAccessibleName( QStringLiteral( "%1, %2" ).arg( qtr( "Remove" ), caption ) );
+
+    const auto header = new QHBoxLayout;
+    header->addWidget( title, 1 );
+    header->addWidget( removeButton );
+
+    const auto destination = new QFrame;
+    destination->setProperty( "settingsBox", true );
+    const auto layout = new QVBoxLayout( destination );
+    layout->setContentsMargins( 12, 8, 12, 12 );
+    layout->addLayout( header );
+    layout->addWidget( db );
+    m_destinationsLayout->addWidget( destination );
+    m_destinations.append( db );
+
+    connect( removeButton, &QToolButton::clicked, this, [this, db, destination]()
+    {
+        m_destinations.removeOne( db );
+        destination->hide();
+        destination->deleteLater();
+        updateChain();
+    } );
     connect( db, &VirtualDestBox::mrlUpdated, this, &SoutDialog::updateChain );
-    ui.destTab->setCurrentIndex( index );
+
+    // the first field is the next thing to fill
+    if( const auto field = db->findChild<QLineEdit *>() )
+        field->setFocus();
     updateChain();
 }
 
 void SoutDialog::done( int r )
 {
-    chain = ui.mrlEdit->toPlainText();
-    QWizard::done(r);
+    chain = m_chainEdit->toPlainText();
+    QVLCDialog::done( r );
 }
 
 void SoutDialog::updateChain()
 {
-    QString qs_mux = ui.profileSelect->getMux();
+    QString qs_mux = m_profile->getMux();
 
     SoutChain smrl( ":sout=#" );
-    if( !ui.profileSelect->getTranscode().to_string().isEmpty() && ui.transcodeBox->isChecked() )
+    if( !m_profile->getTranscode().to_string().isEmpty() && m_transcode->isChecked() )
     {
-        smrl.begin( ui.profileSelect->getTranscode().to_string() );
+        smrl.begin( m_profile->getTranscode().to_string() );
         smrl.end();
     }
 
     bool multi = false;
 
-    if( ui.destTab->count() >= 3 ||
-        ( ui.destTab->count() == 2 && ui.localOutput->isChecked() ) )
+    if( m_destinations.count() >= 2 ||
+        ( m_destinations.count() == 1 && m_localOutput->isChecked() ) )
         multi = true;
 
     if( multi )
         smrl.begin( "duplicate" );
 
-    for( int i = 1; i < ui.destTab->count(); i++ )
+    for( VirtualDestBox *vdb : m_destinations )
     {
-        VirtualDestBox *vdb = qobject_cast<VirtualDestBox *>(ui.destTab->widget( i ));
-        if( !vdb )
-            continue;
-
         QString tempMRL = vdb->getMRL( qs_mux );
         if( tempMRL.isEmpty() ) continue;
 
@@ -209,7 +324,7 @@ void SoutDialog::updateChain()
             smrl.end();
         }
     }
-    if( ui.localOutput->isChecked() )
+    if( m_localOutput->isChecked() )
     {
         if( multi )
             smrl.option( "dst", "display" );
@@ -224,12 +339,12 @@ void SoutDialog::updateChain()
 
     chain = smrl.to_string();
 
-    if( ui.soutAll->isChecked() )
+    if( m_allStreams->isChecked() )
         chain.append( " :sout-all" );
     else
         chain.append( " :no-sout-all" );
 
     chain.append( " :sout-keep" );
 
-    ui.mrlEdit->setPlainText( chain );
+    m_chainEdit->setPlainText( chain );
 }

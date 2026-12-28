@@ -765,6 +765,8 @@ modules/gui/qt/dialogs/preferences/simple_preferences.cpp
 modules/gui/qt/dialogs/preferences/simple_preferences.hpp
 modules/gui/qt/dialogs/sout/convert.cpp
 modules/gui/qt/dialogs/sout/convert.hpp
+modules/gui/qt/dialogs/sout/convert_progress.cpp
+modules/gui/qt/dialogs/sout/convert_progress.hpp
 modules/gui/qt/dialogs/sout/profile_selector.cpp
 modules/gui/qt/dialogs/sout/profile_selector.hpp
 modules/gui/qt/dialogs/sout/profiles.hpp
@@ -1462,7 +1464,6 @@ share/org.videolan.vlc.appdata.xml.in.in
 #modules/gui/qt/dialogs/open/ui_open_net.h
 #modules/gui/qt/dialogs/podcast/ui_podcast_configuration.h
 #modules/gui/qt/dialogs/sout/ui_profiles.h
-#modules/gui/qt/dialogs/sout/ui_sout.h
 #modules/gui/qt/dialogs/preferences/ui_sprefs_audio.h
 #modules/gui/qt/dialogs/preferences/ui_sprefs_input.h
 #modules/gui/qt/dialogs/preferences/ui_sprefs_interface.h

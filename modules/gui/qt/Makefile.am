@@ -57,7 +57,6 @@ libqt_plugin_la_CPPFLAGS = $(AM_CPPFLAGS) $(CPPFLAGS_qt) \
 	-I$(srcdir) -I$(builddir) \
 	-I$(builddir)/dialogs/extended \
 	-I$(builddir)/dialogs/fingerprint \
-	-I$(builddir)/dialogs/firstrun \
 	-I$(builddir)/dialogs/help \
 	-I$(builddir)/dialogs/messages \
 	-I$(builddir)/dialogs/open \
@@ -154,6 +153,7 @@ libqt_plugin_la_SOURCES = \
 	dialogs/preferences/simple_preferences.cpp \
 	dialogs/preferences/simple_preferences.hpp \
 	dialogs/sout/convert.cpp dialogs/sout/convert.hpp \
+	dialogs/sout/convert_progress.cpp dialogs/sout/convert_progress.hpp \
 	dialogs/sout/profile_selector.cpp \
 	dialogs/sout/profile_selector.hpp \
 	dialogs/sout/profiles.hpp \
@@ -452,6 +452,7 @@ nodist_libqt_plugin_la_SOURCES = \
 	dialogs/preferences/settings_widgets.moc.cpp \
 	dialogs/preferences/simple_preferences.moc.cpp \
 	dialogs/sout/convert.moc.cpp \
+	dialogs/sout/convert_progress.moc.cpp \
 	dialogs/sout/profile_selector.moc.cpp \
 	dialogs/sout/sout.moc.cpp \
 	dialogs/sout/sout_widgets.moc.cpp \
@@ -571,7 +572,6 @@ nodist_libqt_plugin_la_SOURCES += \
 	dialogs/extended/ui_equalizer.h \
 	dialogs/extended/ui_video_effects.h \
 	dialogs/fingerprint/ui_fingerprintdialog.h \
-	dialogs/firstrun/ui_firstrunwizard.h \
 	dialogs/help/ui_about.h \
 	dialogs/help/ui_update.h \
 	dialogs/messages/ui_messages_panel.h \
@@ -588,7 +588,6 @@ nodist_libqt_plugin_la_SOURCES += \
 	dialogs/preferences/ui_sprefs_subtitles.h \
 	dialogs/preferences/ui_sprefs_video.h \
 	dialogs/sout/ui_profiles.h \
-	dialogs/sout/ui_sout.h \
 	dialogs/vlm/ui_vlm.h
 
 
@@ -783,7 +782,6 @@ libqt_plugin_la_UI = \
 	dialogs/extended/equalizer.ui \
 	dialogs/extended/video_effects.ui \
 	dialogs/fingerprint/fingerprintdialog.ui \
-	dialogs/firstrun/firstrunwizard.ui \
 	dialogs/help/about.ui \
 	dialogs/help/update.ui \
 	dialogs/messages/messages_panel.ui \
@@ -800,7 +798,6 @@ libqt_plugin_la_UI = \
 	dialogs/preferences/sprefs_subtitles.ui \
 	dialogs/preferences/sprefs_video.ui \
 	dialogs/sout/profiles.ui \
-	dialogs/sout/sout.ui \
 	dialogs/vlm/vlm.ui
 EXTRA_DIST += $(libqt_plugin_la_UI)
 
@@ -1058,23 +1055,6 @@ libqt_plugin_la_RES = \
 	pixmaps/placeholder/noart_artist_small.svg \
 	pixmaps/placeholder/noart_videoCover.svg \
 	pixmaps/placeholder/noart_videoCover_dark.svg \
-	pixmaps/prefs/advprefs_audio.svg \
-	pixmaps/prefs/advprefs_codec.svg \
-	pixmaps/prefs/advprefs_extended.svg \
-	pixmaps/prefs/advprefs_intf.svg \
-	pixmaps/prefs/advprefs_playlist.svg \
-	pixmaps/prefs/advprefs_sout.svg \
-	pixmaps/prefs/advprefs_video.svg \
-	pixmaps/prefs/sample_complete.png \
-	pixmaps/prefs/sample_minimal.png \
-	pixmaps/prefs/sample_skins.png \
-	pixmaps/prefs/spref_audio.png \
-	pixmaps/prefs/spref_hotkeys.png \
-	pixmaps/prefs/spref_input.png \
-	pixmaps/prefs/spref_interface.png \
-	pixmaps/prefs/spref_medialibrary.png \
-	pixmaps/prefs/spref_subtitles.png \
-	pixmaps/prefs/spref_video.png \
 	pixmaps/sd/assembleenationale.svg \
 	pixmaps/sd/capture-card.svg \
 	pixmaps/sd/directory.svg \

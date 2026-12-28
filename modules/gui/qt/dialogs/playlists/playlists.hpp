@@ -27,8 +27,11 @@
 #include "medialibrary/mlplaylistlistmodel.hpp"
 #include <widgets/native/qvlcframe.hpp>
 
+#include <memory>
+
 // Forward declarations
-class QTreeView;
+class MLCustomCover;
+class QListView;
 class QLineEdit;
 class QLabel;
 class QPushButton;
@@ -54,15 +57,23 @@ private slots:
 
     void onTextEdited();
 
+    void onSelectionChanged();
+
 private:
+    void checkName();
+
+    void setError(const QString & error);
+
     QVariantList m_ids;
 
     MLPlaylistListModel * m_model;
 
-    QTreeView * m_playlists;
+    std::unique_ptr<MLCustomCover> m_covers;
+
+    QListView * m_playlists;
     QLineEdit * m_lineEdit;
 
-    QLabel * m_label;
+    QLabel * m_error;
 
     QPushButton * m_button;
 };
