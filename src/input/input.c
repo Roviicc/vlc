@@ -34,6 +34,8 @@
 
 #include <limits.h>
 #include <assert.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 
 #include "input_internal.h"
@@ -2840,6 +2842,35 @@ error:
 static void input_SplitMRL( const char **, const char **, const char **,
                             const char **, char * );
 
+/* Tells the name of a file and why it can't be opened, when that is known */
+static void InputDisplayOpenError( input_thread_t *p_input, const char *psz_mrl )
+{
+    char *psz_path = vlc_uri2path( psz_mrl );
+    const char *psz_name = psz_mrl;
+
+    if( psz_path != NULL )
+    {
+        const char *psz_file = strrchr( psz_path, DIR_SEP_CHAR );
+        psz_name = ( psz_file != NULL && psz_file[1] ) ? &psz_file[1] : psz_path;
+
+        int fd = vlc_open( psz_path, O_RDONLY | O_NONBLOCK );
+        if( fd == -1 )
+        {
+            vlc_dialog_display_error( p_input, _("Your media can't be opened"),
+                                      _("VLC could not open the file \"%s\" (%s)."),
+                                      psz_name, vlc_strerror(errno) );
+            free( psz_path );
+            return;
+        }
+        vlc_close( fd );
+    }
+
+    vlc_dialog_display_error( p_input, _("Your media can't be opened"),
+                              _("VLC is unable to open the MRL '%s'."
+                              " Check the log for details."), psz_name );
+    free( psz_path );
+}
+
 static input_source_t *InputSourceNew( const char *psz_mrl )
 {
     input_source_t *in = calloc(1, sizeof(*in) );
@@ -2970,9 +3001,7 @@ static int InputSourceInit( input_source_t *in, input_thread_t *p_input,
     if( in->p_demux == NULL )
     {
         if( !b_in_can_fail && !input_Stopped( p_input ) )
-            vlc_dialog_display_error( p_input, _("Your media can't be opened"),
-                                      _("VLC is unable to open the MRL '%s'."
-                                      " Check the log for details."), psz_mrl );
+            InputDisplayOpenError( p_input, psz_mrl );
         if( in->p_slave_es_out )
         {
             vlc_input_es_out_Delete(in->p_slave_es_out);
