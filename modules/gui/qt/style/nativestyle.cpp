@@ -275,6 +275,14 @@ QTabBar::tab:hover { color: @text@; }
 QTabBar::tab:selected { background: @segment@; color: @text@; }
 QTabBar::tab:focus { border-color: @focus@; }
 QTabBar::tab:disabled { color: @textDisabled@; }
+QTabBar::scroller { width: 56px; }
+QTabBar QToolButton { background: @quiet@; border: 2px solid transparent; border-radius: 8px; margin: 0; padding: 0; min-height: 0; min-width: 0; }
+QTabBar QToolButton:hover { background: @quietHover@; }
+QTabBar QToolButton:focus { border-color: @focus@; }
+QTabBar QToolButton::left-arrow { image: url(:/style/chevron_left_@variant@.svg); width: 12px; height: 12px; }
+QTabBar QToolButton::right-arrow { image: url(:/style/chevron_right_@variant@.svg); width: 12px; height: 12px; }
+QTabBar QToolButton::left-arrow:disabled { image: url(:/style/chevron_left_disabled.svg); }
+QTabBar QToolButton::right-arrow:disabled { image: url(:/style/chevron_right_disabled.svg); }
 
 /* lists */
 

@@ -31,6 +31,7 @@
 #include "maininterface/compositor.hpp" /* Needed for external MI size */
 #include "player/player_controller.hpp"
 
+#include <QTabBar>
 #include <QTabWidget>
 #include <QGridLayout>
 #include <QDialogButtonBox>
@@ -152,12 +153,14 @@ ExtendedDialog::ExtendedDialog( qt_intf_t *_p_intf )
     /* Restore geometry or move this dialog on the left pane of the MI */
     if( !restoreGeometry( getSettings()->value("EPanel/geometry").toByteArray() ) )
     {
-        const QSize size = QSize( 400, 280 ).expandedTo( minimumSizeHint() );
-        resize( size );
-
         /* beside the main window when there is room for it, otherwise in the middle */
         QWindow *window = p_intf->p_compositor->interfaceMainWindow();
         const QRect available = ( window && window->screen() ? window->screen() : qApp->primaryScreen() )->availableGeometry();
+        /* wide enough for the names of all the effects */
+        const QSize size = QSize( qMin( audioTab->tabBar()->sizeHint().width() + 48, available.width() - 16 ), 280 )
+                               .expandedTo( minimumSizeHint() );
+        resize( size );
+
         const int beside = window ? ( window->x() - size.width() - 10 ) : -1;
         if( window && beside >= available.left() )
             move( beside, qMax( window->y(), available.top() ) );
