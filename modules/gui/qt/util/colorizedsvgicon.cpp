@@ -37,15 +37,18 @@ namespace {
 class ThemedSvgIconEngine : public QIconEngine
 {
 public:
-    explicit ThemedSvgIconEngine(const QString& fileName) : m_fileName(fileName) {}
+    ThemedSvgIconEngine(const QString& fileName, bool highlightWhenOn)
+        : m_fileName(fileName), m_highlightWhenOn(highlightWhenOn) {}
 
-    void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State) override
+    void paint(QPainter *painter, const QRect &rect, QIcon::Mode mode, QIcon::State state) override
     {
         const auto group = (mode == QIcon::Disabled) ? QPalette::Disabled : QPalette::Active;
-        const QColor color = qApp->palette().color(group, QPalette::Text);
+        const bool isHighlighted = m_highlightWhenOn && state == QIcon::On && mode != QIcon::Disabled;
+        const QColor color = qApp->palette().color(group, isHighlighted ? QPalette::Link : QPalette::Text);
 
-        QIcon& icon = m_icons[mode == QIcon::Disabled];
-        QColor& currentColor = m_colors[mode == QIcon::Disabled];
+        const int index = isHighlighted ? 2 : (mode == QIcon::Disabled);
+        QIcon& icon = m_icons[index];
+        QColor& currentColor = m_colors[index];
         if (icon.isNull() || currentColor != color)
         {
             icon = ColorizedSvgIcon(m_fileName, color);
@@ -65,13 +68,14 @@ public:
 
     QIconEngine *clone() const override
     {
-        return new ThemedSvgIconEngine(m_fileName);
+        return new ThemedSvgIconEngine(m_fileName, m_highlightWhenOn);
     }
 
 private:
     QString m_fileName;
-    QIcon m_icons[2];
-    QColor m_colors[2];
+    bool m_highlightWhenOn;
+    QIcon m_icons[3];
+    QColor m_colors[3];
 };
 
 }
@@ -140,13 +144,13 @@ ColorizedSvgIcon::ColorizedSvgIcon(const QString& filename, const QColor color1,
     }
 }
 
-ColorizedSvgIcon ColorizedSvgIcon::colorizedIconForWidget(const QString &fileName, const QWidget *widget)
+ColorizedSvgIcon ColorizedSvgIcon::colorizedIconForWidget(const QString &fileName, const QWidget *widget, bool highlightWhenOn)
 {
     assert(widget);
     Q_UNUSED(widget);
 
     ColorizedSvgIcon icon;
-    static_cast<QIcon&>(icon) = QIcon(new ThemedSvgIconEngine(fileName));
+    static_cast<QIcon&>(icon) = QIcon(new ThemedSvgIconEngine(fileName, highlightWhenOn));
     return icon;
 }
 

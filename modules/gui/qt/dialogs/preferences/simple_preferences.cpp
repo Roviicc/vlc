@@ -32,6 +32,7 @@
 #include "maininterface/mainctx.hpp"
 #include "util/accessible_compat_attached.hpp"
 #include "util/color_scheme_model.hpp"
+#include "util/colorizedsvgicon.hpp"
 #include "util/proxycolumnmodel.hpp"
 #include "medialibrary/mlrecentmediamodel.hpp"
 
@@ -43,9 +44,7 @@
 #include <QFont>
 #include <QToolButton>
 #include <QButtonGroup>
-#include <QSignalMapper>
 #include <QVBoxLayout>
-#include <QScrollArea>
 
 #include <QStyleFactory>
 #include "style/nativestyle.hpp"
@@ -72,8 +71,6 @@
 #include <wrl/client.h>
 #endif
 
-#define ICON_HEIGHT 48
-#define ICON_WIDTH 48
 
 #ifdef _WIN32
 # include <vlc_charset.h>
@@ -225,53 +222,63 @@ private:
 SPrefsCatList::SPrefsCatList( qt_intf_t *_p_intf, QWidget *_parent ) :
                                   QWidget( _parent ), p_intf( _p_intf )
 {
-    QHBoxLayout *layout = new QHBoxLayout();
-
-    /* Use autoExclusive buttons and a mapper as QButtonGroup can't
-       set focus (keys) when it manages the buttons's exclusivity.
-       See QT bugs 131 & 816 and QAbstractButton's source code. */
-    QSignalMapper *mapper = new QSignalMapper( layout );
-    connect( mapper, &QSignalMapper::mappedInt, this, &SPrefsCatList::switchPanel );
-    qreal dpr = devicePixelRatioF();
+    QVBoxLayout *layout = new QVBoxLayout( this );
+    layout->setContentsMargins( 0, 0, 0, 0 );
+    layout->setSpacing( 2 );
 
     auto addCategory = [&]( QString label, QString ltooltip, QString icon, int numb) {
         QToolButton * button = new QToolButton( this );
-        /* Scale icon to non native size outside of toolbutton to avoid widget size */
-        /* computation using native size */
-        QPixmap scaled = QPixmap( icon )
-              .scaledToHeight( ICON_HEIGHT * dpr, Qt::SmoothTransformation );
-        scaled.setDevicePixelRatio( dpr );
-        button->setIcon( scaled );
+        button->setProperty( "nav", true );
+        button->setIcon( ColorizedSvgIcon::colorizedIconForWidget( icon, button, true ) );
+        button->setIconSize( QSize( 28, 20 ) ); // with the space around it
         button->setText( label );
         button->setToolTip( ltooltip );
-        button->setToolButtonStyle( Qt::ToolButtonTextUnderIcon );
-        button->setIconSize( QSize( ICON_WIDTH, ICON_HEIGHT ) );
-        button->setMinimumWidth( 40 + ICON_WIDTH );
-        button->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Minimum);
-        button->setAutoRaise( true );
+        button->setToolButtonStyle( Qt::ToolButtonTextBesideIcon );
+        button->setSizePolicy( QSizePolicy::Expanding, QSizePolicy::Fixed );
+        button->setFocusPolicy( Qt::TabFocus );
         button->setCheckable( true );
         button->setAutoExclusive( true );
-        connect( button, &QToolButton::clicked, mapper, QOverload<>::of(&QSignalMapper::map) );
-        mapper->setMapping( button, numb );
+        connect( button, &QToolButton::clicked, this, [this, numb]() { switchPanel( numb ); } );
         layout->addWidget( button );
+        m_buttons.insert( numb, button );
     };
 
-    addCategory( qfut(INTF_TITLE), qfut(INTF_TOOLTIP), ":/prefsmenu/spref_interface.png" , SPrefsInterface );
-    addCategory( qfut(AUDIO_TITLE), qfut(AUDIO_TOOLTIP), ":/prefsmenu/spref_audio.png", SPrefsAudio );
-    addCategory( qfut(VIDEO_TITLE), qfut(VIDEO_TOOLTIP), ":/prefsmenu/spref_video.png", SPrefsVideo );
-    addCategory( qfut(SUBPIC_TITLE), qfut(SUBPIC_TOOLTIP), ":/prefsmenu/spref_subtitles.png", SPrefsSubtitles );
-    addCategory( qfut(INPUT_TITLE), qfut(INPUT_TOOLTIP), ":/prefsmenu/spref_input.png", SPrefsInputAndCodecs );
-    addCategory( qfut(HOTKEYS_TITLE), qfut(HOTKEYS_TOOLTIP), ":/prefsmenu/spref_hotkeys.png", SPrefsHotkeys );
+    addCategory( qfut(INTF_TITLE), qfut(INTF_TOOLTIP), ":/menu/pref_interface.svg" , SPrefsInterface );
+    addCategory( qfut(AUDIO_TITLE), qfut(AUDIO_TOOLTIP), ":/menu/pref_audio.svg", SPrefsAudio );
+    addCategory( qfut(VIDEO_TITLE), qfut(VIDEO_TOOLTIP), ":/menu/pref_video.svg", SPrefsVideo );
+    addCategory( qfut(SUBPIC_TITLE), qfut(SUBPIC_TOOLTIP), ":/menu/pref_subtitles.svg", SPrefsSubtitles );
+    addCategory( qfut(INPUT_TITLE), qfut(INPUT_TOOLTIP), ":/menu/pref_input.svg", SPrefsInputAndCodecs );
+    addCategory( qfut(HOTKEYS_TITLE), qfut(HOTKEYS_TOOLTIP), ":/menu/pref_hotkeys.svg", SPrefsHotkeys );
     if ( vlc_ml_instance_get( p_intf ) != nullptr )
-        addCategory( qfut(ML_TITLE), qfut(ML_TOOLTIP), ":/prefsmenu/spref_medialibrary.png", SPrefsMediaLibrary );
+        addCategory( qfut(ML_TITLE), qfut(ML_TOOLTIP), ":/menu/media_library.svg", SPrefsMediaLibrary );
 
-    qobject_cast<QToolButton*>(mapper->mapping(SPrefsInterface))->setChecked(true);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing( 1 );
+    layout->addStretch();
 
-    setSizePolicy(QSizePolicy::MinimumExpanding,QSizePolicy::Preferred);
-    setMinimumWidth( ICON_HEIGHT * 6 + 10 );
-    setLayout( layout );
+    setCurrent( SPrefsDefaultCat );
+}
+
+void SPrefsCatList::setCurrent( int number )
+{
+    for( auto it = m_buttons.cbegin(); it != m_buttons.cend(); ++it )
+    {
+        // no button is checked when the page is not one of the list
+        it.value()->setAutoExclusive( false );
+        it.value()->setChecked( it.key() == number );
+        it.value()->setAutoExclusive( true );
+    }
+}
+
+QString SPrefsCatList::title( int number ) const
+{
+    const QToolButton *button = m_buttons.value( number );
+    return button ? button->text() : QString();
+}
+
+QList<int> SPrefsCatList::categories() const
+{
+    QList<int> categories = m_buttons.keys();
+    std::sort( categories.begin(), categories.end() );
+    return categories;
 }
 
 void SPrefsCatList::switchPanel( int i )
@@ -291,6 +298,7 @@ void SPrefsPanel::configGeneric(const char* option, QLabel* label, WidgetType* c
     {
         auto configcontrol =  new ControlType(p_config, label, control );
         controls.append( configcontrol );
+        control->setProperty( SettingsRow::OPTION_PROPERTY, option );
     }
     else
     {
@@ -308,6 +316,7 @@ void SPrefsPanel::configGenericNoUi(const char* option, QLabel* label, WidgetTyp
     {
         auto configcontrol =  new ControlType(p_config, label, control );
         controls.append( configcontrol );
+        control->setProperty( SettingsRow::OPTION_PROPERTY, option );
     }
     else
     {
@@ -325,6 +334,7 @@ void SPrefsPanel::configGenericFile(const char* option, QLabel* label, QLineEdit
     {
         auto configcontrol =  new ControlType(p_config, label, control, button );
         controls.append( configcontrol );
+        control->setProperty( SettingsRow::OPTION_PROPERTY, option );
     }
     else
     {
@@ -343,6 +353,7 @@ void SPrefsPanel::configBool(const char* option, QAbstractButton* control)
     {
         auto configcontrol =  new BoolConfigControl(p_config, nullptr, control );
         controls.append( configcontrol );
+        control->setProperty( SettingsRow::OPTION_PROPERTY, option );
     }
     else
     {
@@ -351,7 +362,7 @@ void SPrefsPanel::configBool(const char* option, QAbstractButton* control)
 }
 
 SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
-                          int _number ) : QWidget( _parent ), p_intf( _p_intf )
+                          int _number ) : SettingsPage( _parent ), p_intf( _p_intf )
 {
     module_config_t *p_config;
     ConfigControl *control;
@@ -359,23 +370,10 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
     lang = NULL;
     radioGroup = NULL;
 
-    QVBoxLayout *panel_layout = new QVBoxLayout();
-    QWidget *panel = new QWidget();
-    panel_layout->setContentsMargins(3, 3, 3, 3);
-
-    // Title Label
-    QLabel *panel_label = new QLabel;
-    QFont labelFont = QApplication::font();
-    labelFont.setPointSize( labelFont.pointSize() + 6 );
-    panel_label->setFont( labelFont );
-
-    // Title <hr>
-    QFrame *title_line = new QFrame;
-    title_line->setFrameShape(QFrame::HLine);
-    title_line->setFrameShadow(QFrame::Sunken);
-
-    QFont italicFont = QApplication::font();
-    italicFont.setItalic( true );
+    // The controls are described by the forms, they are then laid out as rows.
+    // What remains in the form is not used on this platform.
+    QWidget *panel = new QWidget( this );
+    panel->hide();
 
     switch( number )
     {
@@ -386,12 +384,9 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
         {
             auto& ui = m_videoUI;
             ui.setupUi( panel );
-            panel_label->setText( qtr("Video Settings") );
+            setTitle( qtr("Video Settings") );
 
             configBool( "video", ui.enableVideo );
-            ui.videoZone->setEnabled( ui.enableVideo->isChecked() );
-            connect( ui.enableVideo, &QCheckBox::toggled,
-                     ui.videoZone, &QWidget::setEnabled );
 
             configBool( "fullscreen", ui.fullscreen );
             configBool( "video-deco", ui.windowDecorations );
@@ -436,7 +431,40 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
                                  ui.snapshotsDirectory, ui.snapshotsDirectoryBrowse );
             configGeneric<StringConfigControl>( "snapshot-prefix", ui.prefixLabel, ui.snapshotsPrefix );
             configBool( "snapshot-sequential", ui.snapshotsSequentialNumbering );
-            configGeneric<StringListConfigControl>( "snapshot-format", ui.arLabel, ui.snapshotsFormat );
+            configGeneric<StringListConfigControl>( "snapshot-format", ui.formatLabel, ui.snapshotsFormat );
+
+            addSection()->add( ui.enableVideo );
+
+            SettingsSection *display = addSection( ui.displayBox->title() );
+            display->add( ui.windowDecorations );
+            display->add( ui.fullscreen );
+            display->add( ui.voutLabel, { ui.outputModule } );
+            display->add( ui.fullscreenScreenLabel, { ui.fullscreenScreenBox } );
+
+            SettingsSection *video = addSection( ui.groupBox_2->title() );
+            video->add( ui.deinterLabel, { ui.deinterlaceBox } );
+            video->add( ui.deinterModeLabel, { ui.deinterlaceModeBox } );
+            video->add( ui.arLabel, { ui.arLine } );
+
+            SettingsSection *snapshots = addSection( ui.groupBox->title() );
+            snapshots->add( ui.dirLabel, { ui.snapshotsDirectory, ui.snapshotsDirectoryBrowse } );
+            snapshots->add( ui.prefixLabel, { ui.snapshotsPrefix } );
+            snapshots->add( ui.snapshotsSequentialNumbering );
+            snapshots->add( ui.formatLabel, { ui.snapshotsFormat } );
+
+            QList<QWidget *> sections { display, video, snapshots };
+#ifdef _WIN32
+            SettingsSection *directX = addSection( ui.directXBox->title() );
+            directX->add( ui.hwYUVBox );
+            sections.append( directX );
+#endif
+#ifdef __OS2__
+            SettingsSection *kva = addSection( ui.kvaBox->title() );
+            kva->add( ui.kvaFixT23 );
+            kva->add( ui.kvaVideoModeLabel, { ui.kvaVideoMode } );
+            sections.append( kva );
+#endif
+            enableWith( ui.enableVideo, sections );
 
             break;
         }
@@ -448,25 +476,24 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
         {
             auto& ui = m_audioUI;
             ui.setupUi( panel );
-            panel_label->setText( qtr("Audio Settings") );
+            setTitle( qtr("Audio Settings") );
 
             configBool( "audio", ui.enableAudio );
-            ui.audioZone->setEnabled( ui.enableAudio->isChecked() );
-            connect( ui.enableAudio, &QCheckBox::toggled,
-                     ui.audioZone, &QWidget::setEnabled );
+            addSection()->add( ui.enableAudio );
 
-            /* Build if necessary */
-            QGridLayout * outputAudioLayout = qobject_cast<QGridLayout *>(ui.outputAudioBox->layout());
+            SettingsSection *volume = addSection( ui.audioBox->title() );
+            volume->add( ui.resetVolumeCheckbox );
+            volume->add( new QLabel( qtr( "Audio start level" ) ), { ui.defaultVolume, ui.volumeValue } );
 
-            auto audioControl = [this, outputAudioLayout](QString key, const char* property) {
+            SettingsSection *output = addSection( ui.outputAudioBox->title() );
+            output->add( ui.outputLabel, { ui.outputModule } );
+
+            auto audioControl = [this, output](QString key, const char* property) {
                 QLabel* label = new QLabel( qtr( "Device:" ) );
-                label->setMinimumSize(QSize(250, 0));
-                outputAudioLayout->addWidget( label, outputAudioLayout->rowCount(), 0, 1, 1 );
 
                 QComboBox* device = new QComboBox;
                 label->setBuddy( device );
-                device->setSizePolicy( QSizePolicy::Ignored, QSizePolicy::Preferred  );
-                outputAudioLayout->addWidget( device, outputAudioLayout->rowCount() - 1, 1, 1, -1 );
+                output->add( label, { device } );
 
                 audioControlGroups[key] = AudioControlGroup(label, device);
                 configGenericNoUi<StringListConfigControl>(property, label, device);
@@ -474,18 +501,11 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
 
 //audioControlFile is only used for oss
 #if !defined(_WIN32) && !defined( __OS2__ )
-            auto audioControlFile = [this, outputAudioLayout](QString key, const char* property) {
+            auto audioControlFile = [this, output](QString key, const char* property) {
                 QLabel* label = new QLabel( qtr( "Device:" ) );
-                label->setMinimumSize(QSize(250, 0));
-                outputAudioLayout->addWidget( label, outputAudioLayout->rowCount(), 0, 1, 1 );
-
-                QHBoxLayout* hboxLayout = new QHBoxLayout;
                 QLineEdit* device = new QLineEdit;
-                label->setBuddy( device ); \
-                hboxLayout->addWidget( device ); \
                 QPushButton * browse = new QPushButton( qtr( "Browse..." ) );
-                hboxLayout->addWidget( browse );
-                outputAudioLayout->addLayout( hboxLayout, outputAudioLayout->rowCount() - 1, 1, 1, 1, Qt::AlignLeft );
+                output->add( label, { device, browse } );
 
                 audioControlGroups[key] = AudioControlGroup(label, device, browse);
                 configGenericFile<FileConfigControl>(property, label, device, browse);
@@ -516,6 +536,26 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
             ui.mmdevicePassthroughBox->setVisible( false );
 #endif
 
+            output->add( ui.fileLabel, { ui.fileName, ui.fileBrowseButton } );
+            output->add( ui.spdifBox );
+#ifdef _WIN32
+            output->add( ui.mmdevicePassthroughLabel, { ui.mmdevicePassthroughBox } );
+#endif
+
+            SettingsSection *effects = addSection( ui.groupBox_2->title() );
+            effects->add( ui.visuLabel, { ui.visualisation } );
+            effects->add( ui.autoscaleBox );
+            effects->add( ui.replayLabel, { ui.replayCombo } );
+            effects->add( new QLabel( ui.volNormBox->text() ), { ui.volNormBox, ui.volNormSpin } );
+
+            SettingsSection *tracks = addSection( ui.groupBox_3->title() );
+            tracks->add( ui.langLabel, { ui.preferredAudioLanguage } );
+            tracks->add( ui.lastfm );
+            tracks->add( ui.lastfm_user_label, { ui.lastfm_user_edit } );
+            tracks->add( ui.lastfm_pass_label, { ui.lastfm_pass_edit } );
+
+            enableWith( ui.enableAudio, { volume, output, effects, tracks } );
+
             int i_max_volume = config_GetInt( "qt-max-volume" );
 
             /* Audio Options */
@@ -525,9 +565,10 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
             connect( ui.defaultVolume, &QSlider::valueChanged,
                      this, &SPrefsPanel::updateAudioVolume );
 
-            ui.defaultVolume_zone->setEnabled( ui.resetVolumeCheckbox->isChecked() );
+            connect( ui.volumeValue, QOverload<int>::of( &QSpinBox::valueChanged ),
+                     ui.defaultVolume, &QSlider::setValue );
             connect( ui.resetVolumeCheckbox, &QCheckBox::toggled,
-                     ui.defaultVolume_zone, &QWidget::setEnabled );
+                     this, &SPrefsPanel::updateVolumeEnabled );
 
             configGeneric<StringConfigControl>( "audio-language" , ui.langLabel, ui.preferredAudioLanguage );
 
@@ -570,15 +611,19 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
                 else
                     ui.lastfm->setChecked( false );
 
-                ui.lastfm_zone->setVisible( ui.lastfm->isChecked() );
-
-                connect( ui.lastfm, &QCheckBox::toggled, ui.lastfm_zone, &QWidget::setVisible );
-                connect( ui.lastfm, &QtCheckboxChanged, this, &SPrefsPanel::lastfm_Changed );
+                const auto showAccount = [&ui]( bool visible )
+                {
+                    ui.lastfm_user_edit->setVisible( visible );
+                    ui.lastfm_pass_edit->setVisible( visible );
+                };
+                showAccount( ui.lastfm->isChecked() );
+                connect( ui.lastfm, &QCheckBox::toggled, this, showAccount );
             }
             else
             {
                 ui.lastfm->hide();
-                ui.lastfm_zone->hide();
+                ui.lastfm_user_edit->hide();
+                ui.lastfm_pass_edit->hide();
             }
 
             /* Normalizer */
@@ -606,7 +651,7 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
         {
             auto& ui = m_inputCodecUI;
             ui.setupUi( panel );
-            panel_label->setText( qtr("Input & Codecs Settings") );
+            setTitle( qtr("Input & Codecs Settings") );
 
             /* Disk Devices */
             {
@@ -660,10 +705,10 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
             configGeneric<StringListConfigControl>( "dec-dev", ui.hwAccelLabel, ui.hwAccelModule );
             configBool( "input-fast-seek", ui.fastSeekBox );
             configGeneric<IntegerListConfigControl>( "avcodec-skiploopfilter", ui.filterLabel, ui.loopFilterBox );
-            configGeneric<StringListConfigControl>( "sout-x264-tune", ui.x264Label, ui.tuneBox );
-            configGeneric<StringListConfigControl>( "sout-x264-preset", ui.x264Label, ui.presetBox );
-            configGeneric<StringListConfigControl>( "sout-x264-profile", ui.x264profileLabel, ui.profileBox );
-            configGeneric<StringConfigControl>( "sout-x264-level", ui.x264profileLabel, ui.levelBox );
+            configGeneric<StringListConfigControl>( "sout-x264-tune", ui.x264profileLabel, ui.tuneBox );
+            configGeneric<StringListConfigControl>( "sout-x264-preset", ui.x264profileLabel, ui.presetBox );
+            configGeneric<StringListConfigControl>( "sout-x264-profile", ui.x264Label, ui.profileBox );
+            configGeneric<StringConfigControl>( "sout-x264-level", ui.x264Label, ui.levelBox );
             configBool( "mkv-preload-local-dir", ui.mkvPreloadBox );
 
             /* Caching */
@@ -690,6 +735,26 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
                     ui.cachingCombo->findData( QVariant( i_cache ) ) );
 #undef TestCaC
 
+            SettingsSection *codecs = addSection( ui.groupBox_3->title() );
+            codecs->add( ui.hwAccelLabel, { ui.hwAccelModule } );
+            codecs->add( ui.fastSeekBox );
+            codecs->add( ui.filterLabel, { ui.loopFilterBox } );
+            codecs->add( ui.ppLabel, { ui.PostProcLevel } );
+            codecs->add( ui.x264profileLabel, { ui.presetBox, ui.tuneBox } );
+            codecs->add( ui.x264Label, { ui.profileBox, ui.levelBox } );
+
+            addSection( ui.groupBox->title() )->add( ui.DVDLabel, { ui.DVDDeviceComboBox } );
+
+            SettingsSection *files = addSection( ui.groupBox_4->title() );
+            files->add( ui.aviLabel, { ui.AviRepair } );
+            files->add( ui.recordLabel, { ui.recordPath, ui.recordBrowse } );
+            files->add( ui.mkvPreloadBox );
+
+            SettingsSection *network = addSection( ui.groupBox_2->title() );
+            network->add( ui.label_2, { ui.cachingCombo } );
+            network->add( ui.httpProxyLabel, { ui.proxy } );
+            network->add( ui.live555TransportLabel, { ui.live555TransportHTTPRadio, ui.live555TransportRTSP_TCPRadio } );
+
             break;
         }
 
@@ -700,7 +765,7 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
         {
             auto& ui = m_interfaceUI;
             ui.setupUi( panel );
-            panel_label->setText( qtr("Interface Settings") );
+            setTitle( qtr("Interface Settings") );
 
 #ifndef _WIN32
             ui.langBox->hide();
@@ -729,7 +794,6 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
                     qtr( "This is VLC's skinnable interface. You can download other skins at" )
                     + QString( " <a href=\"https://www.videolan.org/vlc/skins.php\">" )
                     + qtr( "VLC skins website" ) + QString( "</a>." ) );
-            ui.skinsLabel->setFont( italicFont );
 
 #ifdef _WIN32
             BUTTONACT( ui.assoButton, &SPrefsPanel::assoDialog );
@@ -740,7 +804,6 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
             if( !module_exists( "skins2" ) )
             {
                 ui.skins->hide();
-                ui.skinImage->hide();
             }
             else
             {
@@ -798,17 +861,8 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
             connect(ui.pinVideoControlsCheckbox, &QtCheckboxChanged, this, &SPrefsPanel::updateLayoutSelection);
             connect(ui.titleBarCheckBox, &QtCheckboxChanged, this, &SPrefsPanel::updateLayoutSelection);
 
-            /*Clicking on image will check the corresponding layout radio button*/
-            layoutImages = new QButtonGroup( this );
-            layoutImages->addButton( ui.modernImage, 0 );
-            layoutImages->addButton( ui.classicImage, 1 );
-            layoutImages->addButton( ui.skinImage, 2 );
-
-            connect( layoutImages, qOverload<QAbstractButton*>( &QButtonGroup::buttonClicked ), this, &SPrefsPanel::imageLayoutClick );
-
             /* Set checkboxes depending on the layout selected*/
             connect(radioGroup, &QButtonGroup::idClicked, this, &SPrefsPanel::handleLayoutChange);
-            connect(layoutImages, &QButtonGroup::idClicked, this, &SPrefsPanel::handleLayoutChange);
 
             configBool( "embedded-video", ui.embedVideo );
             configBool( "qt-video-autoresize", ui.resizingBox );
@@ -921,18 +975,91 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
             ui.continuePlaybackComboBox->setVisible( hasMedialibrary );
             ui.saveRecentlyPlayed->setVisible( hasMedialibrary );
             ui.clearRecent->setVisible( hasMedialibrary );
-            ui.clearRecentSpacer->changeSize( 0, 0 );
 
             if ( hasMedialibrary )
             {
                 configGeneric<IntegerListConfigControl>( "restore-playback-pos", ui.continuePlaybackLabel, ui.continuePlaybackComboBox );
                 configBool( "save-recentplay", ui.saveRecentlyPlayed );
 
-                ui.clearRecentSpacer->changeSize( 1, 1, QSizePolicy::Expanding, QSizePolicy::Minimum );
                 MLRecentMediaModel *recentsModel = new MLRecentMediaModel( ui.clearRecent );
                 recentsModel->setMl( p_intf->p_mi->getMediaLibrary() );
                 connect( ui.clearRecent, &QPushButton::clicked, recentsModel, &MLRecentMediaModel::clearHistory );
             }
+
+#ifdef _WIN32
+            addSection( ui.langBox->title() )->add( ui.label, { ui.langCombo } );
+#endif
+
+            QWidget *cards = new QWidget;
+            QHBoxLayout *cardsLayout = new QHBoxLayout( cards );
+            cardsLayout->setContentsMargins( 0, 0, 0, 0 );
+            cardsLayout->setSpacing( 16 );
+            cardsLayout->addWidget( new SettingsCard( SettingsCard::Modern, ui.modernButton ), 1 );
+            cardsLayout->addWidget( new SettingsCard( SettingsCard::Classic, ui.classicButton ), 1 );
+            cardsLayout->addWidget( new SettingsCard( SettingsCard::Skin, ui.skins ), 1 );
+
+            SettingsSection *look = addSection( ui.LooknfeelBox->title() );
+            look->addAboveBox( cards );
+
+            m_layoutRows[1] = {
+                look->add( ui.skinFileLabel, { ui.fileSkin, ui.skinBrowse } ),
+            };
+            m_layoutRows[1].front()->setDescription( ui.skinsLabel->text() );
+
+            /* the button only shows where the row leads to */
+            ui.toolbarEditor->setAccessibleName( ui.toolbarEditor->text() );
+            SettingsRow *toolbar = new SettingsRow( nullptr, { ui.toolbarEditor } );
+            ui.toolbarEditor->setToolButtonStyle( Qt::ToolButtonIconOnly );
+            ui.toolbarEditor->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/chevron_right.svg", ui.toolbarEditor ) );
+
+            SettingsRow *embed, *resizing, *pin;
+            m_layoutRows[0] = {
+                look->add( ui.colorSchemeLabel, { ui.colorSchemeComboBox } ),
+                look->add( ui.scaleFactorLabel, { ui.intfScaleFactorSlider, ui.intfScaleFactorSpinBox } ),
+                look->add( toolbar ),
+                look->add( ui.fsController ),
+                embed = look->add( ui.embedVideo ),
+                resizing = look->add( ui.resizingBox ),
+                pin = look->add( ui.pinVideoControlsCheckbox ),
+                look->add( ui.pauseMinimizedBox ),
+                look->add( ui.systrayBox ),
+                look->add( ui.minimalviewBox ),
+                look->add( ui.menuBarCheck ),
+                look->add( ui.titleBarCheckBox ),
+                look->add( ui.notificationComboLabel, { ui.notificationCombo } ),
+                look->add( ui.autoRaiseLabel, { ui.autoRaiseComboBox } ),
+                look->add( ui.stylesLabel, { ui.stylesCombo } ),
+            };
+            embed->setDescription( qtr( "Off: each video opens in its own window" ) );
+            resizing->setDescription( qtr( "On: the window changes size with every video" ) );
+            pin->setDescription( qtr( "Disables autohiding of controls when playing videos" ) );
+
+            SettingsSection *queue = addSection( ui.PlaylistAndInstancesBox->title() );
+            queue->add( ui.continuePlaybackLabel, { ui.continuePlaybackComboBox } );
+            queue->add( ui.playPauseBox );
+            queue->add( ui.treePlaylist );
+            queue->add( ui.OneInterfaceMode );
+            queue->add( ui.oneInstanceFromFile );
+            queue->add( ui.EnqueueOneInterfaceMode );
+
+            SettingsSection *privacy = addSection( ui.groupBox_2->title() );
+            privacy->add( ui.updatesBox );
+            privacy->add( new QLabel( ui.updatesDays->prefix() ), { ui.updatesDays } );
+            ui.updatesDays->setPrefix( {} );
+            privacy->add( ui.saveRecentlyPlayed );
+            privacy->add( new QLabel( ui.clearRecent->text() ), { ui.clearRecent } );
+            ui.clearRecent->setAccessibleName( ui.clearRecent->text() );
+            ui.clearRecent->setText( qtr( "Clear" ) );
+            privacy->add( ui.MetadataNetworkAccessMode );
+
+#ifdef _WIN32
+            addSection( ui.osGroupBox->title() )->add( ui.assocLabel, { ui.assoButton } );
+#endif
+
+            if( !ui.skins->isChecked() )
+                updateLayoutSelection();
+            m_initialSkins = ui.skins->isChecked();
+            showLayoutRows( ui.skins->isChecked() );
 
             break;
         }
@@ -944,7 +1071,7 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
         {
             auto& ui = m_subtitlesUI;
             ui.setupUi( panel );
-            panel_label->setText( qtr("Subtitle & On Screen Display Settings") );
+            setTitle( qtr("Subtitle & On Screen Display Settings") );
 
             configBool( "osd", ui.OSDBox);
             configBool( "video-title-show", ui.OSDTitleBox);
@@ -952,16 +1079,18 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
                             ui.OSDTitlePosLabel, ui.OSDTitlePos );
 
             configBool( "spu", ui.spuActiveBox);
-            ui.spuZone->setEnabled( ui.spuActiveBox->isChecked() );
-            connect( ui.spuActiveBox, &QCheckBox::toggled, ui.spuZone, &QWidget::setEnabled );
 
             configGeneric<StringListConfigControl>( "subsdec-encoding", ui.encodLabel,
                             ui.encoding );
             configGeneric<StringConfigControl>( "sub-language", ui.subLangLabel,
                             ui.preferredLanguage );
 
-            configGeneric<IntegerListConfigControl>( "freetype-rel-fontsize",
+            const QString fontSizeTitle = ui.fontSizeLabel->text();
+            configGeneric<IntegerRangeConfigControl>( "sub-text-scale",
                             ui.fontSizeLabel, ui.fontSize );
+            ui.fontSizeLabel->setText( fontSizeTitle );
+            ui.fontSize->setSuffix( qtr( " %" ) );
+            ui.fontSize->setSingleStep( 10 );
 
             configGeneric<FontConfigControl>( "freetype-font", ui.fontLabel, ui.font );
             configGeneric<ColorConfigControl>( "freetype-color", ui.fontColorLabel, ui.fontColor );
@@ -986,6 +1115,76 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
             configGeneric<IntegerListConfigControl>( "secondary-sub-alignment",
                             ui.secondarySubsAlignmentLabel, ui.secondarySubsAlignment );
             configGeneric<IntegerConfigControl>( "secondary-sub-margin", ui.secondarySubsPosLabel, ui.secondarySubsPosition );
+
+            SettingsSection *osd = addSection( ui.groupBox_3->title() );
+            osd->add( ui.OSDBox );
+            osd->add( ui.OSDTitleBox );
+            osd->add( ui.OSDTitlePosLabel, { ui.OSDTitlePos } );
+
+            SettingsSection *language = addSection( ui.groupBox_2->title() );
+            language->add( ui.spuActiveBox );
+            QList<QWidget *> dependents {
+                language->add( ui.subLangLabel, { ui.preferredLanguage } ),
+                language->add( ui.encodLabel, { ui.encoding } ),
+            };
+
+            SubtitlePreview *preview = new SubtitlePreview;
+            SettingsSection *effects = addSection( ui.groupBox->title() );
+            effects->addAboveBox( preview );
+            effects->add( ui.fontLabel, { ui.font } );
+            effects->add( ui.fontSizeLabel, { ui.fontSize } );
+            SettingsRow *fontColor = effects->add( ui.fontColorLabel, { ui.fontColor } );
+            effects->add( ui.fontEffectLabel, { ui.effect } );
+            SettingsRow *outlineColor = effects->add( ui.outlineColorLabel, { ui.outlineColor } );
+            effects->add( ui.shadowCheck );
+            effects->add( ui.backgroundCheck );
+            effects->add( ui.subsPosLabel, { ui.subsPosition } );
+
+            SettingsSection *dual = addSection( ui.groupBox_5->title() );
+            dual->add( ui.secondarySubsAlignmentLabel, { ui.secondarySubsAlignment } );
+            dual->add( ui.secondarySubsPosLabel, { ui.secondarySubsPosition } );
+
+            dependents << effects << dual;
+            enableWith( ui.spuActiveBox, dependents );
+
+            /* the colors are only known by their options */
+            for( ConfigControl *colorControl : std::as_const( controls ) )
+            {
+                if( colorControl->getType() != CONFIG_ITEM_RGB )
+                    continue;
+                const bool isOutline = !strcmp( colorControl->getName(), "freetype-outline-color" );
+                ( isOutline ? outlineColor : fontColor )->setConfigControl( colorControl );
+            }
+
+            const auto updatePreview = [this, preview, fontColor, outlineColor]()
+            {
+                const auto& ui = m_subtitlesUI;
+                const auto color = []( const SettingsRow *row, QRgb fallback )
+                {
+                    return QColor( row->configControl() ? QRgb( row->configControl()->value().toInt() ) : fallback );
+                };
+                SubtitlePreview::Look look;
+                look.font = ui.font->currentFont().family();
+                look.scale = ui.fontSize->value();
+                look.color = color( fontColor, 0xffffff );
+                look.outline = ui.effect->currentData().toInt();
+                look.outlineColor = color( outlineColor, 0x000000 );
+                look.hasShadow = ui.shadowCheck->isChecked();
+                look.hasBackground = ui.backgroundCheck->isChecked();
+                preview->setLook( look );
+            };
+            updatePreview();
+            connect( ui.font, &QFontComboBox::currentFontChanged, this, updatePreview );
+            connect( ui.fontSize, QOverload<int>::of( &QSpinBox::valueChanged ), this, updatePreview );
+            connect( ui.effect, QOverload<int>::of( &QComboBox::currentIndexChanged ), this, updatePreview );
+            connect( ui.shadowCheck, &QCheckBox::toggled, this, updatePreview );
+            connect( ui.backgroundCheck, &QCheckBox::toggled, this, updatePreview );
+            for( const SettingsRow *row : { fontColor, outlineColor } )
+            {
+                if( row->configControl() )
+                    connect( row->configControl(), &ConfigControl::changed, this, updatePreview );
+            }
+
             break;
         }
 
@@ -994,36 +1193,34 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
          ********************************/
         case SPrefsHotkeys:
         {
-            QGridLayout *gLayout = new QGridLayout;
-            panel->setLayout( gLayout );
-            int line = 0;
+            setTitle( qtr( "Configure Hotkeys" ) );
 
-            panel_label->setText( qtr( "Configure Hotkeys" ) );
-            control = new KeySelectorControl( this );
-            control->insertInto( gLayout, line );
-            controls.append( control );
+            m_hotkeys = new KeySelectorControl( this );
+            controls.append( m_hotkeys );
 
-            line++;
+            QWidget *keys = new QWidget;
+            QGridLayout *gLayout = new QGridLayout( keys );
+            gLayout->setContentsMargins( 0, 0, 0, 0 );
+            m_hotkeys->insertInto( gLayout, 0 );
+            addWidget( keys );
+            m_initialHotkeys = m_hotkeys->value();
 
-            p_config = config_FindConfig( "hotkeys-y-wheel-mode" );
-            control = new IntegerListConfigControl( p_config, this );
-            control->insertInto( gLayout, line );
-            controls.append( control );
-
-            line++;
-
-            p_config = config_FindConfig( "hotkeys-x-wheel-mode" );
-            control = new IntegerListConfigControl( p_config, this );
-            control->insertInto( gLayout, line );
-            controls.append( control );
+            SettingsSection *mouse = addSection( qtr( "Mouse" ) );
+            for( const char *option : { "hotkeys-y-wheel-mode", "hotkeys-x-wheel-mode" } )
+            {
+                p_config = config_FindConfig( option );
+                if( !p_config )
+                    continue;
+                control = new IntegerListConfigControl( p_config, this );
+                controls.append( control );
+                mouse->add( SettingsRow::fromControl( control ) );
+            }
 
 #ifdef _WIN32
-            line++;
-
             p_config = config_FindConfig( "qt-disable-volume-keys" );
             control = new BoolConfigControl( p_config, this );
-            control->insertInto( gLayout, line );
             controls.append( control );
+            addSection()->add( SettingsRow::fromControl( control ) );
 #endif
             break;
         }
@@ -1035,11 +1232,10 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
         {
             auto& ui = m_medialibUI;
             ui.setupUi( panel );
-            panel_label->setText( qtr("Media Library Settings") );
+            setTitle( qtr("Media Library Settings") );
 
             if ( vlc_ml_instance_get( p_intf ) != NULL )
             {
-                AccessibleCompatAttached::setId( ui.mlGroupBox, "ml-groupbox" );
                 auto foldersModel = new MLFoldersModel( this );
                 foldersModel->setCtx( p_intf->p_mi );
                 ui.entryPoints->setMLFoldersModel( foldersModel );
@@ -1053,28 +1249,36 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
                 BUTTONACT( ui.addButton, &SPrefsPanel::MLaddNewFolder );
                 BUTTONACT( ui.banButton, &SPrefsPanel::MLBanFolder );
 
+                const auto addFolders = [this]( QLabel *label, QPushButton *button, const QString &action, QWidget *folders )
+                {
+                    button->setText( action );
+                    button->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/folder_add.svg", button ) );
+                    button->setSizePolicy( QSizePolicy::Fixed, QSizePolicy::Fixed );
+                    button->setMinimumSize( 0, 0 );
+                    button->setMaximumSize( QWIDGETSIZE_MAX, QWIDGETSIZE_MAX );
+                    SettingsSection *section = addSection( label->text().remove( ':' ) );
+                    section->setAction( button );
+                    section->addAboveBox( folders );
+                    return section;
+                };
+                SettingsSection *scanned = addFolders( ui.label_2, ui.addButton, qtr( "Add scanned folder" ), ui.entryPoints );
+                AccessibleCompatAttached::setId( scanned, "ml-groupbox" );
+                addFolders( ui.label, ui.banButton, qtr( "Add banned folder" ), ui.bannedEntryPoints );
+
+                ui.reloadButton->setText( qtr( "Reload" ) );
+                ui.reloadButton->setMinimumSize( 0, 0 );
+                ui.reloadButton->setMaximumSize( QWIDGETSIZE_MAX, QWIDGETSIZE_MAX );
+                addSection()->add( ui.label_3, { ui.reloadButton } );
+
                 connect( ui.reloadButton, &QPushButton::clicked
                         , p_intf->p_mi->getMediaLibrary(), &MediaLib::reload);
-            }
-            else
-            {
-                ui.mlGroupBox->hide( );
             }
 
             break;
         }
     }
 
-    panel_layout->addWidget( panel_label );
-    panel_layout->addWidget( title_line );
-
-    QScrollArea *scroller= new QScrollArea;
-    scroller->setWidget( panel );
-    scroller->setWidgetResizable( true );
-    scroller->setFrameStyle( QFrame::NoFrame );
-    panel_layout->addWidget( scroller );
-
-    setLayout( panel_layout );
+    storeInitialValues();
 }
 
 
@@ -1108,7 +1312,8 @@ void SPrefsPanel::updateAudioOptions( int number )
     setAudioDeviceVisible("alsa", value == "alsa");
 
 #endif
-    m_audioUI.fileControl->setVisible( ( value == "afile" ) );
+    m_audioUI.fileName->setVisible( ( value == "afile" ) );
+    m_audioUI.fileBrowseButton->setVisible( ( value == "afile" ) );
     m_audioUI.spdifBox->setVisible( ( value == "alsa" || value == "oss" || value == "auhal" ||
                                              value == "waveout" ) );
 
@@ -1122,7 +1327,62 @@ void SPrefsPanel::updateAudioOptions( int number )
     m_audioUI.resetVolumeCheckbox->setEnabled(volume >= 0);
 
     m_audioUI.defaultVolume->setValue((volume >= 0) ? volume : 100);
-    m_audioUI.defaultVolume->setEnabled(volume >= 0);
+    updateVolumeEnabled();
+}
+
+void SPrefsPanel::updateVolumeEnabled()
+{
+    const bool enabled = m_audioUI.resetVolumeCheckbox->isEnabledTo( this ) && m_audioUI.resetVolumeCheckbox->isChecked();
+    m_audioUI.defaultVolume->setEnabled( enabled );
+    m_audioUI.volumeValue->setEnabled( enabled );
+}
+
+void SPrefsPanel::enableWith( QAbstractButton *button, const QList<QWidget *> &widgets )
+{
+    const auto update = [widgets]( bool enabled )
+    {
+        for( QWidget *widget : widgets )
+            widget->setEnabled( enabled );
+    };
+    update( button->isChecked() );
+    connect( button, &QAbstractButton::toggled, this, update );
+}
+
+void SPrefsPanel::showLayoutRows( bool skins )
+{
+    for( SettingsRow *row : std::as_const( m_layoutRows[0] ) )
+        row->setVisible( !skins );
+    for( SettingsRow *row : std::as_const( m_layoutRows[1] ) )
+        row->setVisible( skins );
+}
+
+bool SPrefsPanel::isModified() const
+{
+    return !modifiedTitles().isEmpty();
+}
+
+QStringList SPrefsPanel::modifiedTitles() const
+{
+    QStringList titles = SettingsPage::modifiedTitles();
+    switch( number )
+    {
+    case SPrefsInterface:
+        if( m_interfaceUI.skins->isChecked() != m_initialSkins )
+            titles.prepend( m_interfaceUI.LooknfeelBox->title() );
+        break;
+    case SPrefsHotkeys:
+        if( m_hotkeys->value() != m_initialHotkeys )
+            titles.prepend( qfut( HOTKEYS_TITLE ) );
+        break;
+    case SPrefsMediaLibrary:
+        if( ( mlFoldersEditor && mlFoldersEditor->isModified() )
+            || ( mlBannedFoldersEditor && mlBannedFoldersEditor->isModified() ) )
+            titles.prepend( m_medialibUI.mlGroupBox->title() );
+        break;
+    default:
+        break;
+    }
+    return titles;
 }
 
 
@@ -1135,34 +1395,26 @@ SPrefsPanel::~SPrefsPanel()
     free( lang );
 }
 
-/* Checks the layout radio button corresponding the image clicked */
-void SPrefsPanel::imageLayoutClick( QAbstractButton* btn )
-{
-    QAbstractButton* layoutBtn = radioGroup->buttons().at( layoutImages->id( btn ) );
-    assert( layoutBtn );
-    layoutBtn->setChecked( true );
-}
-
 /* Change configurations depending on the layout selected and set check states of radioGroup */
 void SPrefsPanel::handleLayoutChange( int id )
 {
     auto ui = m_interfaceUI;
     if (id == 0) {
         // Modern layout selected
-        ui.styleStackedWidget->setCurrentIndex(0);
+        showLayoutRows( false );
         ui.menuBarCheck->setChecked(false);
         ui.titleBarCheckBox->setChecked(false);
         ui.pinVideoControlsCheckbox->setChecked(false);
     }
     else if (id == 1) {
         // Classic layout selected
-        ui.styleStackedWidget->setCurrentIndex(0);
+        showLayoutRows( false );
         ui.menuBarCheck->setChecked(true);
         ui.titleBarCheckBox->setChecked(true);
         ui.pinVideoControlsCheckbox->setChecked(true);
     }
     else if (id == 2) {
-        ui.styleStackedWidget->setCurrentIndex(1);
+        showLayoutRows( true );
     }
 }
 
@@ -1275,6 +1527,14 @@ void SPrefsPanel::apply()
 
         config_PutPsz( "audio-filter", qtu( qs_filter.join( ":" ) ) );
 
+        if( module_exists( "audioscrobbler" ) )
+        {
+            if( m_audioUI.lastfm->isChecked() )
+                config_AddIntf( "audioscrobbler" );
+            else
+                config_RemoveIntf( "audioscrobbler" );
+        }
+
         /* Default volume */
         int i_volume = m_audioUI.defaultVolume->value();
         bool b_reset_volume = m_audioUI.resetVolumeCheckbox->isChecked();
@@ -1335,8 +1595,10 @@ void SPrefsPanel::apply()
 
     case SPrefsMediaLibrary:
     {
-        mlFoldersEditor->commit();
-        mlBannedFoldersEditor->commit();
+        if( mlFoldersEditor )
+            mlFoldersEditor->commit();
+        if( mlBannedFoldersEditor )
+            mlBannedFoldersEditor->commit();
     }
     }
 }
@@ -1345,14 +1607,6 @@ void SPrefsPanel::clean()
 {
     for ( auto &resetter : m_resetters )
         resetter->reset();
-}
-
-void SPrefsPanel::lastfm_Changed( int i_state )
-{
-    if( i_state == Qt::Checked )
-        config_AddIntf( "audioscrobbler" );
-    else if( i_state == Qt::Unchecked )
-        config_RemoveIntf( "audioscrobbler" );
 }
 
 void SPrefsPanel::changeStyle()

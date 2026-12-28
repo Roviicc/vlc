@@ -43,8 +43,12 @@ class MLFoldersEditor;
 # include "util/registry.hpp"
 #endif
 
+#include "settings_widgets.hpp"
+
+#include <QHash>
 #include <QWidget>
 class QLineEdit;
+class QToolButton;
 class QLabel;
 class QPushButton;
 class QAbstractButton;
@@ -83,21 +87,29 @@ class SPrefsCatList : public QWidget
 public:
     SPrefsCatList( qt_intf_t *, QWidget * );
     virtual ~SPrefsCatList() {}
+    void setCurrent( int );
+    QString title( int ) const;
+    QList<int> categories() const;
 private:
     qt_intf_t *p_intf;
+    QHash<int, QToolButton *> m_buttons;
 signals:
     void currentItemChanged( int );
 public slots:
     void switchPanel( int );
 };
 
-class SPrefsPanel : public QWidget
+class SPrefsPanel : public SettingsPage
 {
     Q_OBJECT
 public:
     SPrefsPanel( qt_intf_t *, QWidget *, int );
     virtual ~SPrefsPanel();
     void apply();
+    /** The values which were set at once are kept, even when nothing is applied */
+    void keepCurrentValues() { m_isApplied = true; }
+    bool isModified() const override;
+    QStringList modifiedTitles() const override;
 #ifdef _WIN32
     void cleanLang();
 #endif
@@ -111,6 +123,8 @@ private:
     template<typename T>
     void configGenericFile(const char* option, QLabel* label, QLineEdit* control, QPushButton* button);
 
+    void enableWith( QAbstractButton *, const QList<QWidget *> & );
+    void showLayoutRows( bool skins );
 
 private:
     qt_intf_t *p_intf;
@@ -135,7 +149,10 @@ private:
     QHash<QString, AudioControlGroup> audioControlGroups;
     QStringList qs_filter;
     QButtonGroup *radioGroup;
-    QButtonGroup *layoutImages;
+    QList<SettingsRow *> m_layoutRows[2]; // with the native interface, with a skin
+    bool m_initialSkins = false;
+    class KeySelectorControl *m_hotkeys = nullptr;
+    QVariant m_initialHotkeys;
 
     char *lang;
     MLFoldersEditor *mlFoldersEditor {};
@@ -160,11 +177,10 @@ private:
 
 /* Display only the options for the selected audio output */
 private slots:
-    void lastfm_Changed( int );
+    void updateVolumeEnabled();
     void updateAudioOptions( int );
     void updateAudioVolume( int );
     void langChanged( int );
-    void imageLayoutClick( QAbstractButton* );
     void handleLayoutChange( int );
     void updateLayoutSelection();
 #ifdef _WIN32

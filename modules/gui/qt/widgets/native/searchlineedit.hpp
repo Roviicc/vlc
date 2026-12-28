@@ -26,31 +26,27 @@
 #include "qt.hpp"
 #include <QLineEdit>
 
-class QFramelessButton;
+class QAction;
+class QLabel;
+
+/// A field with a search icon, and a button to clear it
 class SearchLineEdit : public QLineEdit
 {
     Q_OBJECT
 public:
-    SearchLineEdit( QWidget *parent = NULL );
+    explicit SearchLineEdit( QWidget *parent = nullptr );
+
+    /// the shortcut that leads to the field, displayed while it is empty
+    void setShortcutHint( const QKeySequence &shortcut );
+
+protected:
+    void resizeEvent( QResizeEvent *event ) override;
 
 private:
-    void resizeEvent ( QResizeEvent * event );
-    void focusInEvent( QFocusEvent *event );
-    void focusOutEvent( QFocusEvent *event );
-    void paintEvent( QPaintEvent *event );
-    void setMessageVisible( bool on );
-    QFramelessButton   *clearButton;
-    bool message;
+    void updateHint();
 
-public slots:
-    void clear();
-
-private slots:
-    void updateText( const QString& );
-    void searchEditingFinished();
-
-signals:
-    void searchDelayedChanged( const QString& );
+    QAction *m_clearAction;
+    QLabel *m_hint = nullptr;
 };
 
 #endif

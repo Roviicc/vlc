@@ -149,6 +149,8 @@ libqt_plugin_la_SOURCES = \
 	dialogs/preferences/preferences.hpp \
 	dialogs/preferences/preferences_widgets.cpp \
 	dialogs/preferences/preferences_widgets.hpp \
+	dialogs/preferences/settings_widgets.cpp \
+	dialogs/preferences/settings_widgets.hpp \
 	dialogs/preferences/simple_preferences.cpp \
 	dialogs/preferences/simple_preferences.hpp \
 	dialogs/sout/convert.cpp dialogs/sout/convert.hpp \
@@ -447,6 +449,7 @@ nodist_libqt_plugin_la_SOURCES = \
 	dialogs/preferences/expert_view.moc.cpp \
 	dialogs/preferences/preferences.moc.cpp \
 	dialogs/preferences/preferences_widgets.moc.cpp \
+	dialogs/preferences/settings_widgets.moc.cpp \
 	dialogs/preferences/simple_preferences.moc.cpp \
 	dialogs/sout/convert.moc.cpp \
 	dialogs/sout/profile_selector.moc.cpp \
@@ -979,6 +982,18 @@ libqt_plugin_la_RES = \
 	pixmaps/menu/eye_off.svg \
 	pixmaps/menu/convert.svg \
 	pixmaps/menu/save.svg \
+	pixmaps/menu/chevron_right.svg \
+	pixmaps/menu/edit.svg \
+	pixmaps/menu/search.svg \
+	pixmaps/menu/arrow_left.svg \
+	pixmaps/menu/reset.svg \
+	pixmaps/menu/folder_add.svg \
+	pixmaps/menu/pref_hotkeys.svg \
+	pixmaps/menu/pref_input.svg \
+	pixmaps/menu/pref_subtitles.svg \
+	pixmaps/menu/pref_video.svg \
+	pixmaps/menu/pref_audio.svg \
+	pixmaps/menu/pref_interface.svg \
 	pixmaps/menu/link.svg \
 	pixmaps/menu/history.svg \
 	pixmaps/menu/capture-card.svg \

@@ -43,6 +43,9 @@ public:
      */
     static bool install(const QString& styleName = {});
 
+    /// the colors which are used now
+    static const DesignTokens::Tokens& tokens();
+
     /// must be called when the color scheme or the accent color changes
     static void setTokens(const DesignTokens::Tokens& tokens, bool isDark);
 

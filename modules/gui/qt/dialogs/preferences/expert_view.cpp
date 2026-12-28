@@ -29,6 +29,7 @@
 #include <QGuiApplication>
 #include <QClipboard>
 #include <QMenu>
+#include <QStyledItemDelegate>
 #include <QDialogButtonBox>
 #include <QPushButton>
 #include <QColorDialog>
@@ -43,6 +44,23 @@
 #include <vlc_modules.h>
 
 #define COLUMN_COUNT 4
+
+namespace {
+
+/** Rows that are easy to read and to click */
+class RowDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    QSize sizeHint( const QStyleOptionViewItem &option, const QModelIndex &index ) const override
+    {
+        return QStyledItemDelegate::sizeHint( option, index ).expandedTo( QSize( 0, 36 ) );
+    }
+};
+
+}
+
 /*********************************************************************
  * The Table
  *********************************************************************/
@@ -53,7 +71,9 @@ ExpertPrefsTable::ExpertPrefsTable( QWidget *parent ) :
     setSelectionMode( QAbstractItemView::SingleSelection );
     setAlternatingRowColors( true );
 
-    setStyleSheet( "QTreeView::item { padding: 9px 0; }" );
+    setRootIsDecorated( false );
+    setUniformRowHeights( true );
+    setItemDelegate( new RowDelegate( this ) );
 
     /* edit sub-dialog (reusable) */
     expert_edit = new ExpertPrefsEditDialog( this );

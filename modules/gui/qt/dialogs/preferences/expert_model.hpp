@@ -30,6 +30,8 @@
 #include <cassert>
 
 #include <QAbstractListModel>
+#include <QHash>
+#include <QVariant>
 
 #include "qt.hpp"
 
@@ -48,12 +50,16 @@ public:
     const QString &getDescription();
     module_config_t *getConfig() const { return cfg_item; }
     bool matchesDefault() const { return matches_default; }
+    /** The value is not the one it had when the table was created */
+    bool isModified() const { return currentValue() != initial_value; }
+    quint64 lastEdit() const { return last_edit; }
     void updateMatchesDefault();
     void updateValueDisplayString();
     /** Search filter helper */
     bool contains( const QString &text, Qt::CaseSensitivity cs );
 
 private:
+    QVariant currentValue() const;
     void setToDefault();
     void toggleBoolean();
     /** Name shown in table entry, combining module name and option name */
@@ -68,6 +74,8 @@ private:
     module_config_t *cfg_item;
     /** Is item state different to the default value? */
     bool matches_default;
+    QVariant initial_value;
+    quint64 last_edit = 0;
 };
 
 class ExpertPrefsTableModel : public QAbstractListModel
@@ -101,6 +109,9 @@ public:
     void toggleBoolean( const QModelIndex & );
     void setItemToDefault( const QModelIndex & );
     void notifyUpdatedRow( int );
+    QStringList modifiedNames() const;
+    /** Values that another view changed, and when */
+    void setOtherEdits( const QHash<QString, quint64> &edits ) { other_edits = edits; }
     bool submit() override;
     /* Standard model interface */
     QVariant headerData( int section, Qt::Orientation orientation, int role = Qt::DisplayRole ) const override;
@@ -111,6 +122,7 @@ public:
 private:
     QList<module_config_t *> config_sets;
     QList<ExpertPrefsTableItem*> items;
+    QHash<QString, quint64> other_edits;
     /* Cached translations of common text */
     QString state_same_text;
     QString state_different_text;

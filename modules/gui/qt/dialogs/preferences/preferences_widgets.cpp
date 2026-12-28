@@ -34,6 +34,9 @@
 #include "widgets/native/searchlineedit.hpp"
 #include "util/vlchotkeyconverter.hpp"
 #include "util/qt_dirs.hpp"
+#include "util/colorizedsvgicon.hpp"
+#include "style/designtokens.hpp"
+#include "style/nativestyle.hpp"
 #include <vlc_intf_strings.h>
 #include <vlc_modules.h>
 #include <vlc_plugin.h>
@@ -47,7 +50,10 @@
 #include <QFileDialog>
 #include <QGroupBox>
 #include <QTreeWidget>
+#include <QApplication>
 #include <QTreeWidgetItemIterator>
+#include <QHeaderView>
+#include <QPainter>
 #include <QDialogButtonBox>
 #include <QKeyEvent>
 #include <QColorDialog>
@@ -1177,6 +1183,7 @@ void ColorConfigControl::selectColor()
 
         color_px->fill( QColor( i_color ) );
         color_but->setIcon( QIcon( *color_px ) );
+        emit changed();
     }
 }
 
@@ -1289,10 +1296,10 @@ void FloatRangeConfigControl::finish()
 KeySelectorControl::KeySelectorControl( QWidget *p ) : ConfigControl( nullptr )
 {
     label = new QLabel( qtr( "Action hotkey mappings." ), p );
-
+    label->setProperty( "secondary", true );
     label->setWordWrap( true );
-    searchLabel = new QLabel( qtr( "Search" ), p );
     actionSearch = new SearchLineEdit();
+    actionSearch->setAccessibleName( qtr( "Search" ) );
 
     searchOptionLabel = new QLabel( qtr("in") );
     searchOption = new QComboBox();
@@ -1302,15 +1309,18 @@ KeySelectorControl::KeySelectorControl( QWidget *p ) : ConfigControl( nullptr )
     searchOption->addItem( qtr("Global Hotkeys"), GLOBAL_HOTKEY_COL );
 
     table = new QTreeWidget( p );
-    table->setColumnCount( ANY_COL );
+    table->setColumnCount( EDIT_COL + 1 );
     table->headerItem()->setText( ACTION_COL, qtr( "Action" ) );
     table->headerItem()->setText( HOTKEY_COL, qtr( "Hotkey" ) );
     table->headerItem()->setToolTip( HOTKEY_COL, qtr( "Application level hotkey" ) );
     table->headerItem()->setText( GLOBAL_HOTKEY_COL, qtr( "Global" ) );
     table->headerItem()->setToolTip( GLOBAL_HOTKEY_COL, qtr( "Desktop level hotkey" ) );
+    table->headerItem()->setText( EDIT_COL, QString() );
     table->setAlternatingRowColors( true );
+    table->setRootIsDecorated( false );
     table->setSelectionBehavior( QAbstractItemView::SelectItems );
-    table->setStyleSheet( "QTreeView::item { padding: 5px 0; }" );
+    table->setItemDelegate( new KeyDelegate( table ) );
+    table->setMinimumHeight( 440 );
 
     table->installEventFilter( this );
 
@@ -1330,12 +1340,14 @@ KeySelectorControl::KeySelectorControl( QWidget *p ) : ConfigControl( nullptr )
 void KeySelectorControl::insertInto( QGridLayout *l, int line )
 {
     QGridLayout *gLayout = new QGridLayout();
-    gLayout->addWidget( label, 0, 0, 1, 4 );
-    gLayout->addWidget( searchLabel, 1, 0, 1, 1 );
-    gLayout->addWidget( actionSearch, 1, 1, 1, 1 );
-    gLayout->addWidget( searchOptionLabel, 1, 2, 1, 1 );
-    gLayout->addWidget( searchOption, 1, 3, 1, 1 );
-    gLayout->addWidget( table, 2, 0, 1, 4 );
+    gLayout->setVerticalSpacing( 12 );
+    gLayout->setHorizontalSpacing( 8 );
+    gLayout->addWidget( label, 0, 0, 1, 3 );
+    gLayout->addWidget( actionSearch, 1, 0 );
+    gLayout->addWidget( searchOptionLabel, 1, 1 );
+    gLayout->addWidget( searchOption, 1, 2 );
+    gLayout->addWidget( table, 2, 0, 1, 3 );
+    gLayout->setColumnStretch( 0, 1 );
     l->addLayout( gLayout, line, 0, 1, -1 );
 }
 
@@ -1413,13 +1425,37 @@ void KeySelectorControl::finish()
 
     module_config_free (p_config);
 
-    table->resizeColumnToContents( ACTION_COL );
-    table->resizeColumnToContents( HOTKEY_COL );
+    table->header()->setStretchLastSection( false );
+    table->header()->setSectionResizeMode( ACTION_COL, QHeaderView::Stretch );
+    table->header()->setSectionResizeMode( HOTKEY_COL, QHeaderView::Interactive );
+    table->header()->setSectionResizeMode( GLOBAL_HOTKEY_COL, QHeaderView::Interactive );
+    table->header()->setSectionResizeMode( EDIT_COL, QHeaderView::Fixed );
+    table->header()->setMinimumSectionSize( 44 );
+    table->header()->resizeSection( HOTKEY_COL, 220 );
+    table->header()->resizeSection( GLOBAL_HOTKEY_COL, 160 );
+    table->header()->resizeSection( EDIT_COL, 44 );
 
     table->setUniformRowHeights( true );
 
     connect( table, &QTreeWidget::itemActivated,
              this, QOverload<QTreeWidgetItem *, int>::of(&KeySelectorControl::selectKey) );
+    connect( table, &QTreeWidget::itemClicked, this, [this]( QTreeWidgetItem *item, int column )
+    {
+        if( column == EDIT_COL )
+            selectKey( item, column );
+    } );
+    connect( table, &QTreeWidget::itemChanged, this, &KeySelectorControl::changed );
+}
+
+QVariant KeySelectorControl::value() const
+{
+    QStringList keys;
+    for (QTreeWidgetItemIterator iter(table); *iter; ++iter)
+    {
+        const KeyTableItem *item = static_cast<const KeyTableItem *>( *iter );
+        keys << item->normal.keys << item->global.keys;
+    }
+    return keys;
 }
 
 void KeySelectorControl::changeVisibility( bool visible )
@@ -1470,7 +1506,7 @@ void KeySelectorControl::selectKey( KeyTableItem *item, enum ColumnIndex column 
     if( !item ) return;
 
     /* If clicked on the first column, assuming user wants the normal hotkey */
-    if( column == ACTION_COL ) column = HOTKEY_COL;
+    if( column == ACTION_COL || column == EDIT_COL ) column = HOTKEY_COL;
 
     /* Launch a small dialog to ask for a new key */
     KeyInputDialog *d = new KeyInputDialog( table, item, column );
@@ -1548,6 +1584,8 @@ void KeySelectorControl::tableContextMenuEvent( QWidget *widget, QContextMenuEve
         return;
 
     enum ColumnIndex column = (enum ColumnIndex) this->table->currentColumn();
+    if( column == EDIT_COL )
+        column = HOTKEY_COL;
 
     bool empty;
     bool matches_default;
@@ -1631,7 +1669,7 @@ void KeySelectorControl::unset( KeyTableItem *item,
 {
     if( item == nullptr )
         return;
-    if( column == ACTION_COL )
+    if( column == ACTION_COL || column == EDIT_COL )
         column = HOTKEY_COL;
     item->set_keys( nullptr, column );
 }
@@ -1752,6 +1790,59 @@ void KeyTableItem::remove_key( const QString &key, enum KeySelectorControl::Colu
 }
 
 /**
+ * Class KeyDelegate
+ **/
+void KeyDelegate::paint( QPainter *painter, const QStyleOptionViewItem &option_, const QModelIndex &index ) const
+{
+    if( index.column() == KeySelectorControl::ACTION_COL )
+    {
+        QStyledItemDelegate::paint( painter, option_, index );
+        return;
+    }
+
+    QStyleOptionViewItem option = option_;
+    initStyleOption( &option, index );
+    const QStringList keys = option.text.split( ", ", Qt::SkipEmptyParts );
+    option.text.clear();
+    const QStyle *style = option.widget ? option.widget->style() : QApplication::style();
+    style->drawControl( QStyle::CE_ItemViewItem, &option, painter, option.widget );
+
+    if( index.column() == KeySelectorControl::EDIT_COL )
+    {
+        const QRect rect = QStyle::alignedRect( option.direction, Qt::AlignCenter, QSize( 16, 16 ), option.rect );
+        ColorizedSvgIcon::colorizedIconForWidget( ":/menu/edit.svg", option.widget ).paint( painter, rect );
+        return;
+    }
+
+    const auto &tokens = NativeStyle::tokens();
+    const QFontMetrics metrics( option.font );
+    painter->save();
+    painter->setRenderHint( QPainter::Antialiasing );
+    painter->setClipRect( option.rect );
+    painter->setFont( option.font );
+
+    int x = 6;
+    for( const QString &key : keys )
+    {
+        const int width = metrics.horizontalAdvance( key ) + 14;
+        QRect rect( option.rect.x() + x, option.rect.center().y() - 11, width, 23 );
+        rect = QStyle::visualRect( option.direction, option.rect, rect );
+        painter->setPen( tokens.borderDefault );
+        painter->setBrush( tokens.bgWindow );
+        painter->drawRoundedRect( QRectF( rect ).adjusted( 0.5, 0.5, -0.5, -0.5 ), 5, 5 );
+        painter->setPen( tokens.text );
+        painter->drawText( rect, Qt::AlignCenter, key );
+        x += width + 4;
+    }
+    painter->restore();
+}
+
+QSize KeyDelegate::sizeHint( const QStyleOptionViewItem &option, const QModelIndex &index ) const
+{
+    return QStyledItemDelegate::sizeHint( option, index ).expandedTo( QSize( 0, 40 ) );
+}
+
+/**
  * Class KeyInputDialog
  **/
 KeyInputDialog::KeyInputDialog( QTreeWidget *table_,
@@ -1768,7 +1859,7 @@ KeyInputDialog::KeyInputDialog( QTreeWidget *table_,
     connect(wheelConverter, &WheelToVLCConverter::vlcWheelKey, this, [this](int i_vlck){
         vlckey = VLCKeyToString( i_vlck, false );
         vlckey_tr = VLCKeyToString( i_vlck, true );
-        selected->setText( qtr( "Key: <b>%1</b>" ).arg( vlckey_tr ) );
+        key->setText( vlckey_tr );
         checkForConflicts( QString() );
     });
 
@@ -1781,18 +1872,29 @@ KeyInputDialog::KeyInputDialog( QTreeWidget *table_,
     QVBoxLayout *vLayout = new QVBoxLayout( this );
     selected = new QLabel( qtr( "Press the new key or combination for <b>%1</b>" )
                            .arg( keyItem->text( KeySelectorControl::ACTION_COL ) ) );
-    vLayout->addWidget( selected , Qt::AlignCenter );
+    selected->setProperty( "title", true );
+    selected->setWordWrap( true );
+    vLayout->addWidget( selected );
+
+    key = new QLabel;
+    key->setProperty( "keyField", true );
+    key->setAlignment( Qt::AlignCenter );
+    key->setFixedHeight( 64 );
+    vLayout->addWidget( key );
 
     warning = new QLabel;
+    warning->setProperty( "warningBox", true );
+    warning->setWordWrap( true );
     warning->hide();
-    vLayout->insertWidget( 1, warning );
+    vLayout->addWidget( warning );
+    setMinimumWidth( 440 );
 
     QDialogButtonBox *buttonBox = new QDialogButtonBox;
     ok = new QPushButton( qtr("Assign") );
     QPushButton *cancel = new QPushButton( qtr("Cancel") );
     unset = new QPushButton( qtr("Unset") );
     buttonBox->addButton( ok, QDialogButtonBox::AcceptRole );
-    buttonBox->addButton( unset, QDialogButtonBox::ActionRole );
+    buttonBox->addButton( unset, QDialogButtonBox::ResetRole );
     buttonBox->addButton( cancel, QDialogButtonBox::RejectRole );
     ok->setDefault( true );
 
@@ -1822,15 +1924,23 @@ void KeyInputDialog::checkForConflicts( const QString &sequence )
         return;
     }
 
-    KeyTableItem *conflict = KeySelectorControl::find_conflict( table, vlckey, keyItem, column );
-    if( conflict != nullptr )
+    const auto showWarning = [this]( const QString &text )
     {
-        warning->setText(
-                qtr("Warning: this key or combination is already assigned to \"<b>%1</b>\"")
-                .arg( conflict->text( KeySelectorControl::ACTION_COL ) ) );
+        warning->setText( text );
         warning->show();
         ok->show();
         unset->hide();
+        // the text needs its own space
+        layout()->activate();
+        resize( width(), qMax( height(), layout()->totalHeightForWidth( width() ) ) );
+    };
+
+    KeyTableItem *conflict = KeySelectorControl::find_conflict( table, vlckey, keyItem, column );
+    if( conflict != nullptr )
+    {
+        showWarning(
+                qtr("Warning: this key or combination is already assigned to \"<b>%1</b>\"")
+                .arg( conflict->text( KeySelectorControl::ACTION_COL ) ) );
 
         conflicts = true;
         return;
@@ -1839,13 +1949,10 @@ void KeyInputDialog::checkForConflicts( const QString &sequence )
     if( existingkeys && !sequence.isEmpty()
         && existingkeys->contains( sequence ) )
     {
-        warning->setText(
+        showWarning(
             qtr( "Warning: <b>%1</b> is already an application menu shortcut" )
                     .arg( sequence )
         );
-        warning->show();
-        ok->show();
-        unset->hide();
 
         conflicts = true;
     }
@@ -1865,7 +1972,7 @@ void KeyInputDialog::keyPressEvent( QKeyEvent *e )
     QKeySequence sequence( e->key() | e->modifiers() );
     vlckey = VLCKeyToString( i_vlck, false );
     vlckey_tr = VLCKeyToString( i_vlck, true );
-    selected->setText( qtr( "Key or combination: <b>%1</b>" ).arg( vlckey_tr ) );
+    key->setText( vlckey_tr );
     checkForConflicts( sequence.toString() );
 }
 

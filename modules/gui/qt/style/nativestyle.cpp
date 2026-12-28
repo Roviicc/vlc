@@ -70,6 +70,22 @@ QWidget:disabled { color: @textDisabled@; }
 QLabel { background: transparent; }
 QLabel[secondary="true"] { color: @textSecondary@; }
 QLabel[title="true"] { font-size: 20px; font-weight: 600; }
+QLabel[pageTitle="true"] { font-size: 36px; font-weight: 700; }
+QLabel[sectionTitle="true"] { font-size: 17px; font-weight: 700; }
+QLabel[strong="true"] { font-weight: 600; }
+QLabel[small="true"] { font-size: 12px; color: @textSecondary@; }
+QLabel[small="true"]:disabled, QLabel[secondary="true"]:disabled { color: @textDisabled@; }
+QLabel[keyField="true"] {
+    background: @surface@; border: 2px solid @focus@; border-radius: 8px; font-size: 14px; font-weight: 600;
+}
+QLabel[warningBox="true"] {
+    background: @warning@; color: @textWarning@; border-radius: 8px; padding: 10px 12px;
+}
+
+/* preferences */
+
+QFrame[settingsBox="true"] { background: @window@; border: 1px solid @borderSubtle@; border-radius: 8px; padding: 0; }
+QFrame[sidebar="true"] { background: @surface@; border: 1px solid @borderSubtle@; border-radius: 16px; }
 
 QMessageBox QLabel#qt_msgbox_label { font-weight: 600; }
 QMessageBox QLabel#qt_msgbox_informativelabel { min-width: 320px; color: @textSecondary@; }
@@ -128,6 +144,9 @@ QToolButton:focus { border-color: @focus@; }
 QToolButton[link="true"], QPushButton[link="true"] { background: transparent; color: @textBrand@; font-weight: 500; }
 QToolButton[link="true"]:hover, QPushButton[link="true"]:hover { background: @hover@; }
 QToolButton[link="true"]:disabled { color: @textDisabled@; }
+QToolButton[nav="true"] { padding: 6px 4px; min-height: 24px; spacing: 8px; }
+QToolButton[nav="true"]:hover { background: @hoverOnSurface@; }
+QToolButton[nav="true"]:checked, QToolButton[nav="true"]:pressed { background: @selected@; color: @textBrand@; font-weight: 500; }
 QToolButton::menu-indicator { image: none; }
 QToolButton[popupMode="1"] { padding-right: 38px; }
 QToolButton::menu-button {
@@ -190,6 +209,7 @@ QAbstractSpinBox::down-arrow:disabled, QAbstractSpinBox::down-arrow:off { image:
 /* choices */
 
 QCheckBox, QRadioButton { background: transparent; spacing: 8px; min-height: 24px; }
+QCheckBox[switch="true"] { min-width: 48px; max-width: 48px; min-height: 32px; max-height: 32px; }
 QCheckBox::indicator, QRadioButton::indicator, QGroupBox::indicator,
 QAbstractItemView::indicator {
     width: 16px; height: 16px;
@@ -261,6 +281,11 @@ QTreeView::item, QListView::item, QTableView::item { min-height: 28px; padding: 
 QListView::item { border-radius: 6px; }
 QTreeView::item:hover, QListView::item:hover, QTableView::item:hover { background: @hover@; }
 QTreeView::item:selected, QListView::item:selected, QTableView::item:selected { background: @selected@; color: @text@; }
+QTreeView[nav="true"], QTreeView[nav="true"]:focus { background: transparent; border: none; padding: 0; }
+QTreeView[nav="true"]::item { min-height: 32px; border-radius: 8px; }
+QTreeView[nav="true"]::item:hover { background: @hoverOnSurface@; }
+QTreeView[nav="true"]::item:selected { background: @selected@; color: @textBrand@; }
+QTreeView[nav="true"]::item:selected:focus { border: 2px solid @focus@; }
 QTreeView::branch { background: transparent; }
 QTreeView::branch:has-children:closed { image: url(:/style/chevron_right_@variant@.svg); }
 QTreeView::branch:has-children:open { image: url(:/style/chevron_down_@variant@.svg); }
@@ -359,6 +384,9 @@ QString makeStyleSheet(const Tokens& t, bool isDark)
         { "raised", t.bgRaised.name() },
         { "hover", t.bgHover.name() },
         { "selected", t.bgSelected.name() },
+        { "hoverOnSurface", isDark ? t.bgRaised.name() : t.bgHover.name() },
+        { "warning", t.bgWarning.name() },
+        { "textWarning", t.textWarning.name() },
         // the menus are raised, a lighter color is needed on them
         { "menuSelected", isDark ? t.quiet.lighter(130).name() : t.bgSelected.name() },
         { "segment", isDark ? t.quietHover.name() : t.bgWindow.name() },
@@ -461,6 +489,11 @@ bool NativeStyle::install(const QString& styleName)
     QApplication::setStyle(style); // this deletes the previous one
 
     return true;
+}
+
+const Tokens& NativeStyle::tokens()
+{
+    return state().tokens;
 }
 
 void NativeStyle::setTokens(const Tokens& tokens, bool isDark)

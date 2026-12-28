@@ -37,6 +37,8 @@
 #include <QDialog>
 #include <QSet>
 #include <QContextMenuEvent>
+#include <QVariant>
+#include <QStyledItemDelegate>
 
 class QWidget;
 class QTreeWidget;
@@ -97,6 +99,8 @@ public:
     virtual void insertInto( QBoxLayout*, int index = 0 ) { Q_UNUSED( index ); }
     virtual void doApply() = 0;
     virtual void storeValue() = 0;
+    /** What the control has now, to know if it was modified */
+    virtual QVariant value() const = 0;
 protected:
     ConfigControl( module_config_t *_p_conf ) : p_item( _p_conf ) {}
     virtual void changeVisibility( bool ) { }
@@ -113,6 +117,7 @@ class VIntConfigControl : public ConfigControl
     Q_OBJECT
 public:
     virtual int getValue() const = 0;
+    QVariant value() const override { return getValue(); }
     void doApply() override;
     void storeValue() override;
 protected:
@@ -224,6 +229,7 @@ class VFloatConfigControl : public ConfigControl
     Q_OBJECT
 public:
     virtual float getValue() const = 0;
+    QVariant value() const override { return getValue(); }
     void doApply() override;
     void storeValue() override;
 protected:
@@ -267,6 +273,7 @@ class VStringConfigControl : public ConfigControl
     Q_OBJECT
 public:
     virtual QString getValue() const = 0;
+    QVariant value() const override { return getValue(); }
     void doApply() override;
     void storeValue() override;
 protected:
@@ -424,12 +431,14 @@ public:
     void insertInto( QGridLayout*, int row = 0 ) override;
     void doApply() override;
     void storeValue() override {}
+    QVariant value() const override;
     enum ColumnIndex
     {
         ACTION_COL = 0,
         HOTKEY_COL = 1,
         GLOBAL_HOTKEY_COL = 2,
-        ANY_COL = 3 // == count()
+        ANY_COL = 3, // == count of the columns with a text
+        EDIT_COL = ANY_COL // only has a button to change the hotkey
     };
     static KeyTableItem *find_conflict( QTreeWidget *, QString, KeyTableItem *, enum ColumnIndex );
 
@@ -453,7 +462,6 @@ private:
     void buildAppHotkeysList( QWidget *rootWidget );
     void finish();
     QLabel *label;
-    QLabel *searchLabel;
     SearchLineEdit *actionSearch;
     QComboBox *searchOption;
     QLabel *searchOptionLabel;
@@ -490,6 +498,17 @@ public:
     struct KeyItemAttr global;
 };
 
+/** Paints the hotkeys as keys, and the button to change them */
+class KeyDelegate : public QStyledItemDelegate
+{
+    Q_OBJECT
+
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    void paint( QPainter *, const QStyleOptionViewItem &, const QModelIndex & ) const override;
+    QSize sizeHint( const QStyleOptionViewItem &, const QModelIndex & ) const override;
+};
+
 class KeyInputDialog : public QDialog
 {
     Q_OBJECT
@@ -502,7 +521,7 @@ public:
 
 private:
     QTreeWidget *table;
-    QLabel *selected, *warning;
+    QLabel *selected, *key, *warning;
     QPushButton *ok, *unset;
     KeyTableItem *keyItem;
     enum KeySelectorControl::ColumnIndex column;
