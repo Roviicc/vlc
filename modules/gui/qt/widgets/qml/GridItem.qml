@@ -99,7 +99,7 @@ T.ItemDelegate {
     Accessible.selected: root.selected
     Accessible.onPressAction: root.playClicked()
 
-    Keys.onMenuPressed: root.contextMenuButtonClicked(picture, root.mapToGlobal(0, root.height))
+    Keys.onMenuPressed: root.contextMenuButtonClicked(picture, root.mapToGlobal(VLCStyle.isRtl ? root.width : 0, root.height))
 
     Component.onCompleted: {
         // Qt Quick AbstractButton sets a cursor for itself, unset it so that if the view has
@@ -351,7 +351,7 @@ T.ItemDelegate {
                         // the menu is about this item
                         if (!root.selected)
                             root.itemClicked(Qt.NoModifier, true)
-                        root.contextMenuButtonClicked(picture, menuButton.mapToGlobal(0, menuButton.height))
+                        root.contextMenuButtonClicked(picture, menuButton.mapToGlobal(VLCStyle.isRtl ? menuButton.width : 0, menuButton.height))
                     }
                 }
             }

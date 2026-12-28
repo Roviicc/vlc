@@ -245,6 +245,7 @@ T.Pane {
                     topPadding: VLCStyle.margin_small
                     bottomPadding: VLCStyle.margin_xxsmall
                     leftPadding: VLCStyle.margin_xsmall
+                    rightPadding: leftPadding
 
                     text: section
                     elide: Text.ElideRight

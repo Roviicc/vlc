@@ -75,7 +75,9 @@ Item {
             // the texts don't have the same length
             readonly property real _textRatio: [0.6, 0.42, 0.52, 0.48, 0.56][index % 5]
 
-            x: root._leftMargin + (index % repeater.columns) * (root._cellWidth + (root.view.horizontalSpacing ?? 0))
+            readonly property real _x: root._leftMargin + (index % repeater.columns) * (root._cellWidth + (root.view.horizontalSpacing ?? 0))
+
+            x: root.LayoutMirroring.enabled ? (root.width - _x - width) : _x
             y: root._top + Math.floor(index / repeater.columns) * root._rowHeight
 
             width: root._cellWidth
@@ -93,6 +95,7 @@ Item {
                     Shape {
                         id: picture
 
+                        anchors.left: parent.left
                         width: parent.width
                         height: width * root.view.basePictureHeight / root.view.basePictureWidth
                         radius: VLCStyle.gridCover_radius
@@ -101,12 +104,14 @@ Item {
                     Shape {
                         id: title
 
+                        anchors.left: parent.left
                         y: picture.height + VLCStyle.margin_xsmall
                         width: Math.round(parent.width * cell._textRatio)
                         height: VLCStyle.dp(12, VLCStyle.scale)
                     }
 
                     Shape {
+                        anchors.left: parent.left
                         y: title.y + title.height + VLCStyle.margin_xsmall
                         width: Math.round(parent.width * 0.24)
                         height: VLCStyle.dp(10, VLCStyle.scale)
@@ -121,7 +126,8 @@ Item {
                     Shape {
                         id: cover
 
-                        x: VLCStyle.margin_xsmall
+                        anchors.left: parent.left
+                        anchors.leftMargin: VLCStyle.margin_xsmall
                         anchors.verticalCenter: parent.verticalCenter
                         width: height
                         height: Math.round(parent.height * 0.8)

@@ -155,7 +155,7 @@ Item {
         }
 
         // centered in the page, next to the side bar
-        x: Math.round(root.contentLeftMargin + (root.width - root.contentLeftMargin - root.contentRightMargin - width) / 2)
+        x: Math.round((VLCStyle.isRtl ? root.contentRightMargin : root.contentLeftMargin) + (root.width - root.contentLeftMargin - root.contentRightMargin - width) / 2)
         z: 10
 
         maximumWidth: root.width - root.contentLeftMargin - root.contentRightMargin - 2 * VLCStyle.margin_small

@@ -218,7 +218,9 @@ FocusScope {
             id: titleText
 
             readonly property int _maximumWidth: {
-                const limit = rightGroup.x - leftGroup.x - leftGroup._padding - backBtn.width
+                const space = VLCStyle.isRtl ? (leftGroup.x + leftGroup.width - rightGroup.x - rightGroup.width)
+                                             : (rightGroup.x - leftGroup.x)
+                const limit = space - leftGroup._padding - backBtn.width
                               - VLCStyle.margin_small - VLCStyle.margin_normal
 
                 return Math.max(0, Math.min(limit, root.width / 2))
@@ -243,8 +245,10 @@ FocusScope {
     Widgets.MenuLabel {
         id: centerTitleText
 
-        readonly property real _leftLimit: leftGroup.x + leftGroup.width + VLCStyle.margin_small
-        readonly property real _rightLimit: rightGroup.x - VLCStyle.margin_small
+        readonly property Item _leftItem: VLCStyle.isRtl ? rightGroup : leftGroup
+        readonly property Item _rightItem: VLCStyle.isRtl ? leftGroup : rightGroup
+        readonly property real _leftLimit: _leftItem.x + _leftItem.width + VLCStyle.margin_small
+        readonly property real _rightLimit: _rightItem.x - VLCStyle.margin_small
 
         // in the center of the window if there is enough room
         x: Math.max(_leftLimit, Math.min((root.width - width) / 2, _rightLimit - width))
@@ -345,7 +349,7 @@ FocusScope {
                 Navigation.parentItem: root
                 Navigation.leftItem: playlistButton
 
-                onClicked: contextMenu.popup(this.mapToGlobal(0, height))
+                onClicked: contextMenu.popup(this.mapToGlobal(VLCStyle.isRtl ? width : 0, height))
 
                 onHoveredChanged: root.requestLockUnlockAutoHide(hovered)
 
@@ -372,8 +376,12 @@ FocusScope {
     Loader {
         id: csdDecorations
 
-        x: rightGroup._hasCSD ? (rightGroup.x + rightGroup.width - rightGroup._padding - width)
-                              : (root.width - width)
+        x: {
+            if (!rightGroup._hasCSD)
+                return VLCStyle.isRtl ? 0 : (root.width - width)
+            return rightGroup.x + (VLCStyle.isRtl ? rightGroup._padding
+                                                  : (rightGroup.width - rightGroup._padding - width))
+        }
         y: rightGroup._hasCSD ? (rightGroup.y + (rightGroup.height - height) / 2)
                               : (root.showToolbar ? 0 : rightGroup.y)
 

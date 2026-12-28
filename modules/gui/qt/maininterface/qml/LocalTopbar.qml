@@ -279,7 +279,7 @@ T.ToolBar {
                     Navigation.parentItem: playqueueButtonsTop
                     Navigation.leftItem: playlistBtn
 
-                    onClicked: contextMenu.popup(this.mapToGlobal(0, height))
+                    onClicked: contextMenu.popup(this.mapToGlobal(VLCStyle.isRtl ? width : 0, height))
 
                     Menus.QmlGlobalMenu {
                         id: contextMenu

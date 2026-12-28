@@ -112,6 +112,8 @@ Dialog {
             text: control.title
             textFormat: Text.PlainText
 
+            horizontalAlignment: Text.AlignLeft
+
             wrapMode: Text.Wrap
 
             font.pixelSize: VLCStyle.fontSize_xxlarge

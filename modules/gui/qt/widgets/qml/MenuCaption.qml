@@ -20,6 +20,9 @@ import QtQuick.Templates as T
 import VLC.Style
 
 T.Label {
+    // follows the direction of the page, not the one of the text
+    horizontalAlignment: Text.AlignLeft
+
     elide: Text.ElideRight
     font.pixelSize: VLCStyle.fontSize_small
     verticalAlignment: Text.AlignVCenter

@@ -29,6 +29,10 @@ import VLC.Util
 T.Control {
     id: navigationBox
 
+    // the buttons are the arrows of a remote control
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
+
     implicitWidth: Math.max(implicitBackgroundWidth + leftInset + rightInset,
                             implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Math.max(implicitBackgroundHeight + topInset + bottomInset,

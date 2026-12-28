@@ -111,7 +111,7 @@ T.Control {
 
     Keys.onMenuPressed: {
         if (contextMenu) {
-            contextMenu.popup(delegate.mappedIndex(), delegate.mapToGlobal(0, delegate.height))
+            contextMenu.popup(delegate.mappedIndex(), delegate.mapToGlobal(VLCStyle.isRtl ? delegate.width : 0, delegate.height))
         }
     }
 

@@ -21,6 +21,7 @@
 
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QLabel>
 #include <QDialogButtonBox>
 #include <QHeaderView>
 #include <QMenu>
@@ -293,7 +294,7 @@ QTreeView[nav="true"]::item:hover { background: @hoverOnSurface@; }
 QTreeView[nav="true"]::item:selected { background: @selected@; color: @textBrand@; }
 QTreeView[nav="true"]::item:selected:focus { border: 2px solid @focus@; }
 QTreeView::branch { background: transparent; }
-QTreeView::branch:has-children:closed { image: url(:/style/chevron_right_@variant@.svg); }
+QTreeView::branch:has-children:closed { image: url(:/style/chevron_@forward@_@variant@.svg); }
 QTreeView::branch:has-children:open { image: url(:/style/chevron_down_@variant@.svg); }
 QHeaderView, QTableCornerButton::section { background: @window@; border: none; border-radius: 0; padding: 0; }
 QHeaderView::section {
@@ -358,6 +359,7 @@ QMenu::separator { background: @borderSubtle@; height: 1px; margin: 6px 4px; }
 QMenu::indicator { width: 16px; height: 16px; left: 8px; }
 QMenu::indicator:checked { image: url(:/style/check_@variant@.svg); }
 QMenu::right-arrow { image: url(:/style/chevron_right_@variant@.svg); width: 12px; height: 12px; right: 8px; }
+QMenu::left-arrow { image: url(:/style/chevron_left_@variant@.svg); width: 12px; height: 12px; left: 8px; }
 
 QStatusBar { background: @window@; border-top: 1px solid @borderSubtle@; }
 QStatusBar::item { border: none; }
@@ -408,6 +410,7 @@ QString makeStyleSheet(const Tokens& t, bool isDark)
         { "onFillName", lightOnFill ? QStringLiteral("white") : QStringLiteral("black") },
         { "onFillVariant", variant(lightOnFill) },
         { "variant", variant(isDark) },
+        { "forward", QGuiApplication::isRightToLeft() ? QStringLiteral("left") : QStringLiteral("right") },
         { "quiet", t.quiet.name() },
         { "quietHover", t.quietHover.name() },
         { "quietPressed", t.quietPressed.name() },
@@ -618,6 +621,18 @@ void NativeStyle::polish(QWidget* widget)
         menu->removeEventFilter(this);
         if (!menu->testAttribute(Qt::WA_TranslucentBackground))
             menu->installEventFilter(this);
+    }
+    else if (const auto label = qobject_cast<QLabel*>(widget))
+    {
+        // follow the direction of the window, not the one of the text
+        const Qt::Alignment alignment = label->alignment();
+        if (label->isRightToLeft() && !(alignment & Qt::AlignAbsolute))
+        {
+            if (alignment & Qt::AlignLeft)
+                label->setAlignment((alignment & ~Qt::AlignLeft) | Qt::AlignRight | Qt::AlignAbsolute);
+            else if (alignment & Qt::AlignRight)
+                label->setAlignment((alignment & ~Qt::AlignRight) | Qt::AlignLeft | Qt::AlignAbsolute);
+        }
     }
     else if (const auto button = qobject_cast<QPushButton*>(widget))
     {

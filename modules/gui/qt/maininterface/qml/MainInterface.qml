@@ -88,6 +88,10 @@ FocusScope {
             Window.window.Theme.palette = VLCStyle.palette
             Window.window.Theme.colorSet = Theme.View
 
+            // the page follows the direction of the language, popups included
+            Window.window.LayoutMirroring.enabled = Qt.binding(() => VLCStyle.isRtl)
+            Window.window.LayoutMirroring.childrenInherit = true
+
             if (!Qt.colorEqual(Window.window.color, "transparent")) {
                 Window.window.color = Qt.binding(function() { return Theme.bg.primary })
             }

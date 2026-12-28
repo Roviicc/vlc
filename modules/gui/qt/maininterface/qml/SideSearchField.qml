@@ -73,8 +73,11 @@ Widgets.TextFieldExt {
 
     topPadding: 0
     bottomPadding: 0
-    leftPadding: VLCStyle.margin_small + VLCStyle.icon_toolbar + VLCStyle.margin_xsmall
-    rightPadding: VLCStyle.margin_xxsmall + (clearButton.visible ? clearButton.width : keyHint.width)
+    leftPadding: LayoutMirroring.enabled ? _endPadding : _beginningPadding
+    rightPadding: LayoutMirroring.enabled ? _beginningPadding : _endPadding
+
+    readonly property real _beginningPadding: VLCStyle.margin_small + VLCStyle.icon_toolbar + VLCStyle.margin_xsmall
+    readonly property real _endPadding: VLCStyle.margin_xxsmall + (clearButton.visible ? clearButton.width : keyHint.width)
 
     radius: VLCStyle.button_radius
 
@@ -198,8 +201,8 @@ Widgets.TextFieldExt {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
 
-        rightPadding: VLCStyle.margin_small
-        leftPadding: VLCStyle.margin_xsmall
+        rightPadding: LayoutMirroring.enabled ? VLCStyle.margin_xsmall : VLCStyle.margin_small
+        leftPadding: LayoutMirroring.enabled ? VLCStyle.margin_small : VLCStyle.margin_xsmall
 
         visible: root.text.length === 0
 

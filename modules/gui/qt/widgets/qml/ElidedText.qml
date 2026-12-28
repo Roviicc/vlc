@@ -39,6 +39,7 @@ Item {
 
     onLabelChanged: {
         label.width = Qt.binding(() => Math.min(label.implicitWidth, root.width))
+        label.x = Qt.binding(() => root.LayoutMirroring.enabled ? (root.width - label.width) : 0)
         label.elide = Text.ElideRight
         label.Accessible.ignored = true
     }

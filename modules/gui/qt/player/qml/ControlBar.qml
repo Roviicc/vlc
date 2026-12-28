@@ -298,6 +298,10 @@ T.Pane {
         RowLayout {
             id: row2
 
+            // the time always goes from left to right
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
+
             children: [mediaTime, trackPositionSlider, mediaRemainingTime]
 
             spacing: VLCStyle.margin_small

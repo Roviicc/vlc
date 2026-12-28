@@ -58,6 +58,8 @@ FocusScope {
 
     // behind the sidebar
     Rectangle {
+        anchors.left: parent.left
+
         width: g_mainDisplay.sidebarWidth
         height: g_mainDisplay.height
 
@@ -68,7 +70,8 @@ FocusScope {
 
     // space taken by the sidebar on the left of the page, null when it is displayed above the page
     readonly property real sidebarWidth: VLCStyle.isSidebarOverlay ? 0
-                                                                   : Math.max(0, sidebar.x + sidebar.width + VLCStyle.margin_xsmall)
+                                                                   : Math.max(0, (VLCStyle.isRtl ? (width - sidebar.x) : (sidebar.x + sidebar.width))
+                                                                              + VLCStyle.margin_xsmall)
 
     // functions
 
@@ -547,15 +550,17 @@ FocusScope {
             bottomMargin: VLCStyle.applicationVerticalMargin + VLCStyle.margin_xsmall
         }
 
-        readonly property real shownX: VLCStyle.applicationHorizontalMargin + VLCStyle.margin_xsmall
-        readonly property real hiddenX: -(width + VLCStyle.margin_xsmall)
+        readonly property real shownMargin: VLCStyle.applicationHorizontalMargin + VLCStyle.margin_xsmall
+        readonly property real shownX: VLCStyle.isRtl ? (g_mainDisplay.width - width - shownMargin) : shownMargin
+        readonly property real hiddenX: VLCStyle.isRtl ? (g_mainDisplay.width + VLCStyle.margin_xsmall)
+                                                       : -(width + VLCStyle.margin_xsmall)
 
         property int maximumWidth: Math.max(minimumWidth, g_mainDisplay.width / 3)
 
         x: hiddenX
 
         width: Math.min(Math.round(Helpers.clamp(MainCtx.navigationPanel.width, minimumWidth, maximumWidth)),
-                        g_mainDisplay.width - 2 * shownX)
+                        g_mainDisplay.width - 2 * shownMargin)
 
         visible: false
 
@@ -888,8 +893,9 @@ FocusScope {
                 Qt.callLater(() => { visibleBinding.when = true })
             }
 
-            dragXMin: VLCStyle.applicationHorizontalMargin + g_mainDisplay.sidebarWidth
+            dragXMin: VLCStyle.applicationHorizontalMargin + (VLCStyle.isRtl ? 0 : g_mainDisplay.sidebarWidth)
             dragXMax: g_mainDisplay.width - playerPip.width - VLCStyle.applicationHorizontalMargin
+                      - (VLCStyle.isRtl ? g_mainDisplay.sidebarWidth : 0)
             dragYMin: localTopbar.y + localTopbar.height
             dragYMax: g_mainDisplay.height - g_mainDisplay.displayMargin - playerPip.height
 
@@ -972,7 +978,10 @@ FocusScope {
                                                                                                : VLCStyle.applicationHorizontalMargin)
         readonly property real areaMargin: VLCStyle.isScreenSmall ? VLCStyle.margin_xsmall : VLCStyle.margin_normal
 
-        x: Math.round(areaX + (areaWidth - width) / 2)
+        x: {
+            const pos = Math.round(areaX + (areaWidth - width) / 2)
+            return VLCStyle.isRtl ? (g_mainDisplay.width - pos - width) : pos
+        }
         width: Math.min(implicitWidth, areaWidth - 2 * areaMargin)
 
         anchors.bottom: loaderUpdatePane.top

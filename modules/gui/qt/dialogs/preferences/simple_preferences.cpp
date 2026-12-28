@@ -1010,7 +1010,7 @@ SPrefsPanel::SPrefsPanel( qt_intf_t *_p_intf, QWidget *_parent,
             ui.toolbarEditor->setAccessibleName( ui.toolbarEditor->text() );
             SettingsRow *toolbar = new SettingsRow( nullptr, { ui.toolbarEditor } );
             ui.toolbarEditor->setToolButtonStyle( Qt::ToolButtonIconOnly );
-            ui.toolbarEditor->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/chevron_right.svg", ui.toolbarEditor ) );
+            ui.toolbarEditor->setIcon( ColorizedSvgIcon::colorizedIconForWidget( QGuiApplication::isRightToLeft() ? ":/menu/chevron_left.svg" : ":/menu/chevron_right.svg", ui.toolbarEditor ) );
 
             SettingsRow *embed, *resizing, *pin;
             m_layoutRows[0] = {

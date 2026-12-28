@@ -274,7 +274,7 @@ T.Control {
                             selected: Qt.binding(() => delegate.selected),
                             containsMouse: Qt.binding(() => delegate.hovered),
                             delegate: delegate,
-                            x: Qt.binding(() => loader.extraWidth),
+                            x: Qt.binding(() => loader.LayoutMirroring.enabled ? 0 : loader.extraWidth),
                             width: Qt.binding(() => loader.columnWidth),
                             height: Qt.binding(() => loader.height),
                         }, 1 /* QQmlIncubator::AsynchronousIfNested */
@@ -303,12 +303,12 @@ T.Control {
 
         // before the last column, or at the end of the row
         x: {
-            const end = delegate.width - delegate.rightPadding
-            if (!delegate.actionsBeforeLast)
-                return end - width
-
-            const last = delegate.sortModel[delegate.sortModel.length - 1]
-            return end - (last.size ?? 0) * delegate.fixedColumnWidth - width
+            let pos = delegate.width - delegate.rightPadding - width
+            if (delegate.actionsBeforeLast) {
+                const last = delegate.sortModel[delegate.sortModel.length - 1]
+                pos -= (last.size ?? 0) * delegate.fixedColumnWidth
+            }
+            return delegate.LayoutMirroring.enabled ? (delegate.width - pos - width) : pos
         }
 
         anchors.verticalCenter: parent.verticalCenter

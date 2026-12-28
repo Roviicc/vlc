@@ -88,6 +88,10 @@ FocusScope {
         focus: active
 
         sourceComponent: RowLayout {
+            // the controls always keep their order
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
+
             spacing: playerControlLayout.spacing
 
             focus: true
@@ -273,6 +277,10 @@ FocusScope {
 
         sourceComponent: ControlLayout {
             id: centerControlLayout
+
+            // the controls that play always keep their order
+            LayoutMirroring.enabled: false
+            LayoutMirroring.childrenInherit: true
 
             overVideo: playerControlLayout.overVideo
             prominentPlay: playerControlLayout.prominentPlay

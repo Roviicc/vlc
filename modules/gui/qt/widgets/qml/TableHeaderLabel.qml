@@ -39,7 +39,11 @@ Item {
 
         width: Math.min(implicitWidth, parent.width - (sortIcon.visible ? sortIcon.width + VLCStyle.margin_xxsmall : 0))
 
-        x: (horizontalAlignment === Text.AlignHCenter) ? (parent.width - width) / 2 : 0
+        x: {
+            if (horizontalAlignment === Text.AlignHCenter)
+                return (parent.width - width) / 2
+            return headerLabel.LayoutMirroring.enabled ? (parent.width - width) : 0
+        }
 
         font.weight: Font.DemiBold
 

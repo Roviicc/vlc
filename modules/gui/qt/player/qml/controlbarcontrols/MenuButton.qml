@@ -37,7 +37,7 @@ Widgets.IconToolButton {
     opened: contextMenu.shown
 
     // NOTE: We want to pop the menu above the button.
-    onClicked: contextMenu.popup(this.mapToGlobal(0, 0), true)
+    onClicked: contextMenu.popup(this.mapToGlobal(VLCStyle.isRtl ? width : 0, 0), true)
 
     QmlPlayerMenu {
         id: contextMenu

@@ -110,6 +110,8 @@ T.ItemDelegate {
 
             text: control.text
 
+            // follows the direction of the page, not the one of the text
+            horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignVCenter
 
             color: control.checked ? control.Theme.fg.secondary : control.Theme.fg.primary

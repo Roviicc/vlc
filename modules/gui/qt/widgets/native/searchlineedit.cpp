@@ -39,6 +39,10 @@ SearchLineEdit::SearchLineEdit( QWidget *parent ) : QLineEdit( parent )
 {
     setPlaceholderText( qfut( I_PL_SEARCH ) );
 
+    // the text begins next to the icon, whatever its own direction is
+    if( isRightToLeft() )
+        setAlignment( Qt::AlignRight | Qt::AlignAbsolute | Qt::AlignVCenter );
+
     addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/search.svg", this ), LeadingPosition );
 
     m_clearAction = addAction( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/search_clear.svg", this ),

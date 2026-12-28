@@ -55,7 +55,7 @@ MouseArea {
     }
 
     onPositionChanged: {
-        const f = atRight ? 1 : -1
+        const f = (atRight !== root.LayoutMirroring.enabled) ? 1 : -1
         const delta = mouseX - _previousX
         root.requestedWidth = Helpers.clamp(
             root.currentWidth + (delta * f),

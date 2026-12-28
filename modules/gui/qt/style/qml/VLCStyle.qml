@@ -286,6 +286,9 @@ QtObject {
     readonly property int bannerButton_height: MainCtx.dp(36, scale)
     readonly property int bannerButton_width: bannerButton_height
 
+    // The language is read from right to left
+    readonly property bool isRtl: Application.layoutDirection === Qt.RightToLeft
+
     // Drag and drop
 
     readonly property int dragDelta: MainCtx.dp(12, scale)

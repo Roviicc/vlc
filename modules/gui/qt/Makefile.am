@@ -942,6 +942,9 @@ libqt_plugin_la_RES = \
 	pixmaps/style/chevron_down_dark.svg \
 	pixmaps/style/chevron_down_disabled.svg \
 	pixmaps/style/chevron_down_light.svg \
+	pixmaps/style/chevron_left_dark.svg \
+	pixmaps/style/chevron_left_disabled.svg \
+	pixmaps/style/chevron_left_light.svg \
 	pixmaps/style/chevron_right_dark.svg \
 	pixmaps/style/chevron_right_disabled.svg \
 	pixmaps/style/chevron_right_light.svg \
@@ -952,8 +955,10 @@ libqt_plugin_la_RES = \
 	pixmaps/style/dot_white.svg \
 	pixmaps/menu/add.svg \
 	pixmaps/menu/arrow_left.svg \
+	pixmaps/menu/arrow_right.svg \
 	pixmaps/menu/atob.svg \
 	pixmaps/menu/capture-card.svg \
+	pixmaps/menu/chevron_left.svg \
 	pixmaps/menu/chevron_right.svg \
 	pixmaps/menu/clear.svg \
 	pixmaps/menu/clock.svg \

@@ -361,7 +361,7 @@ ListViewExt {
                         Component.onCompleted: {
                             const comp = modelData.model.headerDelegate || root.tableHeaderDelegate
                             headerCell._item = comp.createObject(headerCell, {
-                                x: Qt.binding(() => headerCell._extraWidth),
+                                x: Qt.binding(() => headerCell.LayoutMirroring.enabled ? 0 : headerCell._extraWidth),
                                 width:  Qt.binding(() => headerCell._columnWidth),
                                 height:  Qt.binding(() => headerCell.height),
                                 colModel: Qt.binding(() => modelData.model),

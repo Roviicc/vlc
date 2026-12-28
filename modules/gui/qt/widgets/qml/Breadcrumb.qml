@@ -103,7 +103,10 @@ T.Control {
 
     Keys.priority: Keys.AfterItem
     Keys.onPressed: (event) => {
-        if ((KeyHelper.matchLeft(event) && _move(-1)) || (KeyHelper.matchRight(event) && _move(1))) {
+        const forward = root.LayoutMirroring.enabled ? KeyHelper.matchLeft(event) : KeyHelper.matchRight(event)
+        const backward = root.LayoutMirroring.enabled ? KeyHelper.matchRight(event) : KeyHelper.matchLeft(event)
+
+        if ((backward && _move(-1)) || (forward && _move(1))) {
             event.accepted = true
             return
         }
@@ -207,7 +210,7 @@ T.Control {
 
                     onClicked: {
                         const names = root.path.slice(1, 1 + root._hiddenCount).map(entry => entry.text)
-                        menu.popup(mapToGlobal(0, height + VLCStyle.margin_xxsmall), names)
+                        menu.popup(mapToGlobal(VLCStyle.isRtl ? width : 0, height + VLCStyle.margin_xxsmall), names)
                     }
                 }
 

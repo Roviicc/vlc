@@ -20,6 +20,9 @@ import QtQuick.Templates as T
 import VLC.Style
 
 T.Label {
+    // follows the direction of the page, not the one of the text
+    horizontalAlignment: Text.AlignLeft
+
     T.ToolTip.visible: (elide !== Text.ElideNone) && (width < implicitWidth) && hoverHandler.hovered
     T.ToolTip.delay: VLCStyle.delayToolTipAppear
     T.ToolTip.text: text

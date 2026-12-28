@@ -65,7 +65,7 @@ T.ComboBox {
     }
 
     indicator: Widgets.IconLabel {
-        x: control.width - width - rightPadding
+        x: control.mirrored ? control.leftPadding : (control.width - width - control.rightPadding)
         y: control.topPadding + (control.availableHeight - height) / 2
         font.pixelSize: VLCStyle.icon_normal
         font.bold: true
@@ -76,7 +76,8 @@ T.ComboBox {
     }
 
     contentItem: Widgets.ListLabel {
-        rightPadding: control.spacing + control.indicator.width
+        leftPadding: control.mirrored ? (control.spacing + control.indicator.width) : 0
+        rightPadding: control.mirrored ? 0 : (control.spacing + control.indicator.width)
 
         text: control.displayText
         color: control.color

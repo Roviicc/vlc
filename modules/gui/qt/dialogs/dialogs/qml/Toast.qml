@@ -50,8 +50,8 @@ T.Control {
     implicitHeight: implicitContentHeight + topPadding + bottomPadding
 
     padding: VLCStyle.margin_small
-    leftPadding: VLCStyle.margin_normal
-    rightPadding: VLCStyle.margin_xsmall
+    leftPadding: LayoutMirroring.enabled ? VLCStyle.margin_xsmall : VLCStyle.margin_normal
+    rightPadding: LayoutMirroring.enabled ? VLCStyle.margin_normal : VLCStyle.margin_xsmall
 
     enabled: Toaster.active
     visible: opacity > 0.0

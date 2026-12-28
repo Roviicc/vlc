@@ -28,6 +28,10 @@ import VLC.MainInterface
 T.ProgressBar {
     id: control
 
+    // the time always goes from left to right
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
+
     readonly property real _hoveredScalingFactor: 1.8
     property int barHeight: VLCStyle.dp(5, VLCStyle.scale)
     readonly property real _scaledBarHeight: control.barHeight * _hoveredScalingFactor

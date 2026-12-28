@@ -24,10 +24,12 @@
         <file alias="eye_off.svg">pixmaps/menu/eye_off.svg</file>
         <file alias="convert.svg">pixmaps/menu/convert.svg</file>
         <file alias="save.svg">pixmaps/menu/save.svg</file>
+        <file alias="chevron_left.svg">pixmaps/menu/chevron_left.svg</file>
         <file alias="chevron_right.svg">pixmaps/menu/chevron_right.svg</file>
         <file alias="edit.svg">pixmaps/menu/edit.svg</file>
         <file alias="search.svg">pixmaps/menu/search.svg</file>
         <file alias="arrow_left.svg">pixmaps/menu/arrow_left.svg</file>
+        <file alias="arrow_right.svg">pixmaps/menu/arrow_right.svg</file>
         <file alias="reset.svg">pixmaps/menu/reset.svg</file>
         <file alias="folder_add.svg">pixmaps/menu/folder_add.svg</file>
         <file alias="pref_hotkeys.svg">pixmaps/menu/pref_hotkeys.svg</file>
@@ -148,6 +150,9 @@
         <file alias="chevron_down_dark.svg">pixmaps/style/chevron_down_dark.svg</file>
         <file alias="chevron_down_disabled.svg">pixmaps/style/chevron_down_disabled.svg</file>
         <file alias="chevron_down_light.svg">pixmaps/style/chevron_down_light.svg</file>
+        <file alias="chevron_left_dark.svg">pixmaps/style/chevron_left_dark.svg</file>
+        <file alias="chevron_left_light.svg">pixmaps/style/chevron_left_light.svg</file>
+        <file alias="chevron_left_disabled.svg">pixmaps/style/chevron_left_disabled.svg</file>
         <file alias="chevron_right_dark.svg">pixmaps/style/chevron_right_dark.svg</file>
         <file alias="chevron_right_disabled.svg">pixmaps/style/chevron_right_disabled.svg</file>
         <file alias="chevron_right_light.svg">pixmaps/style/chevron_right_light.svg</file>

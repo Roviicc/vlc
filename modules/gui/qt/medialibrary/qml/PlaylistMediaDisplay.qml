@@ -76,7 +76,7 @@ Widgets.PageExt {
                 font.pixelSize: VLCStyle.icon_toolbar
 
                 onClicked: {
-                    const position = mapToGlobal(0, height + VLCStyle.margin_xxsmall)
+                    const position = mapToGlobal(VLCStyle.isRtl ? width : 0, height + VLCStyle.margin_xxsmall)
 
                     playlistListModel.getIndexFromId(root.parentId).then((row) => {
                         playlistMenu.popup([playlistListModel.index(row, 0)], position)

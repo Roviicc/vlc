@@ -28,6 +28,10 @@ import VLC.Util
 T.Slider {
     id: control
 
+    // the values always go from left to right
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
+
     // helper to set colors based on given particular theme
     Theme.colorSet: Theme.Slider
 

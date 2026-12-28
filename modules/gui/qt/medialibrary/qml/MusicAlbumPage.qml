@@ -197,7 +197,7 @@ Widgets.PageExt {
                             font.pixelSize: VLCStyle.icon_toolbar
 
                             onClicked: {
-                                const position = mapToGlobal(0, height + VLCStyle.margin_xxsmall)
+                                const position = mapToGlobal(VLCStyle.isRtl ? width : 0, height + VLCStyle.margin_xxsmall)
 
                                 albumModel.getIndexFromId(root.album.id).then((row) => {
                                     if (row !== null && row !== undefined)

@@ -85,7 +85,7 @@ T.AbstractButton {
             width: VLCStyle.bannerButton_width
             height: parent.height
 
-            x: control.gridView ? 0 : width
+            x: (control.gridView !== control.mirrored) ? 0 : width
             radius: height / 2
 
             color: viewTheme.Theme.palette?.isDark ? hoveredTheme.Theme.bg.primary

@@ -1016,7 +1016,10 @@ FocusScope {
                     && (interactiveAutoHideTimer.running
                     || navBox.hovered || !MainCtx.hasEmbededVideo)
 
-        x: rootPlayer.width - width - VLCStyle.margin_large - rootPlayer._queueSpace - VLCStyle.applicationHorizontalMargin
+        x: {
+            const margin = VLCStyle.margin_large + rootPlayer._queueSpace + VLCStyle.applicationHorizontalMargin
+            return VLCStyle.isRtl ? margin : (rootPlayer.width - width - margin)
+        }
         y: controlBar.y - navBox.height - VLCStyle.margin_normal
 
         compact: rootPlayer.height < VLCStyle.dp(520, VLCStyle.scale)
@@ -1096,7 +1099,7 @@ FocusScope {
 
         width: card ? Math.min(_availableWidth, VLCStyle.dp(1104, VLCStyle.scale)) : rootPlayer.width
 
-        x: card ? (_horizontalMargin + (_availableWidth - width) / 2) : 0
+        x: card ? (_horizontalMargin + (VLCStyle.isRtl ? rootPlayer._queueSpace : 0) + (_availableWidth - width) / 2) : 0
         y: rootPlayer.height - height
            - (card ? (VLCStyle.applicationVerticalMargin + rootPlayer._cardMargin) : 0)
 

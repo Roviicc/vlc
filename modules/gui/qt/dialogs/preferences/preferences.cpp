@@ -176,7 +176,7 @@ void PrefsDialog::createSidebar()
     m_sidebar->setFixedWidth( SIDEBAR_WIDTH );
 
     QToolButton *back = new QToolButton;
-    back->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/arrow_left.svg", back ) );
+    back->setIcon( ColorizedSvgIcon::colorizedIconForWidget( isRightToLeft() ? ":/menu/arrow_right.svg" : ":/menu/arrow_left.svg", back ) );
     back->setIconSize( QSize( 20, 20 ) );
     back->setToolTip( qtr( "Back" ) );
     back->setAccessibleName( qtr( "Back" ) );
