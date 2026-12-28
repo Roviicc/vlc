@@ -79,6 +79,7 @@ Widgets.PageExt {
             title: model.long_name ?? ""
             subtitle: ""
             playCoverShowPlay: false
+            opensPage: true
 
             mediaCover.color: Theme.bg.highlight
             mediaCover.fallbackFillMode: Image.PreserveAspectFit

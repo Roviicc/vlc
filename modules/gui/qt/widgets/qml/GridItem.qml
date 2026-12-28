@@ -81,6 +81,11 @@ T.ItemDelegate {
     // show the button of the context menu when the item is hovered
     property bool showMenuButton: true
 
+    // a folder or a service: there is no play button, its icon stays readable
+    property bool opensPage: false
+
+    readonly property bool _keepIcon: opensPage && root.image.toString() === ""
+
     property alias artworkTextureProvider: picture.textureProvider
 
     // Signals
@@ -330,7 +335,8 @@ T.ItemDelegate {
 
                     radius: picture.radius
 
-                    color: Qt.rgba(0, 0, 0, 0.4)
+                    color: root._keepIcon ? Qt.alpha(root.Theme.fg.primary, 0.08)
+                                        : Qt.rgba(0, 0, 0, 0.4)
                 }
 
                 Widgets.IconToolButton {
@@ -355,8 +361,8 @@ T.ItemDelegate {
                     text: VLCIcons.ellipsis
                     description: qsTr("Menu")
 
-                    color: "white"
-                    backgroundColor: hovered ? Qt.rgba(1, 1, 1, 0.2) : "transparent"
+                    color: root._keepIcon ? root.Theme.fg.primary : "white"
+                    backgroundColor: hovered ? Qt.alpha(color, 0.2) : "transparent"
 
                     onClicked: {
                         // the menu is about this item
