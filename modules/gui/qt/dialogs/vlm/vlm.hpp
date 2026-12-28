@@ -35,6 +35,9 @@
 
 #include "widgets/native/qvlcframe.hpp"
 #include <QDateTime>
+#include <QThreadPool>
+
+#include <functional>
 
 enum{
     QVLM_Broadcast,
@@ -138,7 +141,11 @@ public:
     bool LoadConfig( const QString& filename, QString& error );
 
 private:
+    void execute( const QString& command );
+    void executeAndWait( const std::function<void()>& function );
+
     vlm_t *p_vlm;
+    QThreadPool thread;
 };
 
 class VLMAWidget : public QGroupBox

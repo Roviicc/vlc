@@ -46,6 +46,7 @@
 #include <QSpinBox>
 #include <QFileDialog>
 #include <QMessageBox>
+#include <QCoreApplication>
 
 
 VLMDialog::VLMDialog( qt_intf_t *_p_intf ) : QVLCFrame( _p_intf )
@@ -633,21 +634,49 @@ void VLMSchedule::update()
  * VLMWrapper
  *******************/
 
+/* The VLM parser unescapes backslashes and quotes, a path of Windows needs them */
+static QString quoted( QString text )
+{
+    text.replace( QLatin1Char( '\\' ), QStringLiteral( "\\\\" ) );
+    text.replace( QLatin1Char( '"' ), QStringLiteral( "\\\"" ) );
+    return QLatin1Char( '"' ) + text + QLatin1Char( '"' );
+}
+
 VLMWrapper::VLMWrapper( vlm_t *_p_vlm )
 {
     p_vlm = _p_vlm;
+    // the commands have an order
+    thread.setMaxThreadCount( 1 );
+}
+
+void VLMWrapper::execute( const QString& command )
+{
+    // NOTE: Stopping a broadcast waits for its video window, which needs this thread.
+    thread.start( [vlm = p_vlm, command]()
+    {
+        vlm_message_t *message;
+        vlm_ExecuteCommand( vlm, qtu( command ), &message );
+        vlm_MessageDelete( message );
+    } );
+}
+
+void VLMWrapper::executeAndWait( const std::function<void()>& function )
+{
+    thread.start( function );
+    while( !thread.waitForDone( 10 ) )
+        QCoreApplication::processEvents( QEventLoop::ExcludeUserInputEvents );
 }
 
 VLMWrapper::~VLMWrapper()
 {
-    vlm_Delete( p_vlm );
+    executeAndWait( [this]() { vlm_Delete( p_vlm ); } );
 }
 
 int VLMWrapper::GetMedias( vlm_media_t **& array )
 {
-    int count;
+    int count = 0;
 
-    vlm_Control( p_vlm, VLM_GET_MEDIAS, &array, &count );
+    executeAndWait( [&]() { vlm_Control( p_vlm, VLM_GET_MEDIAS, &array, &count ); } );
     return count;
 }
 
@@ -655,10 +684,8 @@ void VLMWrapper::AddBroadcast( const QString& name, const QString& input,
                                const QString& inputOptions, const QString& output,
                                bool b_enabled, bool b_loop  )
 {
-    vlm_message_t *message;
-    QString command = "new \"" + name + "\" broadcast";
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    QString command = "new " + quoted( name ) + " broadcast";
+    execute( command );
     EditBroadcast( name, input, inputOptions, output, b_enabled, b_loop );
 }
 
@@ -666,62 +693,50 @@ void VLMWrapper::EditBroadcast( const QString& name, const QString& input,
                                 const QString& inputOptions, const QString& output,
                                 bool b_enabled, bool b_loop  )
 {
-    vlm_message_t *message;
     QString command;
 
-    command = "setup \"" + name + "\" inputdel all";
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    command = "setup " + quoted( name ) + " inputdel all";
+    execute( command );
 
     if( !input.isEmpty() )
     {
-        command = "setup \"" + name + "\" input \"" + input + "\"";
-        vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-        vlm_MessageDelete( message );
+        command = "setup " + quoted( name ) + " input " + quoted( input );
+        execute( command );
 
         QStringList options = inputOptions.split( " :", Qt::SkipEmptyParts );
 
         for( int i = 0; i < options.count(); i++ )
         {
-            command = "setup \"" + name + "\" option \"" + options[i].trimmed() + "\"";
-            vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-            vlm_MessageDelete( message );
+            command = "setup " + quoted( name ) + " option " + quoted( options[i].trimmed() );
+            execute( command );
         }
     }
 
     // also when it is empty, it may have been removed
-    command = "setup \"" + name + "\" output \"" + output + "\"";
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    command = "setup " + quoted( name ) + " output " + quoted( output );
+    execute( command );
     EnableItem( name, b_enabled );
 
-    command = "setup \"" + name + ( b_loop ? "\" loop" : "\" unloop" );
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    command = "setup " + quoted( name ) + ( b_loop ? " loop" : " unloop" );
+    execute( command );
 }
 
 void VLMWrapper::EnableItem( const QString& name, bool b_enable )
 {
-    vlm_message_t *message;
-    QString command = "setup \"" + name + ( b_enable ? "\" enabled" : "\" disabled" );
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    QString command = "setup " + quoted( name ) + ( b_enable ? " enabled" : " disabled" );
+    execute( command );
 }
 
 void VLMWrapper::DeleteItem( const QString& name )
 {
-    vlm_message_t *message;
-    QString command = "del \"" + name + "\"";
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    QString command = "del " + quoted( name );
+    execute( command );
 }
 
 void VLMWrapper::ControlBroadcast( const QString& name, int BroadcastStatus,
                                    unsigned int seek )
 {
-    vlm_message_t *message;
-
-    QString command = "control \"" + name + "\"";
+    QString command = "control " + quoted( name );
     switch( BroadcastStatus )
     {
     case ControlBroadcastPlay:
@@ -737,8 +752,7 @@ void VLMWrapper::ControlBroadcast( const QString& name, int BroadcastStatus,
         command += " seek " + QString::number( seek );
         break;
     }
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    execute( command );
 }
 
 void VLMWrapper::AddSchedule( const QString& name, const QString& input,
@@ -747,10 +761,8 @@ void VLMWrapper::AddSchedule( const QString& name, const QString& input,
                               int _scherepeatnumber, int _repeatDays,
                               bool b_enabled, const QString& mux )
 {
-    vlm_message_t *message;
-    QString command = "new \"" + name + "\" schedule";
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    QString command = "new " + quoted( name ) + " schedule";
+    execute( command );
     EditSchedule(  name, input, inputOptions, output, _schetime, _schedate,
             _scherepeatnumber, _repeatDays, b_enabled, mux );
 }
@@ -761,69 +773,57 @@ void VLMWrapper::EditSchedule( const QString& name, const QString& input,
                                int _scherepeatnumber, int _repeatDays,
                                bool b_enabled, const QString& mux )
 {
-    vlm_message_t *message;
     QString command;
 
-    command = "setup \"" + name + "\" inputdel all";
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    command = "setup " + quoted( name ) + " inputdel all";
+    execute( command );
 
     if( !input.isEmpty() )
     {
-        command = "setup \"" + name + "\" input \"" + input + "\"";
-        vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-        vlm_MessageDelete( message );
+        command = "setup " + quoted( name ) + " input " + quoted( input );
+        execute( command );
 
         QStringList options = inputOptions.split( " :", Qt::SkipEmptyParts );
         for( int i = 0; i < options.count(); i++ )
         {
-            command = "setup \"" + name + "\" option \"" + options[i].trimmed() + "\"";
-            vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-            vlm_MessageDelete( message );
+            command = "setup " + quoted( name ) + " option " + quoted( options[i].trimmed() );
+            execute( command );
         }
     }
 
     // also when it is empty, it may have been removed
-    command = "setup \"" + name + "\" output \"" + output + "\"";
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    command = "setup " + quoted( name ) + " output " + quoted( output );
+    execute( command );
 
     EnableItem( name, b_enabled );
 
     if( !mux.isEmpty() )
     {
-        command = "setup \"" + name + "\" mux \"" + mux + "\"";
-        vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-        vlm_MessageDelete( message );
+        command = "setup " + quoted( name ) + " mux " + quoted( mux );
+        execute( command );
     }
 
-    command = "setup \"" + name + "\" date \"" +
+    command = "setup " + quoted( name ) + " date \"" +
         _schedate.toString( "yyyy/MM/dd" )+ "-" +
         _schetime.toString( "hh:mm:ss" ) + "\"";
-    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-    vlm_MessageDelete( message );
+    execute( command );
 
     if( _scherepeatnumber > 0 )
     {
-       command = "setup \"" + name + "\" repeat \"" + QString::number(_scherepeatnumber) + "\"";
-       vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-       vlm_MessageDelete( message );
+       command = "setup " + quoted( name ) + " repeat \"" + QString::number(_scherepeatnumber) + "\"";
+       execute( command );
     }
 
     if( _repeatDays > 0 )
     {
-       command = "setup \"" + name + "\" period \"" + QString::number(_repeatDays) + "\"";
-       vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-       vlm_MessageDelete( message );
+       command = "setup " + quoted( name ) + " period \"" + QString::number(_repeatDays) + "\"";
+       execute( command );
     }
 }
 
-static bool ExecuteConfigCommand( vlm_t *vlm, const QString& action, QString filename, QString& error )
+static bool ExecuteConfigCommand( vlm_t *vlm, const QString& action, const QString& filename, QString& error )
 {
-    // The VLM parser unescapes backslashes and double quotes inside quoted arguments.
-    filename.replace( QLatin1Char( '\\' ), QStringLiteral( "\\\\" ) );
-    filename.replace( QLatin1Char( '"' ), QStringLiteral( "\\\"" ) );
-    const QString command = QStringLiteral( "%1 \"%2\"" ).arg( action, filename );
+    const QString command = action + " " + quoted( filename );
 
     vlm_message_t *message = nullptr;
     const int status = vlm_ExecuteCommand( vlm, qtu( command ), &message );
@@ -836,12 +836,16 @@ static bool ExecuteConfigCommand( vlm_t *vlm, const QString& action, QString fil
 
 bool VLMWrapper::SaveConfig( const QString& filename, QString& error )
 {
-    return ExecuteConfigCommand( p_vlm, QStringLiteral( "save" ), filename, error );
+    bool success = false;
+    executeAndWait( [&]() { success = ExecuteConfigCommand( p_vlm, QStringLiteral( "save" ), filename, error ); } );
+    return success;
 }
 
 bool VLMWrapper::LoadConfig( const QString& filename, QString& error )
 {
-    return ExecuteConfigCommand( p_vlm, QStringLiteral( "load" ), filename, error );
+    bool success = false;
+    executeAndWait( [&]() { success = ExecuteConfigCommand( p_vlm, QStringLiteral( "load" ), filename, error ); } );
+    return success;
 }
 
 void VLMDialog::toggleVisible()
