@@ -52,6 +52,8 @@ extern "C" char **environ;
 #endif
 
 #include <QApplication>
+#include <QFileDialog>
+#include <QDialog>
 #include <QFontDatabase>
 #include <QDate>
 #include <QMutex>
@@ -747,6 +749,38 @@ static int OpenDialogs( vlc_object_t *p_this )
     return OpenIntfCommon(p_this, false);
 }
 
+/* A question or a file chooser runs its own event loop inside of the code that
+ * opened it, often a handler of a page. Destroying the page from there is fatal,
+ * so these windows are closed first, as if the user cancelled them. */
+static void closeNestedDialogs( qt_intf_t *p_intf )
+{
+    constexpr int CHECKS = 2; // the code that opened the last one must return too
+    constexpr int MAX_TRIES = 100;
+
+    for (int i = 0, clear = 0; i < MAX_TRIES && clear < CHECKS; ++i)
+    {
+        bool nested = false;
+        QMetaObject::invokeMethod( p_intf->p_mi, [&nested] () {
+            QWidget * const modal = QApplication::activeModalWidget();
+            // the loop of the native file chooser is not one of Qt
+            nested = QThread::currentThread()->loopLevel() > 1 || qobject_cast<QFileDialog *>(modal);
+            if (!nested)
+                return;
+
+            if (QWidget * const popup = QApplication::activePopupWidget())
+                popup->close();
+            else if (const auto dialog = qobject_cast<QDialog *>(modal))
+                dialog->reject();
+            else if (modal)
+                modal->close();
+        }, Qt::BlockingQueuedConnection );
+
+        clear = nested ? 0 : clear + 1;
+        if (nested || clear < CHECKS)
+            vlc_tick_sleep( VLC_TICK_FROM_MS(10) );
+    }
+}
+
 /* close interface */
 static void Close( vlc_object_t *p_this )
 {
@@ -754,6 +788,8 @@ static void Close( vlc_object_t *p_this )
     auto p_intf = reinterpret_cast<qt_intf_t*>(intfThread->p_sys);
     if (p_intf)
     {
+        closeNestedDialogs(p_intf);
+
         //cleanup the interface
         QMetaObject::invokeMethod( p_intf->p_mi, [p_intf] () {
             ThreadCleanup(p_intf, CLEANUP_INTF_CLOSED);
