@@ -39,6 +39,7 @@
 #include <vlc_plugin.h>
 #include <vlc_access.h>
 #include <vlc_meta.h>
+#include <vlc_network.h>
 #include <vlc_tls.h>
 #include <vlc_url.h>
 #include <vlc_strings.h>
@@ -707,6 +708,9 @@ static int Connect( stream_t *p_access )
     /* Other fatal error */
     else if( p_sys->i_code >= 400 )
     {
+        char reason[32];
+        snprintf( reason, sizeof (reason), "HTTP %d", p_sys->i_code );
+        vlc_net_SetErrorReason( reason );
         msg_Err( p_access, "error: %s", psz );
         free( psz );
         goto error;

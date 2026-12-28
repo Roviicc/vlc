@@ -35,6 +35,7 @@
 #endif
 #include <assert.h>
 #include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #ifdef HAVE_SYS_UIO_H
 # include <sys/uio.h>
@@ -47,7 +48,10 @@
 #endif
 
 #include <vlc_common.h>
+#include <vlc_charset.h>
+#include <vlc_threads.h>
 #include <vlc_tls.h>
+#include <vlc_network.h>
 #include <vlc_interrupt.h>
 
 ssize_t vlc_tls_Read(vlc_tls_t *session, void *buf, size_t len, bool waitall)
@@ -301,6 +305,31 @@ static vlc_tls_t *vlc_tls_SocketAddrInfo(const struct addrinfo *restrict info)
     return sk;
 }
 
+static thread_local char vlc_net_error_reason[256];
+
+void vlc_net_SetErrorReason(const char *reason)
+{
+    if (reason == NULL)
+        reason = "";
+    snprintf(vlc_net_error_reason, sizeof (vlc_net_error_reason), "%s", reason);
+    EnsureUTF8(vlc_net_error_reason); /* it may have been cut */
+}
+
+void vlc_net_SetResolveError(int val)
+{
+#ifdef _WIN32
+    /* gai_strerror() is not UTF-8 there, the codes are those of Winsock */
+    vlc_net_SetErrorReason(vlc_strerror(val));
+#else
+    vlc_net_SetErrorReason(gai_strerror(val));
+#endif
+}
+
+const char *vlc_net_GetErrorReason(void)
+{
+    return vlc_net_error_reason[0] ? vlc_net_error_reason : NULL;
+}
+
 /**
  * Waits for pending transport layer socket connection.
  */
@@ -330,9 +359,11 @@ static int vlc_tls_WaitConnect(vlc_tls_t *tls)
 
     if (val != 0)
     {
+        vlc_net_SetErrorReason(vlc_strerror(val));
         errno = val;
         return -1;
     }
+    vlc_net_SetErrorReason(NULL);
     return 0;
 }
 
@@ -344,14 +375,24 @@ static ssize_t vlc_tls_Connect(vlc_tls_t *tls)
     const vlc_tls_socket_t *sock = (vlc_tls_socket_t *)tls;
 
     if (connect(sock->fd, sock->peer, sock->peerlen) == 0)
+    {
+        vlc_net_SetErrorReason(NULL);
         return 0;
+    }
+
+    const int err = net_errno;
 #ifndef _WIN32
-    if (errno != EINPROGRESS)
-        return -1;
+    if (err != EINPROGRESS)
 #else
-    if (WSAGetLastError() != WSAEWOULDBLOCK)
-        return -1;
+    if (err != WSAEWOULDBLOCK)
 #endif
+    {
+        vlc_net_SetErrorReason(vlc_strerror(err));
+#ifndef _WIN32
+        errno = err;
+#endif
+        return -1;
+    }
     return vlc_tls_WaitConnect(tls);
 }
 
@@ -376,6 +417,7 @@ static ssize_t vlc_tls_ConnectWrite(vlc_tls_t *tls,
     ret = vlc_sendmsg(sock->fd, &msg, MSG_FASTOPEN);
     if (ret >= 0)
     {   /* Fast open in progress */
+        vlc_net_SetErrorReason(NULL);
         return ret;
     }
 
@@ -386,7 +428,12 @@ static ssize_t vlc_tls_ConnectWrite(vlc_tls_t *tls,
     }
     else
     if (errno != EOPNOTSUPP)
+    {
+        const int err = errno;
+        vlc_net_SetErrorReason(vlc_strerror(err));
+        errno = err;
         return -1;
+    }
     /* Fast open not supported or disabled... fallback to normal mode */
 #endif
 
@@ -445,6 +492,7 @@ vlc_tls_t *vlc_tls_SocketOpenTCP(vlc_object_t *obj, const char *name,
     {   /* TODO: C locale for gai_strerror() */
         msg_Err(obj, "cannot resolve %s port %u: %s", name, port,
                 gai_strerror(val));
+        vlc_net_SetResolveError(val);
         return NULL;
     }
 

@@ -55,6 +55,7 @@
 #include <vlc_fs.h>
 #include <vlc_strings.h>
 #include <vlc_modules.h>
+#include <vlc_network.h>
 #include <vlc_stream.h>
 #include <vlc_stream_extractor.h>
 #include <vlc_renderer_discovery.h>
@@ -2864,6 +2865,13 @@ static void InputDisplayOpenError( input_thread_t *p_input, const char *psz_mrl 
         }
         vlc_close( fd );
     }
+    else if( vlc_net_GetErrorReason() != NULL )
+    {   /* the network says why */
+        vlc_dialog_display_error( p_input, _("Your media can't be opened"),
+                                  _("VLC could not open the file \"%s\" (%s)."),
+                                  psz_mrl, vlc_net_GetErrorReason() );
+        return;
+    }
 
     vlc_dialog_display_error( p_input, _("Your media can't be opened"),
                               _("VLC is unable to open the MRL '%s'."
@@ -2986,6 +2994,7 @@ static int InputSourceInit( input_source_t *in, input_thread_t *p_input,
         else
             es_out = priv->p_es_out;
 
+        vlc_net_SetErrorReason( NULL );
         if( es_out )
             in->p_demux = InputDemuxNew( p_input, &es_out->out, in, url,
                                          psz_demux, psz_newanchor ? psz_newanchor : psz_anchor );

@@ -42,6 +42,7 @@
 #include "../libvlc.h"
 
 #include <vlc_tls.h>
+#include <vlc_network.h>
 #include <vlc_modules.h>
 #include <vlc_interrupt.h>
 
@@ -232,6 +233,7 @@ vlc_tls_t *vlc_tls_SocketOpenTLS(vlc_tls_client_t *creds, const char *name,
     {   /* TODO: C locale for gai_strerror() */
         msg_Err(creds, "cannot resolve %s port %u: %s", name, port,
                 gai_strerror(val));
+        vlc_net_SetResolveError(val);
         return NULL;
     }
 
