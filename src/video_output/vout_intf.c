@@ -80,6 +80,8 @@ static int SubMarginCallback( vlc_object_t *, char const *,
                               vlc_value_t, vlc_value_t, void * );
 static int CoveredBottomCallback( vlc_object_t *, char const *,
                                   vlc_value_t, vlc_value_t, void * );
+static int CoveredTopCallback( vlc_object_t *, char const *,
+                               vlc_value_t, vlc_value_t, void * );
 static int SecondarySubMarginCallback( vlc_object_t *, char const *,
                                        vlc_value_t, vlc_value_t, void * );
 static int ViewpointCallback( vlc_object_t *, char const *,
@@ -348,9 +350,11 @@ void vout_CreateVars( vout_thread_t *p_vout )
     var_AddCallback( p_vout, "secondary-sub-margin", SecondarySubMarginCallback, NULL );
 
     /* Height of the controls that the interface shows over the video, in pixels
-     * of the window: the texts are moved above them */
+     * of the window: the texts are moved away from them */
     var_Create( p_vout, "covered-bottom", VLC_VAR_INTEGER );
     var_AddCallback( p_vout, "covered-bottom", CoveredBottomCallback, NULL );
+    var_Create( p_vout, "covered-top", VLC_VAR_INTEGER );
+    var_AddCallback( p_vout, "covered-top", CoveredTopCallback, NULL );
 
     /* Mouse coordinates */
     var_Create( p_vout, "mouse-button-down", VLC_VAR_INTEGER );
@@ -421,6 +425,7 @@ void vout_IntfDeinit(vlc_object_t *obj)
     var_DelCallback(obj, "sub-margin", SubMarginCallback, NULL);
     var_DelCallback(obj, "secondary-sub-margin", SecondarySubMarginCallback, NULL);
     var_DelCallback(obj, "covered-bottom", CoveredBottomCallback, NULL);
+    var_DelCallback(obj, "covered-top", CoveredTopCallback, NULL);
     var_DelCallback(obj, "sub-filter", SubFilterCallback, NULL);
     var_DelCallback(obj, "sub-source", SubSourceCallback, NULL);
     var_DelCallback(obj, "video-filter", VideoFilterCallback, NULL);
@@ -842,6 +847,16 @@ static int CoveredBottomCallback( vlc_object_t *p_this, char const *psz_cmd,
     VLC_UNUSED(psz_cmd); VLC_UNUSED(oldval); VLC_UNUSED(p_data);
 
     vout_ChangeCoveredBottom(p_vout, newval.i_int > 0 ? newval.i_int : 0);
+    return VLC_SUCCESS;
+}
+
+static int CoveredTopCallback( vlc_object_t *p_this, char const *psz_cmd,
+                               vlc_value_t oldval, vlc_value_t newval, void *p_data)
+{
+    vout_thread_t *p_vout = (vout_thread_t *)p_this;
+    VLC_UNUSED(psz_cmd); VLC_UNUSED(oldval); VLC_UNUSED(p_data);
+
+    vout_ChangeCoveredTop(p_vout, newval.i_int > 0 ? newval.i_int : 0);
     return VLC_SUCCESS;
 }
 

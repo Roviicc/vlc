@@ -679,6 +679,14 @@ void vout_ChangeCoveredBottom(vout_thread_t *vout, unsigned height)
         spu_ChangeCoveredBottom(sys->spu, height);
 }
 
+void vout_ChangeCoveredTop(vout_thread_t *vout, unsigned height)
+{
+    vout_thread_sys_t *sys = VOUT_THREAD_TO_SYS(vout);
+    assert(!sys->dummy);
+    if (likely(sys->spu != NULL))
+        spu_ChangeCoveredTop(sys->spu, height);
+}
+
 void vout_ChangeViewpoint(vout_thread_t *vout,
                           const vlc_viewpoint_t *p_viewpoint)
 {
