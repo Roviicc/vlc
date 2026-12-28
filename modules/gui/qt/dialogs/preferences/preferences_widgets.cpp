@@ -183,7 +183,10 @@ ConfigControl *ConfigControl::createControl( module_config_t *item,
 void
 VStringConfigControl::doApply()
 {
+    if( isUntouched() )
+        return;
     config_PutPsz( getName(), qtu( getValue() ) );
+    displayed();
 }
 
 void VStringConfigControl::storeValue()
@@ -396,6 +399,7 @@ FontConfigControl::FontConfigControl( module_config_t *_p_item, QWidget *p ) :
     {
         label->setToolTip( formatTooltip( qfut(p_item->psz_longtext) ) );
     }
+    displayed();
 }
 
 FontConfigControl::FontConfigControl( module_config_t *_p_item,
@@ -411,6 +415,7 @@ FontConfigControl::FontConfigControl( module_config_t *_p_item,
     {
         label->setToolTip( formatTooltip( qfut(p_item->psz_longtext) ) );
     }
+    displayed();
 }
 
 void FontConfigControl::insertInto( QGridLayout *l, int line )
@@ -492,6 +497,9 @@ void StringListConfigControl::finish(module_config_t *p_module_config )
 
     if(!p_module_config) return;
 
+    const char *current = p_item->value.psz ? p_item->value.psz : "";
+    int index = -1;
+
     char **values, **texts;
     ssize_t count = config_GetPszChoices( p_item->psz_name, &values, &texts );
     for( ssize_t i = 0; i < count && texts; i++ )
@@ -500,13 +508,18 @@ void StringListConfigControl::finish(module_config_t *p_module_config )
             continue;
 
         combo->addItem( qfu(texts[i]), QVariant( qfu(values[i])) );
-        if( !strcmp( p_item->value.psz ? p_item->value.psz : "", values[i] ) )
-            combo->setCurrentIndex( combo->count() - 1 );
+        if( !strcmp( current, values[i] ) )
+            index = combo->count() - 1;
         free( texts[i] );
         free( values[i] );
     }
     free( texts );
     free( values );
+
+    /* a value that is not in the list, or none */
+    if( index == -1 )
+        combo->setPlaceholderText( *current ? qfu( current ) : qtr( "Default" ) );
+    combo->setCurrentIndex( index );
 
     if( p_module_config->psz_longtext )
     {
@@ -517,6 +530,7 @@ void StringListConfigControl::finish(module_config_t *p_module_config )
     }
     if( label )
         label->setBuddy( combo );
+    displayed();
 }
 
 void StringListConfigControl::changeVisibility( bool visible )
@@ -649,6 +663,7 @@ void ModuleConfigControl::finish( )
     }
     if( label )
         label->setBuddy( combo );
+    displayed();
 }
 
 void ModuleConfigControl::changeVisibility( bool visible )
@@ -825,7 +840,10 @@ void ModuleListConfigControl::onUpdate()
 void
 VIntConfigControl::doApply()
 {
+    if( isUntouched() )
+        return;
     config_PutInt( getName(), getValue() );
+    displayed();
 }
 
 void VIntConfigControl::storeValue()
@@ -999,17 +1017,24 @@ void IntegerListConfigControl::finish( module_config_t *p_module_config )
 
     int64_t *values;
     char **texts;
+    int index = -1;
     ssize_t count = config_GetIntChoices( p_module_config->psz_name,
                                           &values, &texts );
     for( ssize_t i = 0; i < count; i++ )
     {
         combo->addItem( qfut(texts[i]), qlonglong(values[i]) );
         if( p_module_config->value.i == values[i] )
-            combo->setCurrentIndex( combo->count() - 1 );
+            index = combo->count() - 1;
         free( texts[i] );
     }
     free( texts );
     free( values );
+
+    /* a value that is not in the list */
+    if( index == -1 )
+        combo->setPlaceholderText( QString::number( p_module_config->value.i ) );
+    combo->setCurrentIndex( index );
+
     if( p_item->psz_longtext )
     {
         QString tipText = qfut(p_item->psz_longtext );
@@ -1019,6 +1044,7 @@ void IntegerListConfigControl::finish( module_config_t *p_module_config )
     }
     if( label )
         label->setBuddy( combo );
+    displayed();
 }
 
 void IntegerListConfigControl::changeVisibility( bool visible )
