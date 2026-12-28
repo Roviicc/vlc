@@ -146,7 +146,7 @@ MediaInfoDialog::MediaInfoDialog(qt_intf_t *_p_intf,
     if( p_item )
         updateAllTabs( p_item );
 
-    restoreWidgetPosition( "Mediainfo", QSize( 680 , 720 ) );
+    restoreWidgetPosition( "Mediainfo", QSize( 680 , 752 ) );
 }
 
 MediaInfoDialog::~MediaInfoDialog()
