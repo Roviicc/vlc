@@ -498,6 +498,8 @@ static void ResetPosition( input_thread_t *p_input )
  * Main loop: Fill buffers from access, and demux
  *****************************************************************************/
 
+static void InputDisplayOpenError( input_thread_t *, const char * );
+
 /**
  * MainLoopDemux
  * It asks the demuxer to demux some data
@@ -562,6 +564,16 @@ static void MainLoopDemux( input_thread_t *p_input, bool *pb_changed )
     }
     else if( i_ret == VLC_DEMUXER_EGENERIC )
     {
+        /* A playlist or folder that can't be read never played anything */
+        const bool b_list = p_demux->ops != NULL ? p_demux->ops->demux.demux == NULL
+                                                 : p_demux->pf_demux == NULL;
+        if( b_list && p_priv->type == INPUT_TYPE_PLAYBACK )
+        {
+            char *psz_uri = input_item_GetURI( p_priv->p_item );
+            if( psz_uri != NULL )
+                InputDisplayOpenError( p_input, psz_uri );
+            free( psz_uri );
+        }
         input_ChangeState( p_input, ERROR_S, VLC_TICK_INVALID );
     }
     else if( p_priv->i_slave > 0 )
