@@ -336,10 +336,10 @@ Widgets.PageExt {
 
                 emptyIcon: {
                     switch (root.model.error) {
-                    case NetworkMediaModel.ERROR_PERMISSION:
+                    case NetworkMediaModel.BROWSE_ERROR_PERMISSION:
                         return VLCIcons.lock
-                    case NetworkMediaModel.ERROR_NOT_FOUND:
-                    case NetworkMediaModel.ERROR_UNREACHABLE:
+                    case NetworkMediaModel.BROWSE_ERROR_NOT_FOUND:
+                    case NetworkMediaModel.BROWSE_ERROR_UNREACHABLE:
                         return VLCIcons.disconnected
                     default:
                         return VLCIcons.folder
@@ -348,10 +348,10 @@ Widgets.PageExt {
 
                 emptyText: {
                     switch (root.model.error) {
-                    case NetworkMediaModel.ERROR_PERMISSION:
+                    case NetworkMediaModel.BROWSE_ERROR_PERMISSION:
                         return qsTr("You don't have permission to open this folder.")
-                    case NetworkMediaModel.ERROR_NOT_FOUND:
-                    case NetworkMediaModel.ERROR_UNREACHABLE:
+                    case NetworkMediaModel.BROWSE_ERROR_NOT_FOUND:
+                    case NetworkMediaModel.BROWSE_ERROR_UNREACHABLE:
                         return qsTr("VLC can't reach this folder.\nCheck that the device is on and connected.")
                     default:
                         return qsTr("Nothing to see here, go back.")
@@ -376,8 +376,8 @@ Widgets.PageExt {
 
                     // trying again doesn't give the permission
                     visible: !emptyPage.filtered
-                             && (root.model.error === NetworkMediaModel.ERROR_UNREACHABLE
-                                 || root.model.error === NetworkMediaModel.ERROR_NOT_FOUND)
+                             && (root.model.error === NetworkMediaModel.BROWSE_ERROR_UNREACHABLE
+                                 || root.model.error === NetworkMediaModel.BROWSE_ERROR_NOT_FOUND)
                     focus: visible
 
                     iconTxt: VLCIcons.sync

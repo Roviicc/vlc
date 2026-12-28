@@ -135,7 +135,7 @@ public:
         emit q->errorChanged();
 
         // the page tells why the folder is empty
-        if (error != NetworkMediaModel::ERROR_NONE && m_treeItem.media)
+        if (error != NetworkMediaModel::BROWSE_ERROR_NONE && m_treeItem.media)
             Toaster::getInstance()->dismissError(m_treeItem.media->psz_uri);
     }
 
@@ -148,16 +148,16 @@ public:
         {
             const QFileInfo folder(url.toLocalFile());
             if (!folder.exists())
-                return NetworkMediaModel::ERROR_NOT_FOUND;
+                return NetworkMediaModel::BROWSE_ERROR_NOT_FOUND;
             if (!folder.isReadable() || (folder.isDir() && !folder.isExecutable()))
-                return NetworkMediaModel::ERROR_PERMISSION;
-            return NetworkMediaModel::ERROR_NONE;
+                return NetworkMediaModel::BROWSE_ERROR_PERMISSION;
+            return NetworkMediaModel::BROWSE_ERROR_NONE;
         }
 
         // -EINTR: another folder is being displayed
         if (status == VLC_SUCCESS || status == -EINTR)
-            return NetworkMediaModel::ERROR_NONE;
-        return NetworkMediaModel::ERROR_UNREACHABLE;
+            return NetworkMediaModel::BROWSE_ERROR_NONE;
+        return NetworkMediaModel::BROWSE_ERROR_UNREACHABLE;
     }
 
     void setIntexedState(const QString &uri, bool indexed)
@@ -408,7 +408,7 @@ public:
         if ( l->listener == nullptr )
             return false;
 
-        setError(NetworkMediaModel::ERROR_NONE);
+        setError(NetworkMediaModel::BROWSE_ERROR_NONE);
 
         if (m_treeItem.media)
         {
@@ -531,7 +531,7 @@ public:
     struct ListenerCb;
 private:
     vlc_preparser_req *m_parserReq;
-    NetworkMediaModel::Error m_error = NetworkMediaModel::ERROR_NONE;
+    NetworkMediaModel::Error m_error = NetworkMediaModel::BROWSE_ERROR_NONE;
 };
 
 // NetworkMediaModel::ListenerCb implementation
@@ -1141,7 +1141,7 @@ void NetworkMediaModelPrivate::ListenerCb::onItemPreparseEnded(MediaTreePtr, inp
 
         NetworkMediaModelPrivate* const d = model->d_func();
 
-        d->setError(d->m_items.empty() ? d->findError(status) : NetworkMediaModel::ERROR_NONE);
+        d->setError(d->m_items.empty() ? d->findError(status) : NetworkMediaModel::BROWSE_ERROR_NONE);
 
         // an empty folder, or one that can't be opened, is loaded too
         if (d->m_revision == 0)

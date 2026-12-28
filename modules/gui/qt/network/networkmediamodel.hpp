@@ -129,10 +129,10 @@ public:
 
     /// why the content of the folder can't be listed
     enum Error {
-        ERROR_NONE = 0,
-        ERROR_NOT_FOUND,
-        ERROR_PERMISSION,
-        ERROR_UNREACHABLE,
+        BROWSE_ERROR_NONE = 0,
+        BROWSE_ERROR_NOT_FOUND,
+        BROWSE_ERROR_PERMISSION,
+        BROWSE_ERROR_UNREACHABLE,
     };
     Q_ENUM(Error)
 
