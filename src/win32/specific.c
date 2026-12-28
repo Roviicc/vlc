@@ -29,6 +29,7 @@
 # define UNICODE
 #endif
 #include <vlc_common.h>
+#include <vlc_url.h>
 #include "../libvlc.h"
 #include "../lib/libvlc_internal.h"
 
@@ -69,98 +70,121 @@ typedef struct
     char data[];
 } vlc_ipc_data_t;
 
+#if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
+/* The player that the user sees, and neither a program that uses libvlc nor a
+ * conversion in a terminal: files from the file manager can be sent to it. */
+static bool IsPlayer( libvlc_int_t *vlc )
+{
+    if( var_InheritBool( vlc, "ignore-config" ) )
+        return false;
+
+    char *intf = var_InheritString( vlc, "intf" );
+    bool ret = intf == NULL || *intf == '\0'
+            || !strncmp( intf, "any", 3 ) || !strncmp( intf, "qt", 2 )
+            || !strncmp( intf, "skins2", 6 );
+    free( intf );
+    return ret;
+}
+
+/* Sends the files and their input options to another instance */
+static void SendFiles( libvlc_int_t *vlc, HWND ipcwindow,
+                       int argc, const char *const argv[] )
+{
+    char *uris[argc];
+    size_t size = sizeof (vlc_ipc_data_t);
+
+    for( int i = 0; i < argc; i++ )
+    {
+        /* A relative path is only valid in this process */
+        uris[i] = NULL;
+        if( argv[i][0] != ':' && strstr( argv[i], "://" ) == NULL )
+            uris[i] = vlc_path2uri( argv[i], NULL );
+        if( uris[i] == NULL )
+            uris[i] = strdup( argv[i] );
+        if( unlikely(uris[i] == NULL) )
+            abort();
+        size += sizeof (size_t) + strlen( uris[i] ) + 1;
+    }
+
+    vlc_ipc_data_t *data = malloc( size );
+    if( unlikely(data == NULL) )
+        abort();
+
+    data->argc = argc;
+    data->enqueue = var_InheritBool( vlc, "playlist-enqueue" );
+
+    size_t offset = 0;
+    for( int i = 0; i < argc; i++ )
+    {
+        size_t len = strlen( uris[i] ) + 1;
+        memcpy( &data->data[offset], &len, sizeof (size_t) );
+        offset += sizeof (size_t);
+        memcpy( &data->data[offset], uris[i], len );
+        offset += len;
+        free( uris[i] );
+    }
+
+    /* Windows only lets the process that the user started come to the front,
+     * pass that on to the one that plays */
+    DWORD pid;
+    if( GetWindowThreadProcessId( ipcwindow, &pid ) )
+        AllowSetForegroundWindow( pid );
+
+    COPYDATASTRUCT wm_data = {
+        .dwData = 0, .cbData = size, .lpData = data,
+    };
+    SendMessage( ipcwindow, WM_COPYDATA, 0, (LPARAM)&wm_data );
+    free( data );
+}
+#endif
+
 void system_Configure( libvlc_int_t *p_this, int i_argc, const char *const ppsz_argv[] )
 {
 #if WINAPI_FAMILY_PARTITION(WINAPI_PARTITION_DESKTOP)
-    if( var_InheritBool( p_this, "one-instance" )
-     || ( var_InheritBool( p_this, "one-instance-when-started-from-file" )
-       && var_InheritBool( p_this, "started-from-file" ) ) )
+    const bool always = var_InheritBool( p_this, "one-instance" );
+    const bool from_file =
+        var_InheritBool( p_this, "one-instance-when-started-from-file" );
+    /* use the instance that runs already, if there is one */
+    const bool reuse = always
+        || ( from_file && var_InheritBool( p_this, "started-from-file" ) );
+
+    /* An instance that was opened without a file has to listen too, else the
+     * next file from the file manager would open a second window. */
+    if( !reuse && !( from_file && IsPlayer( p_this ) ) )
+        return;
+
+    /* A named mutex, so that instances started together wait for each other */
+    HANDLE hmutex = CreateMutex( NULL, FALSE, L"VLC ipc " TEXT(VERSION) );
+    if( hmutex == NULL )
     {
-        HANDLE hmutex;
-
-        msg_Info( p_this, "one instance mode ENABLED");
-
-        /* Use a named mutex to check if another instance is already running */
-        if( !( hmutex = CreateMutex( 0, TRUE, L"VLC ipc " TEXT(VERSION) ) ) )
-        {
-            /* Failed for some reason. Just ignore the option and go on as
-             * normal. */
-            msg_Err( p_this, "one instance mode DISABLED "
-                     "(mutex couldn't be created)" );
-            return;
-        }
-
-        if( GetLastError() != ERROR_ALREADY_EXISTS )
-        {
-            libvlc_InternalAddIntf( p_this, "win_msg,none" );
-            /* Initialization done.
-             * Release the mutex to unblock other instances */
-            ReleaseMutex( hmutex );
-        }
-        else
-        {
-            /* Another instance is running */
-
-            HWND ipcwindow;
-
-            /* Wait until the 1st instance is initialized */
-            WaitForSingleObject( hmutex, INFINITE );
-
-            /* Locate the window created by the IPC helper thread of the
-             * 1st instance */
-            if( !( ipcwindow = FindWindow( 0, L"VLC ipc " TEXT(VERSION) ) ) )
-            {
-                msg_Err( p_this, "one instance mode DISABLED "
-                         "(couldn't find 1st instance of program)" );
-                ReleaseMutex( hmutex );
-                return;
-            }
-
-            /* We assume that the remaining parameters are filenames
-             * and their input options */
-            if( i_argc > 0 )
-            {
-                COPYDATASTRUCT wm_data;
-                int i_opt;
-                vlc_ipc_data_t *p_data;
-                size_t i_data = sizeof (*p_data);
-
-                for( i_opt = 0; i_opt < i_argc; i_opt++ )
-                {
-                    i_data += sizeof (size_t);
-                    i_data += strlen( ppsz_argv[ i_opt ] ) + 1;
-                }
-
-                p_data = malloc( i_data );
-                p_data->argc = i_argc;
-                p_data->enqueue = var_InheritBool( p_this, "playlist-enqueue" );
-                i_data = 0;
-                for( i_opt = 0; i_opt < i_argc; i_opt++ )
-                {
-                    size_t i_len = strlen( ppsz_argv[ i_opt ] ) + 1;
-                    memcpy( &p_data->data[i_data], &i_len, sizeof (size_t) );
-                    i_data += sizeof (size_t);
-                    memcpy( &p_data->data[i_data], ppsz_argv[ i_opt ], i_len );
-                    i_data += i_len;
-                }
-                i_data += sizeof (*p_data);
-
-                /* Send our playlist items to the 1st instance */
-                wm_data.dwData = 0;
-                wm_data.cbData = i_data;
-                wm_data.lpData = p_data;
-                SendMessage( ipcwindow, WM_COPYDATA, 0, (LPARAM)&wm_data );
-            }
-
-            /* Initialization done.
-             * Release the mutex to unblock other instances */
-            ReleaseMutex( hmutex );
-
-            /* Bye bye */
-            system_End( );
-            exit( 0 );
-        }
+        /* Failed for some reason. Just ignore the option and go on as
+         * normal. */
+        msg_Err( p_this, "one instance mode DISABLED "
+                 "(mutex couldn't be created)" );
+        return;
     }
+    WaitForSingleObject( hmutex, INFINITE );
+
+    /* The window created by the IPC helper thread of a running instance */
+    HWND ipcwindow = reuse ? FindWindow( 0, L"VLC ipc " TEXT(VERSION) ) : NULL;
+    if( ipcwindow == NULL )
+    {
+        msg_Dbg( p_this, "listening to files from other instances" );
+        libvlc_InternalAddIntf( p_this, "win_msg,none" );
+        ReleaseMutex( hmutex );
+        CloseHandle( hmutex );
+        return;
+    }
+
+    if( i_argc > 0 )
+        SendFiles( p_this, ipcwindow, i_argc, ppsz_argv );
+
+    ReleaseMutex( hmutex );
+    CloseHandle( hmutex );
+
+    /* Bye bye */
+    system_End( );
+    exit( 0 );
 #endif
 }
 

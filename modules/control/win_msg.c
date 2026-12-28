@@ -30,7 +30,6 @@
 #include <vlc_plugin.h>
 #include <vlc_interface.h>
 #include <vlc_playlist.h>
-#include <vlc_url.h> // FIXME: move URL generation to calling process
 #include <vlc_input_item.h>
 
 #include <windows.h>
@@ -62,9 +61,9 @@ static void add_to_playlist(intf_thread_t *intf, const char *uri,
     input_item_AddOptions(media, options_count, options, VLC_INPUT_OPTION_TRUSTED);
 
     vlc_playlist_Lock(playlist);
-    vlc_playlist_AppendOne(playlist, media);
-    if (play_now)
-        vlc_playlist_Start(playlist);
+    /* vlc_playlist_Start() does nothing when something else is playing */
+    if (vlc_playlist_AppendOne(playlist, media) == VLC_SUCCESS && play_now)
+        vlc_playlist_PlayAt(playlist, vlc_playlist_Count(playlist) - 1);
     vlc_playlist_Unlock(playlist);
     input_item_Release(media);
 }
@@ -113,17 +112,11 @@ static LRESULT CALLBACK WMCOPYWNDPROC(HWND hwnd, UINT uMsg,
                     i_options++;
                 }
 
-#warning URI conversion must be done in calling process instead!
-                /* FIXME: This breaks relative paths if calling vlc.exe is
-                 * started from a different working directory. */
-                char *psz_URI = NULL;
-                if( strstr( ppsz_argv[i_opt], "://" ) == NULL )
-                    psz_URI = vlc_path2uri( ppsz_argv[i_opt], NULL );
-                add_to_playlist(intf, (psz_URI != NULL) ? psz_URI : ppsz_argv[i_opt],
+                /* The calling process sends URIs, it knows its own working directory */
+                add_to_playlist(intf, ppsz_argv[i_opt],
                                 (i_opt == 0 && !p_data->enqueue), i_options,
                                 (char const **)( i_options ? &ppsz_argv[i_opt+1] : NULL ));
                 i_opt += i_options;
-                free( psz_URI );
             }
 
             free( ppsz_argv );

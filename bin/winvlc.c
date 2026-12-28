@@ -37,6 +37,7 @@
 #define CONST_VTABLE /* COM vtables are const */
 
 #include <vlc/vlc.h>
+#include <wctype.h>
 #include <windows.h>
 #include <shellapi.h>
 
@@ -94,6 +95,17 @@ static char **RunVerbServer(size_t *count, const char **option);
 static BOOL IsEmbeddingArg(const wchar_t *arg)
 {
     return (arg[0] == L'-' || arg[0] == L'/') && !_wcsicmp(arg + 1, L"Embedding");
+}
+
+/* Only whole paths and no option: that is what the file manager sends for
+ * "Open with" and for files that are dropped on vlc.exe or on its shortcut */
+static BOOL OnlyFiles(int argc, wchar_t **wargv)
+{
+    for (int i = 1; i < argc; i++)
+        if (wcsncmp(wargv[i], L"\\\\", 2)
+         && (!iswalpha(wargv[i][0]) || wcsncmp(wargv[i] + 1, L":\\", 2)))
+            return FALSE;
+    return argc > 1;
 }
 
 int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance,
@@ -175,6 +187,8 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance,
         if (files_option != NULL)
             argv[j++] = strdup(files_option);
     }
+    else if (OnlyFiles(argc, wargv))
+        argv[j++] = strdup("--started-from-file");
     for (int i = 1; i < argc; i++)
     {
         if (IsEmbeddingArg(wargv[i]))
