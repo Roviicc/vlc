@@ -50,6 +50,7 @@
 #include <QVBoxLayout>
 #include <QWindow>
 
+#include <algorithm>
 #include <cassert>
 
 SoutDialog::SoutDialog( QWindow *parent, qt_intf_t *_p_intf, const QString& inputChain )
@@ -82,7 +83,7 @@ SoutDialog::SoutDialog( QWindow *parent, qt_intf_t *_p_intf, const QString& inpu
 
     const auto buttonBox = new QDialogButtonBox;
     buttonBox->setContentsMargins( 24, 14, 24, 14 );
-    buttonBox->addButton( qtr( "Stream" ), QDialogButtonBox::AcceptRole );
+    const auto streamButton = buttonBox->addButton( qtr( "Stream" ), QDialogButtonBox::AcceptRole );
     buttonBox->addButton( qtr( "Cancel" ), QDialogButtonBox::RejectRole );
     connect( buttonBox, &QDialogButtonBox::accepted, this, &SoutDialog::accept );
     connect( buttonBox, &QDialogButtonBox::rejected, this, &SoutDialog::reject );
@@ -99,6 +100,16 @@ SoutDialog::SoutDialog( QWindow *parent, qt_intf_t *_p_intf, const QString& inpu
     connect( m_transcode, &QCheckBox::toggled, this, &SoutDialog::updateChain );
     connect( m_transcode, &QCheckBox::toggled, m_profile, &QWidget::setEnabled );
     connect( m_profile, &VLCProfileSelector::optionsChanged, this, &SoutDialog::updateChain );
+
+    // without a destination nothing would happen, but the text can be written by hand
+    connect( m_chainEdit, &QTextEdit::textChanged, this, [this, streamButton]()
+    {
+        const bool hasDestination = m_localOutput->isChecked()
+            || std::any_of( m_destinations.cbegin(), m_destinations.cend(), [this]( VirtualDestBox *box ) {
+                   return !box->getMRL( m_profile->getMux() ).isEmpty();
+               } );
+        streamButton->setEnabled( hasDestination || m_chainEdit->toPlainText() != chain );
+    } );
 
     updateChain();
 
