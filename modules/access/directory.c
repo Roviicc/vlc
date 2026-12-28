@@ -39,6 +39,7 @@
 #include <vlc_input_item.h>
 
 #include <vlc_fs.h>
+#include <vlc_interrupt.h>
 #include <vlc_url.h>
 
 typedef struct
@@ -142,7 +143,9 @@ static int DirRead (stream_t *access, input_item_node_t *node)
     struct vlc_readdir_helper rdh;
     vlc_readdir_helper_init(&rdh, access, node);
 
-    while (ret == VLC_SUCCESS && (entry = vlc_readdir(sys->dir)) != NULL)
+    /* a big folder or a slow disk takes time, stop when nobody waits for it */
+    while (ret == VLC_SUCCESS && !vlc_killed()
+        && (entry = vlc_readdir(sys->dir)) != NULL)
     {
         struct stat st;
         int type;

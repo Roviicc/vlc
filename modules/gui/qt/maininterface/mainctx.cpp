@@ -279,7 +279,8 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
     const struct vlc_preparser_cfg cfg = []{
         struct vlc_preparser_cfg cfg{};
         cfg.types = VLC_PREPARSER_TYPE_PARSE;
-        cfg.max_parser_threads = 1;
+        // a folder that doesn't answer must not prevent from opening another one
+        cfg.max_parser_threads = 2;
         cfg.timeout = 0;
         cfg.external_process = false;
         return cfg;

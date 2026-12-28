@@ -170,13 +170,13 @@ media_subtree_preparse_ended(vlc_preparser_req *req, int status, void *user_data
     /* TODO retrieve the node without traversing the tree */
     bool found = vlc_media_tree_FindNodeByMedia(&tree->root, media,
                                                 &subtree_root, NULL);
-    if (!found) {
-        /* the node probably failed to be allocated */
-        vlc_media_tree_Unlock(tree);
-        return;
-    }
-    vlc_media_tree_Notify(tree, on_preparse_end, subtree_root, status);
+    /* if not found, the node probably failed to be allocated */
+    if (found)
+        vlc_media_tree_Notify(tree, on_preparse_end, subtree_root, status);
     vlc_media_tree_Unlock(tree);
+
+    /* held by vlc_media_tree_Preparse() */
+    vlc_media_tree_Release(tree);
 }
 
 static inline void
@@ -348,8 +348,14 @@ vlc_media_tree_Preparse(vlc_media_tree_t *tree, vlc_preparser_t *parser,
     if (req == NULL)
         return NULL;
 
+    /* The callbacks use the tree, it must live until the end of the request even
+     * if the caller doesn't wait for it. Released by on_ended, that is always
+     * called once the request is submitted. */
+    vlc_media_tree_Hold(tree);
+
     if (vlc_preparser_Submit(parser, req) != VLC_SUCCESS)
     {
+        vlc_media_tree_Release(tree);
         vlc_preparser_req_Release(req);
         return NULL;
     }
