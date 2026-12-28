@@ -141,6 +141,7 @@ private:
     void makeDarkPalette();
     void makePalette();
     void makeSystemPalette();
+    void completePalette();
 
 private:
     MainCtx* m_ctx = nullptr;

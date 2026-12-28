@@ -32,6 +32,10 @@
 
 #include <cmath>
 
+#ifdef _WIN32
+# include <windows.h>
+#endif
+
 namespace {
 
 QColor setColorAlpha(const QColor& c1, float alpha)
@@ -107,8 +111,10 @@ bool isGTKBasedEnvironment()
 static bool systemColorsRequested()
 {
 #ifdef _WIN32
-    // the provider only gives colors for the high contrast themes
-    return true;
+    HIGHCONTRASTW contrast {};
+    contrast.cbSize = sizeof(contrast);
+    return SystemParametersInfoW(SPI_GETHIGHCONTRAST, contrast.cbSize, &contrast, 0)
+        && (contrast.dwFlags & HCF_HIGHCONTRASTON);
 #elif QT_VERSION >= QT_VERSION_CHECK(6, 10, 0)
     const auto accessibility = QGuiApplication::styleHints()->accessibility();
     return accessibility && accessibility->contrastPreference() == Qt::ContrastPreference::HighContrast;
@@ -706,6 +712,43 @@ void SystemPalette::makePalette()
     }
 }
 
+// The providers don't know all the colors that the interface uses. The other
+// sets fall back on the view, so it must have them all.
+void SystemPalette::completePalette()
+{
+    typedef Theme C;
+
+    const auto complete = [this](C::ColorSection section, C::ColorName name,
+                                 C::ColorSection fromSection, C::ColorName fromName)
+    {
+        if (!m_colorMap.contains(makeKey(C::View, section, name, C::Normal)))
+            setColor(C::View, section, name, C::Normal,
+                     getColor(C::View, fromSection, fromName, C::Normal));
+    };
+
+    complete(C::Bg, C::Secondary, C::Bg, C::Primary);
+    complete(C::Fg, C::Secondary, C::Fg, C::Primary);
+
+    complete(C::Decoration, C::Border, C::Fg, C::Primary);
+    complete(C::Decoration, C::Accent, C::Fg, C::Primary);
+    complete(C::Decoration, C::VisualFocus, C::Fg, C::Primary);
+    complete(C::Decoration, C::Separator, C::Decoration, C::Border);
+    complete(C::Decoration, C::Shadow, C::Decoration, C::Border);
+    complete(C::Decoration, C::Indicator, C::Decoration, C::Border);
+
+    // a background and what is written on it go together
+    for (const auto name : { C::Highlight, C::Negative, C::Neutral, C::Positive })
+    {
+        if (m_colorMap.contains(makeKey(C::View, C::Bg, name, C::Normal))
+            && m_colorMap.contains(makeKey(C::View, C::Fg, name, C::Normal)))
+            continue;
+        setColor(C::View, C::Bg, name, C::Normal, getColor(C::View, C::Bg, C::Secondary, C::Normal));
+        setColor(C::View, C::Fg, name, C::Normal, getColor(C::View, C::Fg, C::Primary, C::Normal));
+    }
+
+    complete(C::Fg, C::Link, C::Decoration, C::Accent);
+}
+
 void SystemPalette::makeSystemPalette()
 {
     if (!m_ctx)
@@ -738,6 +781,7 @@ void SystemPalette::makeSystemPalette()
     else
     {
         m_isDark = palette->isThemeDark();
+        completePalette();
     }
 
     m_palettePriv = std::move(palette);

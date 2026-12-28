@@ -61,7 +61,7 @@ FocusScope {
 
                 anchors.centerIn: parent
 
-                color: root.Theme.fg.primary
+                color: root.Theme.fg.highlight
                 font.pixelSize: VLCStyle.icon_normal
             }
         }
