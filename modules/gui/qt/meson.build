@@ -502,6 +502,7 @@ qt_plugin_sources = files(
     'util/singleton.hpp',
     'util/soutchain.cpp',
     'util/soutchain.hpp',
+    'util/drive_path.hpp',
     'util/validators.cpp',
     'util/validators.hpp',
     'util/varcommon_p.hpp',

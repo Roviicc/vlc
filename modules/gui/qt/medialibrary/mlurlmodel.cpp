@@ -17,6 +17,7 @@
  *****************************************************************************/
 
 #include "mlurlmodel.hpp"
+#include "util/drive_path.hpp"
 
 #include <QDateTime>
 #include <QTimeZone>
@@ -57,8 +58,14 @@ QHash<int, QByteArray> MLUrlModel::roleNames() const
     };
 }
 
-void MLUrlModel::addAndPlay( const QString &url )
+void MLUrlModel::addAndPlay( const QString &address )
 {
+    // the path of a file is fine too
+    const QString text = address.trimmed();
+    QString url = drivePathToUri( text );
+    if( url.isEmpty() )
+        url = QUrl( text ).scheme().isEmpty() ? QUrl::fromLocalFile( text ).toString( QUrl::FullyEncoded ) : text;
+
     struct Ctx{
         bool succeed = false;
         MLItemId itemId;
