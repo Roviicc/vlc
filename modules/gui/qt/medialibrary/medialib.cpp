@@ -37,6 +37,21 @@ MediaLib::MediaLib(qt_intf_t *_intf, vlc::playlist::PlaylistController* playlist
     m_event_cb.reset( vlc_ml_event_register_callback( m_ml, MediaLib::onMediaLibraryEvent,
                                                       this ) );
     m_runner = new ThreadRunner();
+
+    // Without a usable database there is nothing to wait for
+    struct Ctx { bool usable = false; };
+    runOnMLThread<Ctx>(this,
+    //ML thread
+    [](vlc_medialibrary_t* ml, Ctx& ctx){
+        ctx.usable = vlc_ml_resume_background(ml) == VLC_SUCCESS;
+    },
+    //UI thread
+    [this](quint64, Ctx& ctx){
+        if (ctx.usable)
+            return;
+        m_idle = true;
+        emit idleChanged();
+    });
 }
 
 MediaLib::~MediaLib()

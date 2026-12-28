@@ -181,11 +181,18 @@ private:
 private:
     MediaLibrary( vlc_medialibrary_module_t* vlc_ml, medialibrary::IMediaLibrary* ml );
 
+    static std::string databasePath();
+    static medialibrary::IMediaLibrary* newMediaLibrary( vlc_medialibrary_module_t* vlc_ml );
+    bool clearDatabase( bool restorePlaylists );
+    bool replaceDatabase( bool keepDamaged );
+
     vlc_medialibrary_module_t* m_vlc_ml;
     std::unique_ptr<medialibrary::IMediaLibrary> m_ml;
 
     vlc::threads::mutex m_mutex;
     bool m_initialized = false; /* protected by m_mutex */
+    bool m_ignored = false; /* damaged and not repaired, protected by m_mutex */
+    std::atomic_bool m_ready { false }; /* m_initialized for those who can't wait */
 
     std::atomic_flag m_started = ATOMIC_FLAG_INIT;
 
