@@ -36,6 +36,8 @@
 #include "mlplaylist.hpp"
 
 #include <memory>
+#include <QPersistentModelIndex>
+#include <QPointer>
 #include <QSet>
 
 //-------------------------------------------------------------------------------------------------
@@ -296,14 +298,14 @@ void appendMediaIntoPlaylist(vlc_medialibrary_t* ml, int64_t playlistId, const s
 
 //-------------------------------------------------------------------------------------------------
 
-std::function<bool(const QString &)> MLPlaylistListModel::nameCheck(const QString & current)
+std::function<bool(const QString &)> MLPlaylistListModel::nameCheck(MediaLib * mediaLib, const QString & current)
 {
     // The names arrive while the window is open: the model itself may be filtered or not loaded
     struct Ctx { QSet<QString> names; };
 
     const auto names = std::make_shared<QSet<QString>>();
 
-    m_mediaLib->runOnMLThread<Ctx>(this,
+    mediaLib->runOnMLThread<Ctx>(mediaLib,
     //ML thread
     [](vlc_medialibrary_t * ml, Ctx & ctx)
     {
@@ -328,55 +330,78 @@ std::function<bool(const QString &)> MLPlaylistListModel::nameCheck(const QStrin
     };
 }
 
-/* Q_INVOKABLE */ bool MLPlaylistListModel::showDialogCreate()
+/* Q_INVOKABLE */ void MLPlaylistListModel::showDialogCreate()
 {
-    const QString name = DialogsProvider::getNewName(qtr("New Playlist"),
-                                                     qtr("Please enter the new playlist name:"),
-                                                     QString(), nameCheck());
+    // NOTE: The page of this model may be closed before the window is.
+    DialogsProvider::getInstance()->askLater([self = QPointer(this), mediaLib = m_mediaLib]()
+    {
+        const QString name = DialogsProvider::getNewName(qtr("New Playlist"),
+                                                         qtr("Please enter the new playlist name:"),
+                                                         QString(), nameCheck(mediaLib));
 
-    if (name.isEmpty())
-        return false;
+        if (name.isEmpty())
+            return;
 
-    create(name, {});
+        if (self)
+        {
+            self->create(name, {});
+            return;
+        }
 
-    return true;
+        mediaLib->runOnMLThread(mediaLib,
+        // ML thread
+        [name](vlc_medialibrary_t * ml)
+        {
+            if (vlc_ml_playlist_t * const playlist = vlc_ml_playlist_create(ml, qtu(name)))
+                vlc_ml_playlist_release(playlist);
+        });
+    });
 }
 
 //-------------------------------------------------------------------------------------------------
 
-/* Q_INVOKABLE */ bool MLPlaylistListModel::showDialogRename(const QModelIndex & index)
+/* Q_INVOKABLE */ void MLPlaylistListModel::showDialogRename(const QModelIndex & index)
 {
     int row = index.row();
 
     if (row < 0 || row >= rowCount())
-        return false;
+        return;
 
-    MLPlaylist * playlist = static_cast<MLPlaylist *> (item(row));
+    const auto playlist = static_cast<const MLPlaylist *> (item(row));
+    if (!playlist)
+        return;
 
-    QString name = playlist->getName();
-
-    const QString result = DialogsProvider::getNewName(qtr("Rename playlist"),
-                                                       qtr("Please enter the new playlist name:"),
-                                                       name, nameCheck(name));
-
-    if (result.isEmpty() || result == name)
-        return false;
-
-    int64_t id = playlist->getId().id;
-
-    m_mediaLib->runOnMLThread(this,
-    // ML thread
-    [id, result](vlc_medialibrary_t * ml)
+    // NOTE: The page of this model may be closed before the window is, and the list may change.
+    DialogsProvider::getInstance()->askLater([self = QPointer(this), mediaLib = m_mediaLib,
+                                              name = playlist->getName(), id = playlist->getId(),
+                                              current = QPersistentModelIndex(index)]()
     {
-        vlc_ml_playlist_rename(ml, id, qtu(result));
+        const QString result = DialogsProvider::getNewName(qtr("Rename playlist"),
+                                                           qtr("Please enter the new playlist name:"),
+                                                           name, nameCheck(mediaLib, name));
+
+        if (result.isEmpty() || result == name)
+            return;
+
+        mediaLib->runOnMLThread(mediaLib,
+        // ML thread
+        [id = id.id, result](vlc_medialibrary_t * ml)
+        {
+            vlc_ml_playlist_rename(ml, id, qtu(result));
+        });
+
+        if (!self || !current.isValid())
+            return;
+
+        const auto playlist = static_cast<MLPlaylist *> (self->item(current.row()));
+        if (!playlist || !(playlist->getId() == id))
+            return;
+
+        // NOTE: We want the change to be visible right away.
+        playlist->setName(result);
+
+        emit self->dataChanged(current, current, { PLAYLIST_NAME });
     });
-
-    // NOTE: We want the change to be visible right away.
-    playlist->setName(result);
-
-    emit dataChanged(index, index, { PLAYLIST_NAME });
-
-    return true;
 }
 
 //-------------------------------------------------------------------------------------------------

@@ -85,33 +85,6 @@ bool MLMediaModel::getPermissions(const MLMedia* media) const
     return folderPermissions & QFileDevice::WriteUser;
 }
 
-void MLMediaModel::deleteFileFromSource(const QModelIndex &index)
-{
-    const auto media = static_cast<MLMedia *>(item(index.row()));
-    QString mrl = media->mrl();
-
-    QUrl fileUrl(mrl);
-    QString localPath = fileUrl.toLocalFile();
-
-    QFile file(localPath);
-    bool removed = file.remove();
-    if (!removed)
-    {
-        Toaster::getInstance()->showError(qtr("VLC can't delete %1").arg(QFileInfo(localPath).fileName()),
-                                          file.errorString());
-        return;
-    }
-
-    QUrl parentUrl = getParentURL(index);
-    QString parentUrlString = parentUrl.toString();
-
-    m_mediaLib->runOnMLThread(this,
-                              [parentUrlString](vlc_medialibrary_t *ml)
-                              {
-                                  vlc_ml_reload_folder(ml, qtu(parentUrlString));
-                              });
-}
-
 vlc_ml_sorting_criteria_t MLMediaModel::nameToCriteria(QByteArray name) const
 {
     return QHash<QByteArray, vlc_ml_sorting_criteria_t> {

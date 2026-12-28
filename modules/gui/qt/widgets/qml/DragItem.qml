@@ -247,7 +247,14 @@ Item {
     Accessible.role: Accessible.NoRole
     Accessible.name: qsTr("drag item")
 
+    Component.onDestruction: {
+        if (Drag.active)
+            MainCtx.dragging = false
+    }
+
     Drag.onActiveChanged: {
+        MainCtx.dragging = Drag.active
+
         if (Drag.active) {
             // reject all pending requests
             ++dragItem._grabImageRequest

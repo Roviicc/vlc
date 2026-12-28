@@ -149,6 +149,16 @@ public:
                                               const QString& placeholder,
                                               bool* ok = nullptr);
 
+    /**
+     * Open a window that waits for an answer (`exec()`) as soon as the current click is handled
+     *
+     * Everything else goes on while such a window is open: when the next video starts, the page is
+     * replaced by the player. The button must not wait in its own click then, or Qt aborts.
+     *
+     * @param function must not rely on objects of the page after the window is closed
+     */
+    void askLater(std::function<void()> function);
+
     using NameCheck = std::function<bool(const QString&)>;
 
     /**

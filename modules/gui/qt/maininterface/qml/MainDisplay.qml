@@ -1000,12 +1000,35 @@ FocusScope {
         }
     }
 
+    // The video that starts takes the place of this page
+    function _showVideo() {
+        // not under the hand of the user, the page is still needed for the drop
+        if (!MainCtx.dragging && Player.hasVideoOutput && MainCtx.hasEmbededVideo)
+            MainCtx.playerView = true
+    }
+
+    Connections {
+        target: MainCtx
+        enabled: g_mainDisplay._videoWaitsForDrop
+        function onDraggingChanged() {
+            if (MainCtx.dragging)
+                return
+            g_mainDisplay._videoWaitsForDrop = false
+            // the end of the drag is still being handled
+            Qt.callLater(g_mainDisplay._showVideo)
+        }
+    }
+
+    property bool _videoWaitsForDrop: false
+
     Connections {
         target: Player
         function onHasVideoOutputChanged() {
             if (Player.hasVideoOutput && MainCtx.hasEmbededVideo) {
-                MainCtx.playerView = true
+                g_mainDisplay._videoWaitsForDrop = MainCtx.dragging
+                g_mainDisplay._showVideo()
             } else {
+                g_mainDisplay._videoWaitsForDrop = false
                 _showMiniPlayer = false;
             }
         }
