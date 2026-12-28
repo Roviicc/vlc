@@ -21,6 +21,7 @@
 #include "dialogs/dialogs/dialogmodel.hpp"
 
 static constexpr int TOAST_LIFETIME_MS = 8000;
+static constexpr int REPEATED_ERROR_MS = 2000;
 
 Toaster::Toaster(QObject *parent)
     : QObject(parent)
@@ -37,11 +38,20 @@ Toaster::Toaster(QObject *parent)
 
         const QModelIndex index = errors->index(errors->count() - 1, 0);
 
-        QString title = errors->data(index, DialogErrorModel::DIALOG_TITLE).toString();
-        if (errors->repeatedMessageCount() > 1)
-            title = QStringLiteral("[%1] %2").arg(errors->repeatedMessageCount()).arg(title);
+        const QString title = errors->data(index, DialogErrorModel::DIALOG_TITLE).toString();
+        const QString text = errors->data(index, DialogErrorModel::DIALOG_TEXT).toString();
 
-        set(Error, title, errors->data(index, DialogErrorModel::DIALOG_TEXT).toString(), true, {});
+        // An error that comes again and again is shown once, and stays closed
+        const bool repeated = m_lastError == title + text
+                              && m_lastErrorTime.isValid()
+                              && m_lastErrorTime.elapsed() < REPEATED_ERROR_MS;
+        m_lastError = title + text;
+        m_lastErrorTime.start();
+
+        if (repeated)
+            return;
+
+        set(Error, title, text, true, {});
     });
 }
 
