@@ -97,10 +97,41 @@ names, with `extras/package/win32/build.sh -a x86_64 -r -i u -p -l -m`.
 - Wine needs `--qt-compositor=dummy` and `QSG_RHI_BACKEND=opengl`. It is no proof
   for a real PC.
 
+**Tests of the code:** a second Meson folder with
+`-Dtests=enabled -Dqt=enabled -Dvlc=enabled`, then `meson test`. `run_vlc` fails
+as root, `mux_webvtt` when that module isn't built: both are no problem.
+
+**To find crashes:** build only `modules/libqt_plugin.so` with
+`-fsanitize=address`, start VLC with `LD_PRELOAD=libasan.so` and
+`ASAN_OPTIONS=detect_leaks=0`, and send random clicks and keys to a copy of test
+files. Everything else read only, without network. A crash in
+`~shared_ptr<medialibrary::ILogger>` at the very end only exists on Linux.
+
 **To test waiting and freezing,** add a temporary delay in the code (the library
 thread, a disk read, a network search), compare before and after, then remove it.
 
+## Rules learned from bugs
+
+- A window with `exec()` is never opened directly from a page: use
+  `DialogsProvider::askLater()` or `DialogsProvider.askText()`. The page may be
+  gone before the answer.
+- The number of a row is not valid anymore after a menu or a question was open:
+  use the id or the path.
+- A setting is only written when the user changed it.
+- Code that runs later (`QueuedConnection`, another thread) copies what it uses,
+  never `[&]`.
+- Space plays and pauses everywhere, Enter opens or plays the item.
+- Texts on the video stay away from the controls (`covered-bottom`,
+  `covered-top`).
+
+## Tested, but only with pretend devices or an imitation of Windows
+
+Casting (a pretend Chromecast), streaming in the local network, converting,
+podcasts, extensions, the media manager, deleting real files, saving song
+details, German, Arabic and Japanese, most windows by keyboard only.
+
 ## Never tested so far
 
-Discs, casting, streaming, TV tuners, real translations, screen readers, using
-every window by keyboard only, deleting real files, saving song details.
+Discs, real cast devices, TV tuners, screen readers, the reduced motion setting,
+a real Windows PC with several screens, adding buttons in the toolbar editor by
+keyboard.
