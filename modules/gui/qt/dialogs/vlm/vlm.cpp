@@ -145,6 +145,15 @@ VLMDialog::VLMDialog( qt_intf_t *_p_intf ) : QVLCFrame( _p_intf )
     BUTTONACT( exportButton, &VLMDialog::exportVLMConf );
     BUTTONACT( importButton, &VLMDialog::importVLMConf );
     BUTTONACT( ui.addButton, &VLMDialog::addVLMItem );
+
+    // an entry needs a name of its own
+    const auto updateAddButton = [this]
+    {
+        const QString name = ui.nameLedit->text();
+        ui.addButton->setEnabled( !name.isEmpty() && isNameGenuine( name ) );
+    };
+    connect( ui.nameLedit, &QLineEdit::textChanged, this, updateAddButton );
+    updateAddButton();
     BUTTONACT( ui.clearButton, &VLMDialog::clearWidgets );
     BUTTONACT( ui.saveButton, &VLMDialog::saveModifications );
     BUTTONACT( ui.inputButton, &VLMDialog::selectInput );
@@ -297,7 +306,9 @@ void VLMDialog::mediasPopulator()
             QString mediaName = qfu( pp_dsc[i]->psz_name );
             /* It may have several inputs, we take the first one by default
                  - an evolution will be to manage these inputs in the gui */
-            QString inputText = qfu( pp_dsc[i]->ppsz_input[0] );
+            QString inputText;
+            if( pp_dsc[i]->i_input > 0 )
+                inputText = qfu( pp_dsc[i]->ppsz_input[0] );
 
             QString outputText = qfu( pp_dsc[i]->psz_output );
 
@@ -388,9 +399,19 @@ void VLMDialog::removeVLMItem( VLMAWidget *vlmObj )
     if( index < 0 ) return;
     delete ui.vlmListItem->takeItem( index );
     vlmItems.removeAt( index );
-    delete vlmObj;
+    vlm->DeleteItem( vlmObj->name );
+    // this is called by a button of the item
+    vlmObj->hide();
+    vlmObj->deleteLater();
 
-    /* HERE BE DRAGONS VLM REQUEST */
+    if( index == currentIndex )
+    {
+        // it can't be saved anymore
+        currentIndex = -1;
+        clearWidgets();
+    }
+    else if( index < currentIndex )
+        currentIndex--;
 }
 
 void VLMDialog::startModifyVLMItem( VLMAWidget *vlmObj )
@@ -422,7 +443,7 @@ void VLMDialog::startModifyVLMItem( VLMAWidget *vlmObj )
 
 void VLMDialog::saveModifications()
 {
-    VLMAWidget *vlmObj = vlmItems.at( currentIndex );
+    VLMAWidget *vlmObj = vlmItems.value( currentIndex );
     if( vlmObj )
     {
         vlmObj->input = ui.inputLedit->text();
@@ -505,6 +526,7 @@ void VLMAWidget::del()
 
 void VLMAWidget::toggleEnabled( bool b_enable )
 {
+    b_enabled = b_enable;
     vlm->EnableItem( name, b_enable );
 }
 
@@ -528,7 +550,7 @@ VLMBroadcast::VLMBroadcast( VLMWrapper *vlm, const QString& _name,
     playButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( QStringLiteral(":/menu/play_filled.svg"), playButton ) );
     playButton->setToolTip( qtr("Play") );
     objLayout->addWidget( playButton, 1, 0 );
-    b_playing = true;
+    b_playing = false;
 
     QToolButton *stopButton = new QToolButton;
     stopButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/stop.svg", stopButton ) );
@@ -555,31 +577,30 @@ void VLMBroadcast::update()
         loopButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/repeat_off.svg", loopButton ) );
 }
 
+void VLMBroadcast::setPlaying( bool playing )
+{
+    b_playing = playing;
+    playButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget(
+        playing ? QStringLiteral(":/menu/pause_filled.svg") : QStringLiteral(":/menu/play_filled.svg"), playButton ) );
+    playButton->setToolTip( playing ? qtr("Pause") : qtr("Play") );
+}
+
 void VLMBroadcast::togglePlayPause()
 {
-    if( b_playing )
-    {
-        vlm->ControlBroadcast( name, ControlBroadcastPause );
-        playButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( ":/menu/pause_filled.svg", playButton ) );
-    }
-    else
-    {
-        vlm->ControlBroadcast( name, ControlBroadcastPlay );
-        playButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( QStringLiteral(":/menu/play_filled.svg"), playButton ) );
-    }
-    b_playing = !b_playing;
+    vlm->ControlBroadcast( name, b_playing ? ControlBroadcastPause : ControlBroadcastPlay );
+    setPlaying( !b_playing );
 }
 
 void VLMBroadcast::toggleLoop()
 {
-    b_enabled = !b_enabled;
+    b_looped = !b_looped;
     update();
 }
 
 void VLMBroadcast::stop()
 {
     vlm->ControlBroadcast( name, ControlBroadcastStop );
-    playButton->setIcon( ColorizedSvgIcon::colorizedIconForWidget( QStringLiteral(":/menu/play_filled.svg"), playButton ) );
+    setPlaying( false );
 }
 
 /****************
@@ -668,30 +689,29 @@ void VLMWrapper::EditBroadcast( const QString& name, const QString& input,
         }
     }
 
-    if( !output.isEmpty() )
-    {
-        command = "setup \"" + name + "\" output \"" + output + "\"";
-        vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-        vlm_MessageDelete( message );
-    }
-    if( b_enabled )
-    {
-        command = "setup \"" + name + "\" enabled";
-        vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-        vlm_MessageDelete( message );
-    }
-    if( b_loop )
-    {
-        command = "setup \"" + name + "\" loop";
-        vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-        vlm_MessageDelete( message );
-    }
+    // also when it is empty, it may have been removed
+    command = "setup \"" + name + "\" output \"" + output + "\"";
+    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
+    vlm_MessageDelete( message );
+    EnableItem( name, b_enabled );
+
+    command = "setup \"" + name + ( b_loop ? "\" loop" : "\" unloop" );
+    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
+    vlm_MessageDelete( message );
 }
 
 void VLMWrapper::EnableItem( const QString& name, bool b_enable )
 {
     vlm_message_t *message;
-    QString command = "setup \"" + name + ( b_enable ? " enable" : " disable" );
+    QString command = "setup \"" + name + ( b_enable ? "\" enabled" : "\" disabled" );
+    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
+    vlm_MessageDelete( message );
+}
+
+void VLMWrapper::DeleteItem( const QString& name )
+{
+    vlm_message_t *message;
+    QString command = "del \"" + name + "\"";
     vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
     vlm_MessageDelete( message );
 }
@@ -744,6 +764,10 @@ void VLMWrapper::EditSchedule( const QString& name, const QString& input,
     vlm_message_t *message;
     QString command;
 
+    command = "setup \"" + name + "\" inputdel all";
+    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
+    vlm_MessageDelete( message );
+
     if( !input.isEmpty() )
     {
         command = "setup \"" + name + "\" input \"" + input + "\"";
@@ -759,19 +783,12 @@ void VLMWrapper::EditSchedule( const QString& name, const QString& input,
         }
     }
 
-    if( !output.isEmpty() )
-    {
-        command = "setup \"" + name + "\" output \"" + output + "\"";
-        vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-        vlm_MessageDelete( message );
-    }
+    // also when it is empty, it may have been removed
+    command = "setup \"" + name + "\" output \"" + output + "\"";
+    vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
+    vlm_MessageDelete( message );
 
-    if( b_enabled )
-    {
-        command = "setup \"" + name + "\" enabled";
-        vlm_ExecuteCommand( p_vlm, qtu( command ), &message );
-        vlm_MessageDelete( message );
-    }
+    EnableItem( name, b_enabled );
 
     if( !mux.isEmpty() )
     {

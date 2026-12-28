@@ -319,6 +319,8 @@ void vlc_net_SetResolveError(int val)
 {
 #ifdef _WIN32
     /* gai_strerror() is not UTF-8 there, the codes are those of Winsock */
+    if (val == WSATRY_AGAIN) /* also without any network */
+        val = WSAHOST_NOT_FOUND;
     vlc_net_SetErrorReason(vlc_strerror(val));
 #else
     vlc_net_SetErrorReason(gai_strerror(val));

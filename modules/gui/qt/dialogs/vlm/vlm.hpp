@@ -79,7 +79,7 @@ private:
     QString inputOptions;
 
     QList<VLMAWidget *> vlmItems;
-    int currentIndex;
+    int currentIndex = -1;
 
     QVBoxLayout *vlmItemLayout;
     QWidget *vlmItemWidget;
@@ -132,6 +132,7 @@ public:
 
     void ControlBroadcast( const QString&, int, unsigned int seek = 0 );
     void EnableItem( const QString&, bool );
+    void DeleteItem( const QString& );
 
     bool SaveConfig( const QString& filename, QString& error );
     bool LoadConfig( const QString& filename, QString& error );
@@ -177,6 +178,8 @@ public:
                   bool _enable, bool _loop, VLMDialog *parent );
     void update() override;
 private:
+    void setPlaying( bool );
+
     bool b_looped;
     bool b_playing;
     QToolButton *loopButton, *playButton;
