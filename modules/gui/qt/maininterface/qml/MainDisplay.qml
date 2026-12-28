@@ -121,7 +121,8 @@ FocusScope {
 
     // search in the whole media library, returns false if there is no media library
     function _showGlobalSearch() {
-        if (!sidebar.search.visible)
+        // the search field itself isn't visible when the sidebar is hidden
+        if (!MainCtx.mediaLibraryAvailable)
             return false
 
         pannelVisiblity.setNavigationVisible(true)

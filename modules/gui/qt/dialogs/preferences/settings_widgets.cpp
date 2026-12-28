@@ -389,7 +389,11 @@ void SettingsRow::updateVisibility()
     bool visible = false;
     for( const QWidget *const control : std::as_const( m_controls ) )
         visible = visible || !control->isHidden() || !control->testAttribute( Qt::WA_WState_ExplicitShowHide );
-    setVisible( visible );
+    // showing it before it is on its page would open a window
+    if( !visible )
+        hide();
+    else if( testAttribute( Qt::WA_WState_ExplicitShowHide ) && isHidden() )
+        show();
 }
 
 void SettingsRow::updateEnabled()
@@ -795,7 +799,8 @@ SettingsCard::SettingsCard( Picture picture, QRadioButton *button, QWidget *pare
     connect( button, &QRadioButton::toggled, this, qOverload<>( &QWidget::update ) );
     button->installEventFilter( this );
     // the choice may not be available
-    setVisible( !isUnavailable );
+    if( isUnavailable )
+        hide();
 }
 
 bool SettingsCard::eventFilter( QObject *watched, QEvent *event )
