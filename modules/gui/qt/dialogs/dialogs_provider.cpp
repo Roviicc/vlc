@@ -63,8 +63,12 @@
 
 #include <vlc_url.h>
 
+#include <algorithm>
+
 #include <QScopedValueRollback>
+#include <QDate>
 #include <QDir>
+#include <QRegularExpression>
 #include <QFile>
 #include <QFileInfo>
 #include <QEvent>
@@ -1028,10 +1032,28 @@ void DialogsProvider::savePlayingToPlaylist()
                 filters.append( tmp );
         }
 
+        // suggest a name that is still free, whatever the format, the user picks it in the window
+        const QUrl lastUrl = p_intf->p_mi->getDialogFilePath();
+        const QFileInfo last( lastUrl.isLocalFile() ? lastUrl.toLocalFile() : QDir::homePath() );
+        const QDir dir( last.isDir() ? last.absoluteFilePath() : last.absolutePath() );
+
+        static const QRegularExpression reserved( QStringLiteral( "[\\\\/:*?\"<>|]" ) );
+        const QString baseName = QString( qtr( "Play Queue" ) + u' ' + QDate::currentDate().toString( Qt::ISODate ) )
+                                     .replace( reserved, QStringLiteral( "-" ) );
+        const auto isTaken = [&dir]( const QString& name )
+        {
+            return std::any_of( std::begin( types ), std::end( types ), [&]( const auto& type ) {
+                return dir.exists( name + u'.' + qfu( type.filter_patterns ) );
+            } );
+        };
+        QString name = baseName;
+        for( int i = 2; isTaken( name ); i++ )
+            name = QStringLiteral( "%1 (%2)" ).arg( baseName ).arg( i );
+
         QString selected;
         QString file = getSaveFileName( NULL,
                                         qtr( "Save play queue as..." ),
-                                        p_intf->p_mi->getDialogFilePath(), filters.join( ";;" ),
+                                        QUrl::fromLocalFile( dir.filePath( name ) ), filters.join( ";;" ),
                                         &selected );
         const char *psz_selected_module = NULL;
         const char *psz_last_playlist_ext = NULL;
@@ -1061,6 +1083,12 @@ void DialogsProvider::savePlayingToPlaylist()
                     psz_last_playlist_ext = types[i].filter_patterns;
                     /* Fix file extension */
                     file = file.append( QString( "." ) + qfu( psz_last_playlist_ext ) );
+
+                    // the window only checked the name without the extension
+                    if ( QFileInfo::exists( file )
+                      && !confirmDestruction( qtr( "The output file already exists." ),
+                                              toNativeSeparators( file ), qtr( "Overwrite" ) ) )
+                        return;
                     break;
                 }
             }

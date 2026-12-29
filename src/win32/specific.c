@@ -90,7 +90,7 @@ static bool IsPlayer( libvlc_int_t *vlc )
 static void SendFiles( libvlc_int_t *vlc, HWND ipcwindow,
                        int argc, const char *const argv[] )
 {
-    char *uris[argc];
+    char *uris[argc + 1]; /* there may be no file */
     size_t size = sizeof (vlc_ipc_data_t);
 
     for( int i = 0; i < argc; i++ )
@@ -176,8 +176,8 @@ void system_Configure( libvlc_int_t *p_this, int i_argc, const char *const ppsz_
         return;
     }
 
-    if( i_argc > 0 )
-        SendFiles( p_this, ipcwindow, i_argc, ppsz_argv );
+    /* also without a file, the running instance comes to the front */
+    SendFiles( p_this, ipcwindow, i_argc, ppsz_argv );
 
     ReleaseMutex( hmutex );
     CloseHandle( hmutex );

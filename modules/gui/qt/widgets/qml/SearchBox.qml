@@ -186,15 +186,6 @@ FocusScope {
 
                 Accessible.searchEdit: true
 
-                //ideally we should use Keys.onShortcutOverride but it doesn't
-                //work with TextField before 5.13 see QTBUG-68711
-                onActiveFocusChanged: {
-                    if (activeFocus)
-                        MainCtx.useGlobalShortcuts = false
-                    else
-                        MainCtx.useGlobalShortcuts = true
-                }
-
                 Keys.priority: Keys.AfterItem
 
                 Keys.onPressed: (event) => {

@@ -584,12 +584,17 @@ FocusScope {
             if (overlay)
                 pannelVisiblity.setNavigationVisible(false)
 
+            // the focus stays in the sidebar, except for the page that is there to write in
+            const reason = (uri.join("/") === "discover/url") ? Qt.MouseFocusReason
+                                                              : Qt.OtherFocusReason
+
             if (stackView.isDefaulLoadedForPath([...uri]) || History.exactMatch(History.viewPath, uri)) {
                 stackView.positionContentAtBeginning()
+                stackView.setCurrentItemFocus(reason)
                 return
             }
 
-            History.push(uri)
+            History.push(uri, reason)
         }
 
         Navigation.parentItem: g_mainDisplay

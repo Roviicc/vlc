@@ -95,11 +95,6 @@ Widgets.TextFieldExt {
 
     onTextEdited: applyTimer.restart()
 
-    onActiveFocusChanged: {
-        // the text must not trigger the hotkeys of the player
-        MainCtx.useGlobalShortcuts = !activeFocus
-    }
-
     Timer {
         id: applyTimer
 
