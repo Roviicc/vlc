@@ -227,16 +227,8 @@ NativeMenu {
     }
 
     function deleteFileFromSource(dataList, options, indexes) {
-        let name = String(dataList[0].mrl ?? "")
-        try {
-            name = decodeURIComponent(name.replace(/^file:\/\//, ""))
-        } catch (e) {
-            // not a valid encoding, show the location as is
-        }
-        const details = (name ? name + "\n" : "") + qsTr("This can't be undone.")
-
-        if (DialogsProvider.confirmDestruction(qsTr("Are you sure you want to delete this file?"), details, qsTr("Delete")))
-            model.deleteFileFromSource(indexes[0])
+        // the file of the item that was clicked, the list may have changed since
+        DialogsProvider.askToDeleteFile(dataList[0].mrl)
     }
 
     function showInformationAvailable(dataList, options, indexes) {

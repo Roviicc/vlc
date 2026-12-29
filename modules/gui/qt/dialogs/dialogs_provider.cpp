@@ -64,6 +64,8 @@
 #include <vlc_url.h>
 
 #include <QScopedValueRollback>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QEvent>
 #include <QApplication>
@@ -158,6 +160,29 @@ QVariant DialogsProvider::getTextDialog(QWidget *parent,
     {
         return ret;
     }
+}
+
+void DialogsProvider::askText(const QString& title, const QString& label,
+                              const QString& placeholder, const QJSValue& callback)
+{
+    askLater([title, label, placeholder, callback]()
+    {
+        bool ok = false;
+        const QString text = getTextDialog(nullptr, title, label, placeholder, &ok).toString();
+        if (ok)
+            callback.call({ text });
+    });
+}
+
+void DialogsProvider::askLater(std::function<void()> function)
+{
+    QMetaObject::invokeMethod(this, [this, function = std::move(function)]()
+    {
+        // there is a window that waits for an answer already
+        if (b_isDying || QApplication::activeModalWidget())
+            return;
+        function();
+    }, Qt::QueuedConnection);
 }
 
 QString DialogsProvider::getNewName(const QString &title, const QString &label,
@@ -798,14 +823,17 @@ QStringList DialogsProvider::showSimpleOpen( const QString& help,
 
 void DialogsProvider::simpleOpenDialog(bool start)
 {
-    QStringList urls = DialogsProvider::showSimpleOpen();
+    askLater([this, start]()
+    {
+        QStringList urls = DialogsProvider::showSimpleOpen();
 
-    urls.sort();
-    QVector<vlc::playlist::Media> medias;
-    for( const QString& mrl : urls)
-        medias.push_back( vlc::playlist::Media{mrl, QString {}} );
-    if (!medias.empty())
-        THEMPL->append(medias, start);
+        urls.sort();
+        QVector<vlc::playlist::Media> medias;
+        for( const QString& mrl : urls)
+            medias.push_back( vlc::playlist::Media{mrl, QString {}} );
+        if (!medias.empty())
+            THEMPL->append(medias, start);
+    });
 }
 
 /* Url & Clipboard */
@@ -815,29 +843,32 @@ void DialogsProvider::simpleOpenDialog(bool start)
  **/
 void DialogsProvider::openUrlDialog()
 {
-    OpenUrlDialog oud( p_intf );
-    if( oud.exec() != QDialog::Accepted )
-        return;
-
-    QString url = oud.url();
-    if( url.isEmpty() )
-        return;
-
-    char *uri;
-    if( !url.contains( qfu( "://" ) ) )
+    askLater([this]()
     {
-        uri = vlc_path2uri( qtu( url ), NULL );
-    } else {
-        uri = vlc_uri_fixup( qtu( url ) );
-    }
+        OpenUrlDialog oud( p_intf );
+        if( oud.exec() != QDialog::Accepted )
+            return;
 
-    if( uri == NULL )
-        return;
-    url = qfu(uri);
-    free( uri );
+        QString url = oud.url();
+        if( url.isEmpty() )
+            return;
 
-    QVector<vlc::playlist::Media> medias = { {url, QString {}} };
-    THEMPL->append(medias, !oud.shouldEnqueue());
+        char *uri;
+        if( !url.contains( qfu( "://" ) ) )
+        {
+            uri = vlc_path2uri( qtu( url ), NULL );
+        } else {
+            uri = vlc_uri_fixup( qtu( url ) );
+        }
+
+        if( uri == NULL )
+            return;
+        url = qfu(uri);
+        free( uri );
+
+        QVector<vlc::playlist::Media> medias = { {url, QString {}} };
+        THEMPL->append(medias, !oud.shouldEnqueue());
+    });
 }
 
 /* Directory */
@@ -889,39 +920,81 @@ QString DialogsProvider::getDirectoryDialog( qt_intf_t *p_intf )
 
 void DialogsProvider::PLOpenDir()
 {
-    openDirectory( p_intf, true );
+    askLater([this]() { openDirectory( p_intf, true ); });
 }
 
 void DialogsProvider::addScannedFolder()
 {
+    askLater([this]()
+    {
+        MediaLib* const mediaLib = p_intf->p_mi ? p_intf->p_mi->getMediaLibrary() : nullptr;
+        if (!mediaLib)
+            return;
+
+        const QUrl folder = QFileDialog::getExistingDirectoryUrl(nullptr, qtr("Please choose a folder"),
+                                                                 p_intf->p_mi->getDialogFilePath());
+        if (folder.isEmpty())
+            return;
+
+        p_intf->p_mi->setDialogFilePath(folder);
+
+        struct Ctx { bool success; };
+        mediaLib->runOnMLThread<Ctx>(this,
+        //ML thread
+        [folder](vlc_medialibrary_t* ml, Ctx& ctx) {
+            ctx.success = vlc_ml_add_folder(ml, qtu(folder.toString(QUrl::FullyEncoded))) == VLC_SUCCESS;
+        },
+        //UI thread
+        [folder](quint64, Ctx& ctx) {
+            if (!ctx.success)
+                Toaster::getInstance()->showError(qtr("VLC can't add this folder"),
+                                                  folder.toDisplayString(QUrl::PreferLocalFile));
+        });
+    });
+}
+
+void DialogsProvider::askToDeleteFile(const QUrl& file)
+{
+    if (!file.isLocalFile())
+        return;
+
     MediaLib* const mediaLib = p_intf->p_mi ? p_intf->p_mi->getMediaLibrary() : nullptr;
     if (!mediaLib)
         return;
 
-    const QUrl folder = QFileDialog::getExistingDirectoryUrl(nullptr, qtr("Please choose a folder"),
-                                                             p_intf->p_mi->getDialogFilePath());
-    if (folder.isEmpty())
-        return;
+    // NOTE: The file is kept and not its place in a list, the list may change before the answer.
+    askLater([this, mediaLib, path = file.toLocalFile(),
+              folder = file.adjusted(QUrl::RemoveFilename).toEncoded()]()
+    {
+        const QString details = QDir::toNativeSeparators(path) + QLatin1Char('\n')
+                                + qtr("This can't be undone.");
 
-    p_intf->p_mi->setDialogFilePath(folder);
+        if (!confirmDestruction(qtr("Are you sure you want to delete this file?"),
+                                details, qtr("Delete")))
+            return;
 
-    struct Ctx { bool success; };
-    mediaLib->runOnMLThread<Ctx>(this,
-    //ML thread
-    [folder](vlc_medialibrary_t* ml, Ctx& ctx) {
-        ctx.success = vlc_ml_add_folder(ml, qtu(folder.toString(QUrl::FullyEncoded))) == VLC_SUCCESS;
-    },
-    //UI thread
-    [folder](quint64, Ctx& ctx) {
-        if (!ctx.success)
-            Toaster::getInstance()->showError(qtr("VLC can't add this folder"),
-                                              folder.toDisplayString(QUrl::PreferLocalFile));
+        struct Ctx { QString error; };
+        mediaLib->runOnMLThread<Ctx>(this,
+        //ML thread
+        [path, folder](vlc_medialibrary_t* ml, Ctx& ctx) {
+            QFile target(path);
+            if (target.remove())
+                vlc_ml_reload_folder(ml, folder.constData());
+            else
+                ctx.error = target.errorString();
+        },
+        //UI thread
+        [path](quint64, Ctx& ctx) {
+            if (!ctx.error.isEmpty())
+                Toaster::getInstance()->showError(qtr("VLC can't delete %1").arg(QFileInfo(path).fileName()),
+                                                  ctx.error);
+        });
     });
 }
 
 void DialogsProvider::PLAppendDir()
 {
-    openDirectory( p_intf, false );
+    askLater([this]() { openDirectory( p_intf, false ); });
 }
 
 /****************
@@ -929,95 +1002,98 @@ void DialogsProvider::PLAppendDir()
  ****************/
 void DialogsProvider::savePlayingToPlaylist()
 {
-    static const struct
+    askLater([this]()
     {
-        char filter_name[14];
-        char filter_patterns[5];
-        char module[12];
-    } types[] = {
-        { N_("XSPF playlist"), "xspf", "export-xspf", },
-        { N_("M3U playlist"),  "m3u",  "export-m3u", },
-        { N_("M3U8 playlist"), "m3u8", "export-m3u8", },
-        { N_("HTML playlist"), "html", "export-html", },
-    };
-
-    QStringList filters;
-    QString ext = getSettings()->value( "last-playlist-ext" ).toString();
-
-    for( size_t i = 0; i < ARRAY_SIZE(types); i++ )
-    {
-        QString tmp = qfut( types[i].filter_name ) + " (*." + types[i].filter_patterns + ")";
-        if( ext == qfu( types[i].filter_patterns ) )
-            filters.insert( 0, tmp );
-        else
-            filters.append( tmp );
-    }
-
-    QString selected;
-    QString file = getSaveFileName( NULL,
-                                    qtr( "Save play queue as..." ),
-                                    p_intf->p_mi->getDialogFilePath(), filters.join( ";;" ),
-                                    &selected );
-    const char *psz_selected_module = NULL;
-    const char *psz_last_playlist_ext = NULL;
-
-    if( file.isEmpty() )
-        return;
-
-    /* First test if the file extension is set, and different to selected filter */
-    for( size_t i = 0; i < ARRAY_SIZE(types); i++)
-    {
-        if ( file.endsWith( QString( "." ) + qfu( types[i].filter_patterns ) ) )
+        static const struct
         {
-            psz_selected_module = types[i].module;
-            psz_last_playlist_ext = types[i].filter_patterns;
-            break;
-        }
-    }
+            char filter_name[14];
+            char filter_patterns[5];
+            char module[12];
+        } types[] = {
+            { N_("XSPF playlist"), "xspf", "export-xspf", },
+            { N_("M3U playlist"),  "m3u",  "export-m3u", },
+            { N_("M3U8 playlist"), "m3u8", "export-m3u8", },
+            { N_("HTML playlist"), "html", "export-html", },
+        };
 
-    /* otherwise apply the selected extension */
-    if ( !psz_last_playlist_ext )
-    {
+        QStringList filters;
+        QString ext = getSettings()->value( "last-playlist-ext" ).toString();
+
+        for( size_t i = 0; i < ARRAY_SIZE(types); i++ )
+        {
+            QString tmp = qfut( types[i].filter_name ) + " (*." + types[i].filter_patterns + ")";
+            if( ext == qfu( types[i].filter_patterns ) )
+                filters.insert( 0, tmp );
+            else
+                filters.append( tmp );
+        }
+
+        QString selected;
+        QString file = getSaveFileName( NULL,
+                                        qtr( "Save play queue as..." ),
+                                        p_intf->p_mi->getDialogFilePath(), filters.join( ";;" ),
+                                        &selected );
+        const char *psz_selected_module = NULL;
+        const char *psz_last_playlist_ext = NULL;
+
+        if( file.isEmpty() )
+            return;
+
+        /* First test if the file extension is set, and different to selected filter */
         for( size_t i = 0; i < ARRAY_SIZE(types); i++)
         {
-            if ( selected.startsWith( qfut( types[i].filter_name ) ) )
+            if ( file.endsWith( QString( "." ) + qfu( types[i].filter_patterns ) ) )
             {
                 psz_selected_module = types[i].module;
                 psz_last_playlist_ext = types[i].filter_patterns;
-                /* Fix file extension */
-                file = file.append( QString( "." ) + qfu( psz_last_playlist_ext ) );
                 break;
             }
         }
-    }
 
-    if ( psz_selected_module )
-    {
-        // the core doesn't tell why it can't write the file
-        QFile output( file );
-        const bool existed = output.exists();
-        QString reason;
-        if ( !output.open( QIODevice::WriteOnly | QIODevice::Append ) )
-            reason = output.errorString();
-        output.close();
+        /* otherwise apply the selected extension */
+        if ( !psz_last_playlist_ext )
+        {
+            for( size_t i = 0; i < ARRAY_SIZE(types); i++)
+            {
+                if ( selected.startsWith( qfut( types[i].filter_name ) ) )
+                {
+                    psz_selected_module = types[i].module;
+                    psz_last_playlist_ext = types[i].filter_patterns;
+                    /* Fix file extension */
+                    file = file.append( QString( "." ) + qfu( psz_last_playlist_ext ) );
+                    break;
+                }
+            }
+        }
 
-        int ret = VLC_EGENERIC;
-        if ( reason.isEmpty() )
+        if ( psz_selected_module )
         {
-            vlc::playlist::vlc_playlist_locker lock{ p_intf->p_playlist };
-            ret = vlc_playlist_Export( p_intf->p_playlist,
-                                       qtu( toNativeSeparators( file ) ),
-                                       psz_selected_module );
+            // the core doesn't tell why it can't write the file
+            QFile output( file );
+            const bool existed = output.exists();
+            QString reason;
+            if ( !output.open( QIODevice::WriteOnly | QIODevice::Append ) )
+                reason = output.errorString();
+            output.close();
+
+            int ret = VLC_EGENERIC;
+            if ( reason.isEmpty() )
+            {
+                vlc::playlist::vlc_playlist_locker lock{ p_intf->p_playlist };
+                ret = vlc_playlist_Export( p_intf->p_playlist,
+                                           qtu( toNativeSeparators( file ) ),
+                                           psz_selected_module );
+            }
+            if ( ret != VLC_SUCCESS )
+            {
+                if ( !existed )
+                    output.remove();
+                Toaster::getInstance()->showError( qtr( "VLC can't save the Play Queue" ), reason );
+                return;
+            }
+            getSettings()->setValue( "last-playlist-ext", psz_last_playlist_ext );
         }
-        if ( ret != VLC_SUCCESS )
-        {
-            if ( !existed )
-                output.remove();
-            Toaster::getInstance()->showError( qtr( "VLC can't save the Play Queue" ), reason );
-            return;
-        }
-        getSettings()->setValue( "last-playlist-ext", psz_last_playlist_ext );
-    }
+    });
 }
 
 /****************************************************************************
@@ -1105,7 +1181,7 @@ void DialogsProvider::streamingDialog(const QList<QUrl> &urls, bool b_stream )
                    std::back_inserter(_urls),
                    [](const QUrl& url){ return url.toString(); });
 
-    streamingDialog(nullptr, _urls, b_stream);
+    askLater([this, _urls, b_stream]() { streamingDialog(nullptr, _urls, b_stream); });
 }
 
 void DialogsProvider::openAndStreamingDialogs()
@@ -1122,10 +1198,10 @@ void DialogsProvider::openAndTranscodingDialogs()
 
 void  DialogsProvider::loadMediaFile( const es_format_category_e category, const int filter , const QString &dialogTitle)
 {
-    input_item_t *p_item = THEMIM->getInput();
-    if( !p_item ) return;
+    const SharedInputItem item( THEMIM->getInput() );
+    if( !item ) return;
 
-    char *path = input_item_GetURI( p_item );
+    char *path = input_item_GetURI( item.get() );
     QUrl url;
     if( path )
     {
@@ -1136,14 +1212,17 @@ void  DialogsProvider::loadMediaFile( const es_format_category_e category, const
         free(path);
     }
 
-    QStringList qsl = showSimpleOpen( dialogTitle,
-                                      filter,
-                                      url );
-
-    foreach( const QString &qsUrl, qsl )
+    askLater([this, item, category, filter, dialogTitle, url]()
     {
-        THEMIM->addMediaFile( category, qsUrl );
-    }
+        const QStringList qsl = showSimpleOpen( dialogTitle, filter, url );
+
+        // the files belong to the media that was playing, not to the next one
+        if( THEMIM->getInput() != item.get() )
+            return;
+
+        for( const QString &qsUrl : qsl )
+            THEMIM->addMediaFile( category, qsUrl );
+    });
 }
 
 void DialogsProvider::loadSubtitlesFile()

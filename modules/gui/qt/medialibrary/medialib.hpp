@@ -66,6 +66,9 @@ public:
 
     Q_INVOKABLE void reload();
 
+    /// look again at the folder of a file that was changed, without effect if it is not in the library
+    void reloadFolderOf(const QUrl & file);
+
     Q_INVOKABLE void mlInputItem(const QVector<MLItemId>& itemIdVector, QJSValue callback);
 
     inline bool idle() const { return m_idle; }
@@ -171,6 +174,8 @@ public:
     void cancelMLTask(const QObject* object, quint64 taskId);
 
 signals:
+    /** The media library ends: nobody may use it, or its events, anymore */
+    void closing();
     void discoveryStarted();
     void discoveryCompleted();
     void parsingProgressChanged( quint32 percent );

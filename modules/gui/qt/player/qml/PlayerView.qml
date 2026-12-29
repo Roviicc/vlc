@@ -691,6 +691,26 @@ FocusScope {
         }
     }
 
+    // Messages such as the volume are shown below the buttons at the top
+    Binding {
+        target: Player
+        property: "coveredTop"
+
+        value: (MainCtx.hasEmbededVideo && topBar.visible)
+               ? Math.ceil((topBar.reservedHeight + VLCStyle.margin_xxsmall) * MainCtx.effectiveDevicePixelRatio(rootPlayer.Window.window))
+               : 0
+    }
+
+    // Subtitles and the title of the video are shown above the controls
+    Binding {
+        target: Player
+        property: "coveredBottom"
+
+        value: (MainCtx.hasEmbededVideo && !rootPlayer._controlsUnderVideo && playerToolbarVisibilityFSM.isVisible)
+               ? Math.ceil((rootPlayer.height - controlBar.y + VLCStyle.margin_xxsmall) * MainCtx.effectiveDevicePixelRatio(rootPlayer.Window.window))
+               : 0
+    }
+
     FadeControllerStateGroup {
         id: toolbarVisibility
         //initial state value is "", using a binding avoid animation on startup

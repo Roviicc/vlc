@@ -30,8 +30,14 @@
 #include <cassert>
 #include <map>
 #include <sstream>
+#include <cstdlib>
+#include <cstring>
 
 #include "renderer_common.hpp"
+
+#include <vlc_codec.h>
+#include <vlc_configuration.h>
+#include <vlc_modules.h>
 
 std::string
 GetVencOption( sout_stream_t *p_stream, vlc_fourcc_t *p_codec_video,
@@ -79,6 +85,67 @@ std::map<vlc_fourcc_t, std::vector<venc_options>> opts = {
     },
 };
 
+/**
+ * Test if a module can encode with the specified options.
+ *
+ * NOTE: The transcode stream output can't tell it: it opens the encoder with the
+ * first decoded picture, long after the stream was added.
+ */
+static bool
+TestVenc( sout_stream_t *p_stream, vlc_fourcc_t codec, const std::string &options )
+{
+    encoder_t *p_encoder = sout_EncoderCreate( VLC_OBJECT(p_stream), sizeof(encoder_t) );
+    if( p_encoder == NULL )
+        return false;
+
+    p_encoder->obj.logger = NULL;
+    p_encoder->obj.no_interact = true;
+
+    /* Test the maximum size/fps we will encode */
+    es_format_t *p_in = &p_encoder->fmt_in;
+    es_format_Init( p_in, VIDEO_ES, VLC_CODEC_I420 );
+    video_format_Setup( &p_in->video, VLC_CODEC_I420, 1920, 1080, 1920, 1080, 1, 1 );
+    p_in->video.i_frame_rate = 30;
+    p_in->video.i_frame_rate_base = 1;
+
+    es_format_Init( &p_encoder->fmt_out, VIDEO_ES, codec );
+    video_format_Copy( &p_encoder->fmt_out.video, &p_in->video );
+    p_encoder->fmt_out.video.i_chroma = codec;
+
+    char *psz_name = NULL, *psz_venc = NULL;
+    config_chain_t *p_options = NULL, *p_venc_cfg = NULL;
+    free( config_ChainCreate( &psz_name, &p_options, ( "venc{" + options + "}" ).c_str() ) );
+
+    for( const config_chain_t *p_cfg = p_options; p_cfg != NULL; p_cfg = p_cfg->p_next )
+    {
+        if( p_cfg->psz_value == NULL )
+            continue;
+        if( !strcmp( p_cfg->psz_name, "venc" ) && psz_venc == NULL )
+            free( config_ChainCreate( &psz_venc, &p_venc_cfg, p_cfg->psz_value ) );
+        else if( !strcmp( p_cfg->psz_name, "vb" ) )
+            p_encoder->fmt_out.i_bitrate = atoi( p_cfg->psz_value );
+    }
+
+    p_encoder->p_cfg = p_venc_cfg;
+    p_encoder->p_module = module_need( p_encoder, "video encoder", psz_venc, true );
+
+    const bool success = p_encoder->p_module != NULL;
+    if( success )
+    {
+        if( p_encoder->ops != NULL && p_encoder->ops->close != NULL )
+            p_encoder->ops->close( p_encoder );
+        module_unneed( p_encoder, p_encoder->p_module );
+    }
+    p_encoder->ops = NULL;
+
+    vlc_encoder_Destroy( p_encoder );
+    config_ChainDestroy( p_venc_cfg );
+    config_ChainDestroy( p_options );
+    free( psz_venc );
+    free( psz_name );
+    return success;
+}
+
 std::string
 GetVencOption( sout_stream_t *p_stream, std::vector<vlc_fourcc_t> codecs,
         vlc_fourcc_t *out_codec, const video_format_t *p_vid, int i_quality )
@@ -89,7 +156,7 @@ GetVencOption( sout_stream_t *p_stream, std::vector<vlc_fourcc_t> codecs,
             break;
         for (const auto& venc_opt : opt->second)
         {
-            std::stringstream ssout, ssvenc;
+            std::stringstream ssvenc;
             char fourcc[5];
             ssvenc << "vcodec=";
             vlc_fourcc_to_char( codec, fourcc );
@@ -99,43 +166,11 @@ GetVencOption( sout_stream_t *p_stream, std::vector<vlc_fourcc_t> codecs,
             if( venc_opt.get_opt != NULL )
                 ssvenc << venc_opt.get_opt( p_stream, p_vid, i_quality ) << ',';
 
-            /* Test if a module can encode with the specified options / fmt_video. */
-            ssout << "transcode{" << ssvenc.str() << "}:dummy";
-
-            sout_stream_t *p_sout_test =
-                sout_StreamChainNew( VLC_OBJECT(p_stream), ssout.str().c_str(), NULL );
-
-            if( p_sout_test != NULL )
+            if( TestVenc( p_stream, codec, ssvenc.str() ) )
             {
-                p_sout_test->obj.logger = NULL;
-                p_sout_test->obj.no_interact = true;
-
-                es_format_t fmt;
-                es_format_InitFromVideo( &fmt, p_vid );
-                fmt.i_codec =
-                fmt.video.i_chroma = VLC_CODEC_I420;
-
-                /* Test the maximum size/fps we will encode */
-                fmt.video.i_visible_width = fmt.video.i_width = 1920;
-                fmt.video.i_visible_height = fmt.video.i_height = 1080;
-                fmt.video.i_frame_rate = 30;
-                fmt.video.i_frame_rate_base = 1;
-
-                void *id = sout_StreamIdAdd( p_sout_test, &fmt, "video/1" );
-
-                es_format_Clean( &fmt );
-                const bool success = id != NULL;
-
-                if( id )
-                    sout_StreamIdDel( p_sout_test, id );
-                sout_StreamChainDelete( p_sout_test, NULL );
-
-                if( success )
-                {
-                    msg_Dbg( p_stream, "Converting video to %.4s", (const char*)&codec );
-                    *out_codec = codec;
-                    return ssvenc.str();
-                }
+                msg_Dbg( p_stream, "Converting video to %.4s", (const char*)&codec );
+                *out_codec = codec;
+                return ssvenc.str();
             }
         }
     }

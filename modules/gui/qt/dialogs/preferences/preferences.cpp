@@ -36,6 +36,7 @@
 #include "widgets/native/qvlcframe.hpp"
 #include "maininterface/mainctx.hpp"
 
+#include <QApplication>
 #include <QHBoxLayout>
 #include "util/colorizedsvgicon.hpp"
 #include "util/toaster.hpp"
@@ -499,6 +500,7 @@ void PrefsDialog::showPage()
 
     m_title->setText( title );
     stack->setCurrentWidget( page );
+    QVLCTools::setTabOrderAfter( this, page, m_footer );
 
     const int width = ( m_view == EXPERT ) ? QWIDGETSIZE_MAX : int( SettingsPage::COLUMN_WIDTH );
     m_header->setMaximumWidth( width );
@@ -568,6 +570,7 @@ void PrefsDialog::search()
     m_header->setMaximumWidth( SettingsPage::COLUMN_WIDTH );
     m_footer->setMaximumWidth( SettingsPage::COLUMN_WIDTH );
     stack->setCurrentWidget( m_results );
+    QVLCTools::setTabOrderAfter( this, m_results, m_footer );
     updateHeader();
 }
 
@@ -713,6 +716,16 @@ QStringList PrefsDialog::modifiedTitles() const
 /* The window is closed without any answer about the modifications */
 void PrefsDialog::reject()
 {
+    // Another window waits for an answer, to choose a folder for example. It can't
+    // outlive this one, which the shortcut of the preferences also closes.
+    QWidget *modal = QApplication::activeModalWidget();
+    if( modal && modal != this && modal->isVisible() )
+    {
+        modal->raise();
+        modal->activateWindow();
+        return;
+    }
+
     if( m_isClosing )
     {
         QVLCDialog::reject();

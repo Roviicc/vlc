@@ -29,6 +29,8 @@
 #include "qt.hpp"
 #include "info_panels.hpp"
 #include "player/player_controller.hpp"
+#include "maininterface/mainctx.hpp"
+#include "medialibrary/medialib.hpp"
 #include "widgets/native/interface_widgets.hpp"
 #include "info_widgets.hpp"
 #include "dialogs/fingerprint/fingerprintdialog.hpp"
@@ -316,6 +318,14 @@ bool MetaPanel::saveMeta()
     /* Refresh the player controller caches for the currently playing item so
      * the Qt UI sees the new artwork and metadata without reopening. */
     THEMIM->refreshMediaMeta( input );
+
+    /* and the lists of the library, that otherwise show the old names until the next start */
+    if( p_intf->p_mi && p_intf->p_mi->hasMediaLibrary() )
+    {
+        char* const uri = input_item_GetURI( input );
+        p_intf->p_mi->getMediaLibrary()->reloadFolderOf( QUrl::fromEncoded( uri ) );
+        free( uri );
+    }
     return true;
 }
 

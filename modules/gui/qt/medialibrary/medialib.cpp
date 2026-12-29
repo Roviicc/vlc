@@ -37,10 +37,27 @@ MediaLib::MediaLib(qt_intf_t *_intf, vlc::playlist::PlaylistController* playlist
     m_event_cb.reset( vlc_ml_event_register_callback( m_ml, MediaLib::onMediaLibraryEvent,
                                                       this ) );
     m_runner = new ThreadRunner();
+
+    // Without a usable database there is nothing to wait for
+    struct Ctx { bool usable = false; };
+    runOnMLThread<Ctx>(this,
+    //ML thread
+    [](vlc_medialibrary_t* ml, Ctx& ctx){
+        ctx.usable = vlc_ml_resume_background(ml) == VLC_SUCCESS;
+    },
+    //UI thread
+    [this](quint64, Ctx& ctx){
+        if (ctx.usable)
+            return;
+        m_idle = true;
+        emit idleChanged();
+    });
 }
 
 MediaLib::~MediaLib()
 {
+    // models of a menu can live longer
+    emit closing();
     m_runner->destroy();
 }
 
@@ -244,6 +261,20 @@ void MediaLib::reload()
     //ML thread
     [](vlc_medialibrary_t* ml){
         vlc_ml_reload_folder(ml, nullptr);
+    });
+}
+
+void MediaLib::reloadFolderOf(const QUrl & file)
+{
+    if (!file.isLocalFile())
+        return;
+
+    const QByteArray folder = file.adjusted(QUrl::RemoveFilename).toEncoded();
+
+    runOnMLThread(this,
+    //ML thread
+    [folder](vlc_medialibrary_t* ml){
+        vlc_ml_reload_folder(ml, folder.constData());
     });
 }
 

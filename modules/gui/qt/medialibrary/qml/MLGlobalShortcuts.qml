@@ -41,7 +41,7 @@ Item {
                     if (index < recentModel.count)
                     {
 
-                        const trackId = recentModel.data(recentModel.index(index, 0), MLRecentMediaModel.MEDIA_ID)
+                        const trackId = recentModel.getDataAt(index).id
                         if (!!trackId)
                             MediaLib.addAndPlay([trackId])
                     }

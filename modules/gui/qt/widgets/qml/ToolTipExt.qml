@@ -77,7 +77,9 @@ T.ToolTip {
 
         Component.onCompleted: {
             Window.windowChanged.connect(this, () => {
-                if (Window.window && (Window.window !== MainCtx.intfMainWindow)) { // Only relevant when `popupType` is `Popup.Window`
+                // Only relevant when `popupType` is `Popup.Window`. Otherwise this is the window that the tool tip is shown in,
+                // the detached play queue for example, and it must not become transparent for input.
+                if (Window.window && ((Window.window.flags & Qt.ToolTip) === Qt.ToolTip)) {
 
                     // Although Qt uses `Qt.ToolTip` window type, the platform plugins (or the platforms themselves) do not treat it
                     // implicitly as transparent for input. For that reason, we manually set it here. This fixes flickering when the

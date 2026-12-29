@@ -72,9 +72,18 @@ T.RoundButton {
 
     // Keys
 
-    Keys.priority: Keys.AfterItem
+    // when the button doesn't look selected, Space is for the player and not for the button
+    Keys.priority: root.visualFocus ? Keys.AfterItem : Keys.BeforeItem
+
+    Keys.onSpacePressed: (event) => {
+        event.accepted = !root.visualFocus && MainCtx.sendPlaybackKey(event.key, event.modifiers)
+    }
 
     Keys.onPressed: (event) => { root.onKeyPressedFunc(event) }
+
+    // the buttons only know the space bar
+    Keys.onReturnPressed: (event) => { if (!event.isAutoRepeat) root.click() }
+    Keys.onEnterPressed: (event) => { if (!event.isAutoRepeat) root.click() }
 
     // Accessible
 

@@ -46,6 +46,7 @@
 #include "dialogs/extensions/extensions_manager.hpp"                 /* Extensions menu */
 #include "dialogs/extended/extended_panels.hpp"
 #include "dialogs/systray/systray.hpp"
+#include "util/problemrecorder.hpp"
 #include "util/varchoicemodel.hpp"
 #include "util/color_scheme_model.hpp"
 #include "util/colorizedsvgicon.hpp"
@@ -565,6 +566,25 @@ void VLCMenuBar::HelpMenu(qt_intf_t *p_intf, QMenu *menu )
     });
 #endif
     menu->addSeparator();
+
+    if( const auto recorder = ProblemRecorder::getInstance() )
+    {
+        QAction *record = menu->addAction( qtr( "&Record Problems" ), recorder, &ProblemRecorder::setRecording );
+        record->setCheckable( true );
+        QAction *mark = menu->addAction( qtr( "&Mark a Problem" ), recorder, &ProblemRecorder::mark );
+        mark->setShortcut( QKeySequence( Qt::Key_F12 ) );
+        mark->setShortcutContext( Qt::WidgetShortcut ); // the recorder handles the key
+        menu->addAction( qtr( "&Show Recording" ), recorder, &ProblemRecorder::showFile );
+
+        const auto update = [=]() {
+            record->setChecked( recorder->isRecording() );
+            mark->setEnabled( recorder->isRecording() );
+        };
+        update();
+        QObject::connect( menu, &QMenu::aboutToShow, record, update );
+        menu->addSeparator();
+    }
+
     addDPStaticEntry( menu, qfut( I_MENU_ABOUT ), ":/menu/info.svg",
             &DialogsProvider::aboutDialog, "Shift+F1", QAction::AboutRole );
 }

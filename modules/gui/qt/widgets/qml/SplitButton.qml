@@ -136,6 +136,9 @@ ButtonExt {
 
             Accessible.name: qsTr("More options")
 
+            Keys.onReturnPressed: (event) => { if (!event.isAutoRepeat) menuIndicator.click() }
+            Keys.onEnterPressed: (event) => { if (!event.isAutoRepeat) menuIndicator.click() }
+
             T.ToolTip.text: menuIndicator.Accessible.name
             T.ToolTip.delay: VLCStyle.delayToolTipAppear
             T.ToolTip.visible: menuIndicator.hovered || menuIndicator.visualFocus

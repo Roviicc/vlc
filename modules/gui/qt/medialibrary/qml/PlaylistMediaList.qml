@@ -320,8 +320,8 @@ MainViewLoader {
                 pictureWidth : gridView.maxPictureWidth
                 pictureHeight: gridView.maxPictureHeight
 
-                title: (model.name) ? model.name
-                                    : qsTr("Unknown title")
+                title: (model.name === undefined) ? "" // still loading
+                                                  : (model.name || qsTr("Unknown title"))
 
                 subtitle: {
                     const labels = []

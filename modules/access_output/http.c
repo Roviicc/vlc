@@ -29,6 +29,7 @@
 # include "config.h"
 #endif
 
+#include <errno.h>
 #include <stdint.h>
 
 #include <vlc_common.h>
@@ -36,6 +37,7 @@
 #include <vlc_plugin.h>
 #include <vlc_sout.h>
 #include <vlc_block.h>
+#include <vlc_dialog.h>
 
 
 #include <vlc_httpd.h>
@@ -236,7 +238,11 @@ static int Open( vlc_object_t *p_this )
 
     if( p_sys->p_httpd_host == NULL )
     {
+        const int err = errno;
         msg_Err( p_access, "cannot start HTTP server" );
+        vlc_dialog_display_error( p_access, _("Streaming / Transcoding failed"),
+                                  "%s: %s", p_access->psz_path,
+                                  vlc_strerror( err ) );
         free( p_sys );
         return VLC_EGENERIC;
     }

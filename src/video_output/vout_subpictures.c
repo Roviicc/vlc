@@ -31,6 +31,7 @@
 
 #include <assert.h>
 #include <limits.h>
+#include <stdatomic.h>
 
 #include <vlc_common.h>
 #include <vlc_filter.h>
@@ -126,6 +127,12 @@ struct spu_private_t {
      * Secondary sub margin is not absolute to enable overlap detection.
      */
     int secondary_margin;
+
+    /* Height of what the interface shows over the bottom and the top of the
+     * window.
+     * Atomic: the interface must not wait for the rendering of a subtitle */
+    atomic_uint covered_bottom;
+    atomic_uint covered_top;
     int secondary_alignment;       /**< Force alignment for secondary subs */
     subtitles_positions_vector subs_pos;
 
@@ -1361,6 +1368,72 @@ static void spu_UpdateOriginalSize(spu_t *spu, subpicture_t *subpic,
 }
 
 /**
+ * Moves the texts at the bottom above the controls of the interface.
+ *
+ * They are all moved by the same distance, so that the lines of a subtitle stay
+ * together, and only as much as needed: nothing moves when they are not covered.
+ */
+static void SpuAvoidCoveredBottom(vlc_render_subpicture *output,
+                                  const video_format_t *fmt_dst,
+                                  unsigned covered)
+{
+    const int height = fmt_dst->i_visible_height;
+    if (covered == 0 || (int)covered >= height / 2)
+        return;
+
+    const int middle = (int)fmt_dst->i_y_offset + height / 2;
+    const int limit = (int)fmt_dst->i_y_offset + height - (int)covered;
+
+    int top = INT_MAX;
+    int shift = 0;
+    struct subpicture_region_rendered *r;
+    vlc_vector_foreach(r, &output->regions)
+    {
+        if (r->place.y < middle)
+            continue;
+        top = __MIN(top, r->place.y);
+        shift = __MAX(shift, r->place.y + (int)r->place.height - limit);
+    }
+    if (shift <= 0)
+        return;
+    shift = __MIN(shift, top - (int)fmt_dst->i_y_offset);
+
+    vlc_vector_foreach(r, &output->regions)
+        if (r->place.y >= middle)
+            r->place.y -= shift;
+}
+
+/**
+ * Moves the messages at the top right, such as the volume, below the buttons of
+ * the interface, in the same way.
+ */
+static void SpuAvoidCoveredTop(vlc_render_subpicture *output,
+                               const video_format_t *fmt_dst,
+                               unsigned covered)
+{
+    const int height = fmt_dst->i_visible_height;
+    if (covered == 0 || (int)covered >= height / 2)
+        return;
+
+    const int center = (int)fmt_dst->i_x_offset + (int)fmt_dst->i_visible_width / 2;
+    const int middle = (int)fmt_dst->i_y_offset + height / 2;
+    const int limit = (int)fmt_dst->i_y_offset + (int)covered;
+
+    int shift = 0;
+    struct subpicture_region_rendered *r;
+    vlc_vector_foreach(r, &output->regions)
+        if (r->place.x >= center && r->place.y + (int)r->place.height < middle)
+            shift = __MAX(shift, limit - r->place.y);
+
+    if (shift <= 0)
+        return;
+
+    vlc_vector_foreach(r, &output->regions)
+        if (r->place.x >= center && r->place.y + (int)r->place.height < middle)
+            r->place.y += shift;
+}
+
+/**
  * This function renders all sub picture units in the list.
  */
 static vlc_render_subpicture *SpuRenderSubpictures(spu_t *spu,
@@ -1565,6 +1638,17 @@ static vlc_render_subpicture *SpuRenderSubpictures(spu_t *spu,
         free(subtitle_area);
 
     subtitles_positions_FinishUpdate(&sys->subs_pos);
+
+    /* The highlighted buttons of a disc menu have to stay at their place */
+    if (spu_in_full_window && !sys->crop_highlight)
+    {
+        SpuAvoidCoveredBottom(output, fmt_dst,
+                              atomic_load_explicit(&sys->covered_bottom,
+                                                   memory_order_relaxed));
+        SpuAvoidCoveredTop(output, fmt_dst,
+                           atomic_load_explicit(&sys->covered_top,
+                                                memory_order_relaxed));
+    }
 
     return output;
 }
@@ -1966,6 +2050,8 @@ spu_t *spu_Create(vlc_object_t *object, vout_thread_t *vout)
 
     sys->margin = var_InheritInteger(spu, "sub-margin");
     sys->secondary_margin = var_InheritInteger(spu, "secondary-sub-margin");
+    atomic_init(&sys->covered_bottom, 0);
+    atomic_init(&sys->covered_top, 0);
 
     sys->secondary_alignment = var_InheritInteger(spu,
                                                   "secondary-sub-alignment");
@@ -2507,6 +2593,18 @@ void spu_ChangeChannelOrderMargin(spu_t *spu, enum vlc_vout_order order,
             vlc_assert_unreachable();
     }
     vlc_mutex_unlock(&sys->lock);
+}
+
+void spu_ChangeCoveredBottom(spu_t *spu, unsigned height)
+{
+    spu_private_t *sys = container_of(spu, spu_private_t, spu);
+    atomic_store_explicit(&sys->covered_bottom, height, memory_order_relaxed);
+}
+
+void spu_ChangeCoveredTop(spu_t *spu, unsigned height)
+{
+    spu_private_t *sys = container_of(spu, spu_private_t, spu);
+    atomic_store_explicit(&sys->covered_top, height, memory_order_relaxed);
 }
 
 void spu_SetHighlight(spu_t *spu, const vlc_spu_highlight_t *hl)

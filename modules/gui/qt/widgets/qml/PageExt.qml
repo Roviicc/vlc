@@ -30,12 +30,16 @@ T.Page {
     //path of the current page loader
     property var pagePrefix: []
 
+    // Same as contentItem. The creation of contentItem is deferred, and there is
+    // no signal when it finishes: a binding to contentItem may keep the value null
+    property Item _content: null
+
     //indicates whether the subview support grid/list mode
-    property bool hasGridListMode: contentItem?.hasGridListMode ?? false
+    property bool hasGridListMode: _content?.hasGridListMode ?? false
 
-    property bool isSearchable: contentItem?.isSearchable ?? false
+    property bool isSearchable: _content?.isSearchable ?? false
 
-    property var sortModel: contentItem?.sortModel ?? null
+    property var sortModel: _content?.sortModel ?? null
 
     // the order of the page until the user picks one
     property string defaultSortCriteria: ""
@@ -111,7 +115,10 @@ T.Page {
         value: root.hasGridListMode
     }
 
-    onContentItemChanged: {
+    onContentItemChanged: _setContent()
+
+    function _setContent() {
+        _content = contentItem
         if (!contentItem)
             return
         contentItem.Navigation.parentItem = root
@@ -119,6 +126,8 @@ T.Page {
     }
 
     Component.onCompleted: {
+        _setContent()
+
         if (initialIndex >= 0 && contentItem && contentItem.initialIndex !== undefined)
             contentItem.initialIndex = initialIndex
     }

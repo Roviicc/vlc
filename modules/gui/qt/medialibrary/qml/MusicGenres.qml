@@ -177,14 +177,16 @@ MainViewLoader {
                             elide: Text.ElideRight
                             font.pixelSize: VLCStyle.fontSize_large
                             font.weight: Font.DemiBold
-                            text: model.name || qsTr("Unknown genre")
+                            text: (model.name === undefined) ? "" // still loading
+                                                             : (model.name || qsTr("Unknown genre"))
                             color: "white"
                             horizontalAlignment: Text.AlignHCenter
                         }
 
                         Widgets.CaptionLabel {
                             width: overlay.width
-                            text: qsTr("%1 Track", "%1 Tracks", model.nb_tracks).arg(model.nb_tracks)
+                            // the count is not known while the genre is loading
+                            text: (model.nb_tracks === undefined) ? "" : qsTr("%1 Track", "%1 Tracks", model.nb_tracks).arg(model.nb_tracks)
                             opacity: .7
                             color: "white"
                             horizontalAlignment: Text.AlignHCenter

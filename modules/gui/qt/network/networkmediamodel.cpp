@@ -34,7 +34,7 @@
 
 #include <QFileInfo>
 #include <QPointer>
-#include <QSemaphore>
+#include <QTimer>
 #include <QDateTime>
 #include <QTimeZone>
 #include <QJSValue>
@@ -99,8 +99,37 @@ class NetworkMediaModelPrivate
 public:
     NetworkMediaModelPrivate(NetworkMediaModel* pub)
         : LocalListBaseModelPrivate<NetworkMediaItemPtr>(pub)
-        , m_preparseSem(1), m_parserReq(NULL)
-    {}
+        , m_parserReq(NULL)
+    {
+        // the media library updates the files one by one, don't sort the whole
+        // folder again for each of them
+        m_updateTimer.setSingleShot(true);
+        m_updateTimer.setInterval(100);
+        // the model isn't constructed yet, it can't be used here
+        QObject::connect(&m_updateTimer, &QTimer::timeout, &m_updateTimer, [this]() {
+            ++m_revision;
+            invalidateCache();
+        });
+    }
+
+    // Stop listing the folder. This doesn't wait for the end of the request, a
+    // slow disk or server must not freeze the interface.
+    void cancelPreparse()
+    {
+        // no callback is called anymore once the listener is removed
+        m_listener.reset();
+
+        if (!m_parserReq)
+            return;
+
+        if (m_loading)
+        {
+            if (auto parser = m_ctx->getNetworkPreparser())
+                vlc_preparser_Cancel(parser, m_parserReq);
+        }
+        vlc_preparser_req_Release(m_parserReq);
+        m_parserReq = NULL;
+    }
 
 public:
     const NetworkMediaItem* getItemForRow(int row) const
@@ -109,6 +138,12 @@ public:
         if (ref)
             return ref->get();
         return nullptr;
+    }
+
+    void scheduleUpdate()
+    {
+        if (!m_updateTimer.isActive())
+            m_updateTimer.start();
     }
 
     void mediaUpdated(const QString &mrl, const MLMedia &media)
@@ -122,8 +157,7 @@ public:
         newItem->media = media;
         m_items[mrl] = newItem;
 
-        ++m_revision;
-        invalidateCache();
+        scheduleUpdate();
     }
 
     void setError(NetworkMediaModel::Error error)
@@ -154,8 +188,7 @@ public:
             return NetworkMediaModel::BROWSE_ERROR_NONE;
         }
 
-        // -EINTR: another folder is being displayed
-        if (status == VLC_SUCCESS || status == -EINTR)
+        if (status == VLC_SUCCESS)
             return NetworkMediaModel::BROWSE_ERROR_NONE;
         return NetworkMediaModel::BROWSE_ERROR_UNREACHABLE;
     }
@@ -176,8 +209,7 @@ public:
         newItem->indexed = indexed;
 
         itemPtr = newItem;
-        ++m_revision;
-        invalidateCache();
+        scheduleUpdate();
     }
 
     void removeItem(const SharedInputItem& node, const std::vector<SharedInputItem>& itemsList)
@@ -222,7 +254,9 @@ public:
                 m_MLMedias->clear();
         }
 
-        std::vector<NetworkMediaItem> items;
+        // looking for the time zone of the system is slow on Windows
+        const QTimeZone timeZone = QTimeZone::systemTimeZone();
+
         for (const auto& inputItem: children)
         {
             auto item = std::make_shared<NetworkMediaItem>();
@@ -263,7 +297,7 @@ public:
                 free(str);
 
                 if (ok)
-                    item->fileModified = QDateTime::fromSecsSinceEpoch(time, QTimeZone::systemTimeZone());
+                    item->fileModified = QDateTime::fromSecsSinceEpoch(time, timeZone);
             }
 
             item->tree = NetworkTreeItem(treeItem, inputItem );
@@ -396,7 +430,7 @@ public:
         if (unlikely(parser == NULL))
             return false;
 
-        m_listener.reset();
+        cancelPreparse();
         m_items.clear();
 
         if (!m_treeItem)
@@ -448,11 +482,6 @@ public:
             input_item_node_t* mediaNode = nullptr;
             input_item_node_t* parent = nullptr;
             std::vector<SharedInputItem> itemList;
-            /* vlc_preparser_Cancel can call the callback from this thread so the mutex
-               must be unlocked */
-            if (m_parserReq != NULL)
-                vlc_preparser_Cancel( parser, m_parserReq );
-
             {
                 MediaTreeLocker lock{tree};
                 m_path = {QVariant::fromValue(PathNode(m_treeItem, m_name))};
@@ -481,12 +510,6 @@ public:
             emit q->pathChanged();
         }
 
-        m_preparseSem.acquire();
-        if (m_parserReq != NULL)
-        {
-            vlc_preparser_req_Release( m_parserReq );
-            m_parserReq = NULL;
-        }
         m_parserReq = vlc_media_tree_Preparse( tree.get(), parser, m_treeItem.media.get() );
 
         m_listener = std::move( l );
@@ -512,7 +535,6 @@ protected:
 public:
     MediaLib* m_mediaLib;
     bool m_hasTree = false;
-    QSemaphore m_preparseSem;
     std::unique_ptr<MediaTreeListener> m_listener;
     QHash<QString, NetworkMediaItemPtr> m_items;
     std::unique_ptr<MLMediaStore> m_MLMedias;
@@ -531,6 +553,7 @@ public:
     struct ListenerCb;
 private:
     vlc_preparser_req *m_parserReq;
+    QTimer m_updateTimer;
     NetworkMediaModel::Error m_error = NetworkMediaModel::BROWSE_ERROR_NONE;
 };
 
@@ -557,24 +580,7 @@ NetworkMediaModel::NetworkMediaModel( QObject* parent )
 NetworkMediaModel::~NetworkMediaModel()
 {
     Q_D(NetworkMediaModel);
-    //this can only be acquired from UI thread
-    if (!d->m_preparseSem.tryAcquire())
-    {
-        auto parser = d->m_ctx->getNetworkPreparser();
-        if (likely(parser != NULL))
-        {
-            if (d->m_parserReq != NULL)
-                vlc_preparser_Cancel( parser, d->m_parserReq );
-            //wait for the callback call on cancel
-            d->m_preparseSem.acquire();
-        }
-    }
-
-    if (d->m_parserReq != NULL)
-    {
-        vlc_preparser_req_Release( d->m_parserReq );
-        d->m_parserReq = NULL;
-    }
+    d->cancelPreparse();
 }
 
 QVariant NetworkMediaModel::data( const QModelIndex& index, int role ) const
@@ -1080,18 +1086,18 @@ void NetworkMediaModelPrivate::ListenerCb::onItemCleared( MediaTreePtr tree, inp
         input_item_node_t *parent;
         // XXX is tree == m_treeItem.tree?
 
+        std::vector<SharedInputItem> itemList;
         {
             MediaTreeLocker lock{ d->m_treeItem.tree };
             bool found = vlc_media_tree_Find( d->m_treeItem.tree.get(), d->m_treeItem.media.get(),
                                              &res, &parent );
             if (!found)
                 return;
-        }
 
-        std::vector<SharedInputItem> itemList;
-        itemList.reserve( static_cast<size_t>(res->i_children) );
-        for (int i = 0; i < res->i_children; i++)
-            itemList.emplace_back(res->pp_children[i]->p_item);
+            itemList.reserve( static_cast<size_t>(res->i_children) );
+            for (int i = 0; i < res->i_children; i++)
+                itemList.emplace_back(res->pp_children[i]->p_item);
+        }
 
         model->d_func()->refreshMediaList(  d->m_treeItem, std::move( itemList ), true );
     }, Qt::QueuedConnection);
@@ -1133,7 +1139,10 @@ void NetworkMediaModelPrivate::ListenerCb::onItemRemoved( MediaTreePtr, input_it
 
 void NetworkMediaModelPrivate::ListenerCb::onItemPreparseEnded(MediaTreePtr, input_item_node_t* node, int status )
 {
-    model->d_func()->m_preparseSem.release();
+    // another page stopped listing this folder, our own request is still running
+    if (status == -EINTR)
+        return;
+
     SharedInputItem p_node { node->p_item };
     QMetaObject::invokeMethod(model, [model=model, p_node=std::move(p_node), status]() {
         if (p_node != model->d_func()->m_treeItem.media)

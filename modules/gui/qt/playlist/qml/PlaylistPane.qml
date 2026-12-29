@@ -209,7 +209,7 @@ T.Pane {
                             duration = duration[0].sum(duration)
                         }
 
-                        return qsTr("%1 elements, %2").arg(listView.count).arg(duration.formatLong())
+                        return qsTr("%1 element, %2", "%1 elements, %2", listView.count).arg(listView.count).arg(duration.formatLong())
                     }
                 }
 

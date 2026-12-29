@@ -80,6 +80,7 @@ Widgets.TableViewExt {
 
                 radius: parent.radius
 
+                delegate: urlRow.delegate
                 isCurrent: urlRow._isCurrent
                 showPlay: urlRow.containsMouse || urlRow.currentlyFocused
 

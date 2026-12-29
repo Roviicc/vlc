@@ -67,6 +67,7 @@ bool CompositorDummy::makeMainInterface(MainCtx* mainCtx, std::function<void (QQ
     if (!rootItem)
         return false;
     m_qmlWidget->setContent(QUrl(), nullptr, rootItem);
+    rootItem->forceActiveFocus(); // the view doesn't do it, and the pages would get no key
 
     if (aboutToShowQuickWindowCallback)
         aboutToShowQuickWindowCallback(m_qmlWidget.get());

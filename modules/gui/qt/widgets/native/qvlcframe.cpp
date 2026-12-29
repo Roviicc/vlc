@@ -29,6 +29,30 @@
 #include "qvlcframe.hpp"
 #include "maininterface/compositor.hpp"
 
+void QVLCTools::setTabOrderAfter( QWidget *window, const QWidget *content, const QWidget *footer )
+{
+    QWidget *last = nullptr;
+    QList<QWidget *> others;
+    for( QWidget *widget = window->nextInFocusChain(); widget != window; widget = widget->nextInFocusChain() )
+    {
+        // a widget which gives the focus to another one can't be moved
+        if( widget->focusProxy() || !( widget->focusPolicy() & Qt::TabFocus ) )
+            continue;
+        if( content->isAncestorOf( widget ) )
+            last = widget;
+        else if( !footer || footer->isAncestorOf( widget ) )
+            others.append( widget );
+    }
+
+    if( !last )
+        return;
+    for( QWidget *widget : others )
+    {
+        QWidget::setTabOrder( last, widget );
+        last = widget;
+    }
+}
+
 void QVLCTools::saveWidgetPosition(QSettings *settings, QWidget *widget)
 {
     settings->setValue("geometry", widget->saveGeometry());
@@ -173,8 +197,11 @@ bool QVLCTools::restoreWidgetPosition(QSettings *settings, QWidget *widget,
 {
     if (!widget->restoreGeometry(settings->value("geometry").toByteArray()))
     {
+        // never larger than the screen, with some room for the frame of the window
+        const QSize screenSize = qApp->primaryScreen()->availableGeometry().size();
+
         widget->move(defPos);
-        widget->resize(defSize);
+        widget->resize(defSize.boundedTo(screenSize - QSize(16, 48)));
 
         if (defPos.x() == 0 && defPos.y()==0)
             widget->setGeometry(QStyle::alignedRect(Qt::LeftToRight, Qt::AlignCenter, widget->size(), qApp->primaryScreen()->availableGeometry()));

@@ -27,6 +27,7 @@
 
 #include <QObject>
 #include <QQmlEngine>
+#include <QElapsedTimer>
 #include <QTimer>
 
 #include "util/singleton.hpp"
@@ -104,6 +105,9 @@ private:
     QString m_text;
     bool m_hasDetails = false;
     Callback m_undo;
+
+    QString m_lastError;
+    QElapsedTimer m_lastErrorTime;
 };
 
 #endif // TOASTER_HPP

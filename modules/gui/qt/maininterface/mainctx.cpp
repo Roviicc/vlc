@@ -279,7 +279,8 @@ MainCtx::MainCtx(qt_intf_t *_p_intf)
     const struct vlc_preparser_cfg cfg = []{
         struct vlc_preparser_cfg cfg{};
         cfg.types = VLC_PREPARSER_TYPE_PARSE;
-        cfg.max_parser_threads = 1;
+        // a folder that doesn't answer must not prevent from opening another one
+        cfg.max_parser_threads = 2;
         cfg.timeout = 0;
         cfg.external_process = false;
         return cfg;
@@ -553,6 +554,18 @@ void MainCtx::sendHotkey(Qt::Key key , Qt::KeyboardModifiers modifiers)
 {
     QKeyEvent event(QEvent::KeyPress, key, modifiers );
     sendVLCHotkey(qtEventToVLCKey(&event));
+}
+
+bool MainCtx::sendPlaybackKey(Qt::Key key, Qt::KeyboardModifiers modifiers)
+{
+    if (key != Qt::Key_Space || modifiers != Qt::NoModifier)
+        return false;
+
+    if (!p_intf->p_mainPlayerController->isStarted() && p_intf->p_mainPlaylistController->isEmpty())
+        return false;
+
+    sendHotkey(key, modifiers);
+    return true;
 }
 
 void MainCtx::sendVLCHotkey(int vlcHotkey)

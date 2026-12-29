@@ -170,6 +170,9 @@ ConvertDialog::ConvertDialog( QWindow *parent, qt_intf_t *_p_intf,
     connect( profile, &VLCProfileSelector::optionsChanged, this, &ConvertDialog::setDestinationFileExtension );
     connect( fileLine, &QLineEdit::editingFinished, this, &ConvertDialog::setDestinationFileExtension );
     connect( fileLine, &QLineEdit::textChanged, this, &ConvertDialog::validate );
+    connect( dumpRadio, &QRadioButton::toggled, this, &ConvertDialog::suggestDestination );
+
+    suggestDestination();
 
     validate();
 }
@@ -178,10 +181,16 @@ void ConvertDialog::fileBrowse()
 {
     QString fileExtension = ( ! profile->isEnabled() ) ? QStringLiteral(".*") : QStringLiteral(".") + profile->getMux();
 
-    outgoingMRL = QFileDialog::getSaveFileUrl( this, qtr( "Save file..." ),
-        p_intf->p_mi->getDialogFilePath(),
+    const QUrl selected = QFileDialog::getSaveFileUrl( this, qtr( "Save file..." ),
+        outgoingMRL.isEmpty() ? p_intf->p_mi->getDialogFilePath() : outgoingMRL,
         QString( "%1 (*%2);;%3 (*.*)" ).arg( qtr( "Containers" ) )
             .arg( fileExtension ).arg( qtr("All") ), 0, QFileDialog::DontConfirmOverwrite );
+    // cancelled, the previous choice stays
+    if( selected.isEmpty() )
+        return;
+
+    suggested = false;
+    outgoingMRL = selected;
     fileLine->setText( urlToDisplayString( outgoingMRL ) );
     setDestinationFileExtension();
 
@@ -291,8 +300,24 @@ void ConvertDialog::accept()
     QVLCDialog::accept();
 }
 
+void ConvertDialog::suggestDestination()
+{
+    if( !singleFileSelected || !suggested )
+        return;
+
+    // next to the file, a stream has no folder
+    const QUrl input( incomingMRLs->first() );
+    if( !input.isLocalFile() )
+        return;
+
+    outgoingMRL = QUrl::fromLocalFile( convertedName( input.toLocalFile(), false ) );
+    fileLine->setText( urlToDisplayString( outgoingMRL ) );
+}
+
 void ConvertDialog::setDestinationFileExtension()
 {
+    suggestDestination();
+
     if( !outgoingMRL.isEmpty() && profile->isEnabled() &&
         !outgoingMRL.fileName().contains( u'.' ) )
     {

@@ -49,6 +49,7 @@ private slots:
     void onInputChanged();
     void onPositionChanged( double position );
     void onStopping( const SharedInputItem &item, bool completed );
+    void onError();
     void cancel();
 
 private:
@@ -59,6 +60,8 @@ private:
         SharedInputItem item;
         QString name;
         State state = Waiting;
+        /// why it failed, the file is not complete then
+        QString error;
         double position = 0.;
         QElapsedTimer timer;
         double startPosition = 0.;
@@ -66,6 +69,7 @@ private:
         QWidget *row = nullptr;
         QLabel *status = nullptr;
         QProgressBar *progress = nullptr;
+        QLabel *reason = nullptr;
     };
 
     void clear();

@@ -30,6 +30,7 @@
 
 #include <vlc_config_cat.h>
 
+#include <QApplication>
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
 #include <QBoxLayout>
@@ -389,7 +390,11 @@ void SettingsRow::updateVisibility()
     bool visible = false;
     for( const QWidget *const control : std::as_const( m_controls ) )
         visible = visible || !control->isHidden() || !control->testAttribute( Qt::WA_WState_ExplicitShowHide );
-    setVisible( visible );
+    // showing it before it is on its page would open a window
+    if( !visible )
+        hide();
+    else if( testAttribute( Qt::WA_WState_ExplicitShowHide ) && isHidden() )
+        show();
 }
 
 void SettingsRow::updateEnabled()
@@ -712,6 +717,13 @@ SettingsPage::SettingsPage( QWidget *parent )
         QMargins margins( SIDE_MARGIN, 8, SIDE_MARGIN - extent, 24 );
         contentLayout->setContentsMargins( margins );
     } );
+
+    // the scroll area only does it when the focus was already in the page
+    connect( qApp, &QApplication::focusChanged, this, [this]( QWidget *old, QWidget *now )
+    {
+        if( now && now != old && m_scrollArea->widget()->isAncestorOf( now ) )
+            m_scrollArea->ensureWidgetVisible( now, 0, SIDE_MARGIN );
+    } );
 }
 
 SettingsSection *SettingsPage::addSection( const QString &title )
@@ -795,7 +807,8 @@ SettingsCard::SettingsCard( Picture picture, QRadioButton *button, QWidget *pare
     connect( button, &QRadioButton::toggled, this, qOverload<>( &QWidget::update ) );
     button->installEventFilter( this );
     // the choice may not be available
-    setVisible( !isUnavailable );
+    if( isUnavailable )
+        hide();
 }
 
 bool SettingsCard::eventFilter( QObject *watched, QEvent *event )

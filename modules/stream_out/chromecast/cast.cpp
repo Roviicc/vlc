@@ -41,6 +41,7 @@
 #include <vlc_httpd.h>
 
 #include <cassert>
+#include <system_error>
 
 #define TRANSCODING_NONE 0x0
 #define TRANSCODING_VIDEO 0x1
@@ -108,6 +109,7 @@ struct sout_stream_sys_t
         , out_force_reload( false )
         , perf_warning_shown( false )
         , transcoding_state( TRANSCODING_NONE )
+        , transcoding_forced( TRANSCODING_NONE )
         , venc_opt_idx ( -1 )
         , out_streams_added( 0 )
     {
@@ -154,6 +156,8 @@ struct sout_stream_sys_t
     bool                               out_force_reload;
     bool                               perf_warning_shown;
     int                                transcoding_state;
+    /* What was asked after a failure, also when a stream can't be converted */
+    int                                transcoding_forced;
     int                                venc_opt_idx;
     std::vector<sout_stream_id_sys_t*> streams;
     std::vector<sout_stream_id_sys_t*> out_streams;
@@ -762,6 +766,7 @@ static void DelInternal(sout_stream_t *p_stream, void *_id, bool reset_config)
         p_sys->p_intf->requestPlayerStop();
         p_sys->access_out_live.clear();
         p_sys->transcoding_state = TRANSCODING_NONE;
+        p_sys->transcoding_forced = TRANSCODING_NONE;
     }
 }
 
@@ -881,7 +886,7 @@ bool sout_stream_sys_t::startSoutChain(sout_stream_t *p_stream,
     has_video = false;
     out_streams = new_streams;
     spu_streams_count = 0;
-    transcoding_state = new_transcoding_state;
+    transcoding_state = new_transcoding_state | transcoding_forced;
 
     access_out_live.prepare( p_stream, mime );
 
@@ -936,6 +941,7 @@ void sout_stream_sys_t::setNextTranscodingState()
         transcoding_state |= TRANSCODING_VIDEO;
     else if (!(transcoding_state & TRANSCODING_AUDIO))
         transcoding_state = TRANSCODING_AUDIO;
+    transcoding_forced = transcoding_state;
 }
 
 bool sout_stream_sys_t::transcodingCanFallback() const
@@ -1326,10 +1332,17 @@ static int Open(vlc_object_t *p_this)
     i_local_server_port = var_InheritInteger(p_stream, SOUT_CFG_PREFIX "http-port");
 
     var_Create(p_stream, "http-port", VLC_VAR_INTEGER);
-    var_SetInteger(p_stream, "http-port", i_local_server_port);
     var_Create(p_stream, "http-host", VLC_VAR_STRING);
     var_SetString(p_stream, "http-host", "");
-    httpd_host = vlc_http_HostNew(VLC_OBJECT(p_stream));
+    /* Another program, or another VLC, can use the port: take one of the next.
+     * The device gets the whole address. */
+    for( int i = 0; httpd_host == NULL && i < 10; i++ )
+    {
+        if( i > 0 )
+            msg_Warn( p_this, "port %d is not available", i_local_server_port++ );
+        var_SetInteger(p_stream, "http-port", i_local_server_port);
+        httpd_host = vlc_http_HostNew(VLC_OBJECT(p_stream));
+    }
     if (httpd_host == NULL)
         goto error;
 
@@ -1337,6 +1350,18 @@ static int Open(vlc_object_t *p_this)
     {
         p_intf = new intf_sys_t( p_this, i_local_server_port, psz_ip, i_device_port,
                                  httpd_host );
+    }
+    catch (const std::system_error& err )
+    {
+        msg_Err( p_this, "cannot load the Chromecast controller (%s)", err.what() );
+
+        char *name = var_GetNonEmptyString( p_stream, SOUT_CFG_PREFIX "device-name" );
+        const int code = err.code().value();
+        vlc_dialog_display_error( p_stream, _("Connection failed"), "%s: %s",
+                                  name ? name : psz_ip,
+                                  vlc_strerror( code ? code : ETIMEDOUT ) );
+        free( name );
+        goto error;
     }
     catch (const std::runtime_error& err )
     {

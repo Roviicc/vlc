@@ -28,6 +28,7 @@
 #include <vlc_url.h>
 #include <vlc_media_library.h>
 #include <vlc_dialog.h>
+#include <vlc_fs.h>
 #include "medialibrary.h"
 #include "fs/fs.h"
 #include "fs/devicelister.h"
@@ -398,15 +399,27 @@ void MediaLibrary::onRescanStarted()
     m_vlc_ml->cbs->pf_send_event( m_vlc_ml, &ev );
 }
 
-MediaLibrary* MediaLibrary::create( vlc_medialibrary_module_t* vlc_ml )
+static std::string mlDirectory()
 {
     char *userdir = config_GetUserDir( VLC_USERDATA_DIR );
     if (unlikely(userdir == nullptr))
-        return nullptr;
+        return {};
     auto userDir = vlc::wrap_cptr( userdir );
-    auto mlDir = std::string{ userDir.get() } + "/ml/";
-    auto dbPath = mlDir + "ml.db";
-    auto mlFolderPath = mlDir + "mlstorage/";
+    return std::string{ userDir.get() } + "/ml/";
+}
+
+std::string MediaLibrary::databasePath()
+{
+    const auto mlDir = mlDirectory();
+    return mlDir.empty() ? mlDir : mlDir + "ml.db";
+}
+
+medialibrary::IMediaLibrary* MediaLibrary::newMediaLibrary( vlc_medialibrary_module_t* vlc_ml )
+{
+    const auto dbPath = databasePath();
+    if ( dbPath.empty() )
+        return nullptr;
+    const auto mlFolderPath = mlDirectory() + "mlstorage/";
     medialibrary::SetupConfig cfg;
     cfg.deviceListers = { { "smb://", std::make_shared<vlc::medialibrary::DeviceLister>(
                                            VLC_OBJECT(vlc_ml) ) } };
@@ -426,7 +439,12 @@ MediaLibrary* MediaLibrary::create( vlc_medialibrary_module_t* vlc_ml )
 
     msg_Dbg(VLC_OBJECT(vlc_ml), "Opening medialibrary from %s, db at %s",
             dbPath.c_str(), mlFolderPath.c_str());
-    auto ml = NewMediaLibrary( dbPath.c_str(), mlFolderPath.c_str(), true, &cfg );
+    return NewMediaLibrary( dbPath.c_str(), mlFolderPath.c_str(), true, &cfg );
+}
+
+MediaLibrary* MediaLibrary::create( vlc_medialibrary_module_t* vlc_ml )
+{
+    auto ml = newMediaLibrary( vlc_ml );
     if ( !ml )
         return nullptr;
 
@@ -440,11 +458,65 @@ MediaLibrary::MediaLibrary( vlc_medialibrary_module_t* vlc_ml,
 {
 }
 
+/* The media library reads the database to clear it, which throws when it is too
+ * damaged */
+bool MediaLibrary::clearDatabase( bool restorePlaylists )
+{
+    try
+    {
+        return m_ml->clearDatabase( restorePlaylists );
+    }
+    catch ( const std::exception& ex )
+    {
+        msg_Err( m_vlc_ml, "Failed to clear the media database: %s", ex.what() );
+        return false;
+    }
+}
+
+/* Starts again with a new file. Nobody else uses m_ml before Init() succeeded */
+bool MediaLibrary::replaceDatabase( bool keepDamaged )
+{
+    const auto dbPath = databasePath();
+    if ( dbPath.empty() )
+        return false;
+
+    m_ml.reset(); // closes the file
+
+    if ( keepDamaged )
+    {
+        const auto damagedPath = dbPath + ".damaged";
+        vlc_unlink( damagedPath.c_str() );
+        vlc_rename( dbPath.c_str(), damagedPath.c_str() );
+    }
+    for ( const char* suffix : { "", "-wal", "-shm", "-journal" } )
+        vlc_unlink( ( dbPath + suffix ).c_str() );
+
+    try
+    {
+        m_ml.reset( newMediaLibrary( m_vlc_ml ) );
+        if ( m_ml )
+        {
+            const auto status = m_ml->initialize( this );
+            if ( status == medialibrary::InitializeResult::Success ||
+                 status == medialibrary::InitializeResult::DbReset )
+                return true;
+        }
+    }
+    catch ( const std::exception& ex )
+    {
+        msg_Err( m_vlc_ml, "%s", ex.what() );
+    }
+    msg_Err( m_vlc_ml, "Failed to create a new media database" );
+    return false;
+}
+
 bool MediaLibrary::Init()
 {
     vlc::threads::mutex_locker lock( m_mutex );
     if( m_initialized )
         return true;
+    if( m_ignored )
+        return false;
 
     auto initStatus = m_ml->initialize( this );
     switch ( initStatus )
@@ -472,18 +544,26 @@ bool MediaLibrary::Init()
             auto res = vlc_dialog_wait_question(VLC_OBJECT( m_vlc_ml ),
                 VLC_DIALOG_QUESTION_NORMAL, _( "Ignore" ), _( "Recover" ),
                 _( "Recreate" ), _( "Media database corrupted" ),
-                "Your media database appears to be corrupted. You can try to "
+                _( "Your media database appears to be corrupted. You can try to "
                 "recover it, recreate it entirely, or ignore this error (the "
-                "mediacenter will be disabled)." );
+                "mediacenter will be disabled)." ) );
             switch ( res )
             {
                 case 1:
-                    m_ml->clearDatabase( true );
-                    break;
                 case 2:
-                    m_ml->clearDatabase( false );
+                {
+                    const bool recover = res == 1;
+                    if ( clearDatabase( recover ) == false &&
+                         replaceDatabase( recover ) == false )
+                    {
+                        m_ignored = true;
+                        return false;
+                    }
                     break;
+                }
                 default:
+                    // don't ask again, and don't use it
+                    m_ignored = true;
                     return false;
             }
             break;
@@ -505,6 +585,7 @@ bool MediaLibrary::Init()
         var_InheritBool( VLC_OBJECT( m_vlc_ml ), "ml-network-discovery" ) );
 
     m_initialized = true;
+    m_ready = true;
     return true;
 }
 
@@ -545,6 +626,9 @@ int MediaLibrary::Control( int query, va_list args )
             break;
         }
         default:
+            // the others don't wait, but the database has to be there
+            if ( !m_ready )
+                return VLC_EGENERIC;
             break;
     }
 
@@ -2659,20 +2743,45 @@ medialibrary::PriorityAccess MediaLibrary::acquirePriorityAccess()
 static void* Get( vlc_medialibrary_module_t* module, int query, va_list args )
 {
     auto ml = static_cast<MediaLibrary*>( module->p_sys );
-    return ml->Get( query, args );
+    try
+    {
+        return ml->Get( query, args );
+    }
+    catch ( const std::exception& ex )
+    {
+        // a damaged part of the database or a full disk must not end VLC
+        msg_Err( module, "%s", ex.what() );
+        return nullptr;
+    }
 }
 
 static int List( vlc_medialibrary_module_t* module, int query,
                    const vlc_ml_query_params_t* params, va_list args )
 {
     auto ml = static_cast<MediaLibrary*>( module->p_sys );
-    return ml->List( query, params, args );
+    try
+    {
+        return ml->List( query, params, args );
+    }
+    catch ( const std::exception& ex )
+    {
+        msg_Err( module, "%s", ex.what() );
+        return VLC_EGENERIC;
+    }
 }
 
 static int Control( vlc_medialibrary_module_t* module, int query, va_list args )
 {
     auto ml = static_cast<MediaLibrary*>( module->p_sys );
-    return ml->Control( query, args );
+    try
+    {
+        return ml->Control( query, args );
+    }
+    catch ( const std::exception& ex )
+    {
+        msg_Err( module, "%s", ex.what() );
+        return VLC_EGENERIC;
+    }
 }
 
 static int Open( vlc_object_t* obj )

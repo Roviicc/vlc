@@ -164,6 +164,19 @@ Widgets.PageExt {
             // jumps when it is enabled again later on.
         }
 
+        // until the first row is there
+        Widgets.LoadingShapes {
+            parent: flickable
+
+            anchors.fill: parent
+            anchors.topMargin: VLCStyle.margin_xlarge
+
+            view: newVideoRow.currentItem
+            loading: !emptyState.visible
+                     && !continueWatchingRow.visible && !favoritesRow.visible
+                     && !newVideoRow.visible && !newMusicRow.visible
+        }
+
         Widgets.EmptyState {
             id: emptyState
 
@@ -179,8 +192,12 @@ Widgets.PageExt {
             }
 
             iconTxt: VLCIcons.video
-            text: qsTr("No media found")
-            hint: qsTr("Add a folder and its videos and music show up here.")
+            // the folders are still being read, it's too early to say that there is nothing
+            readonly property bool scanning: MediaLib.idle === false
+
+            text: scanning ? qsTr("Indexing Medias (%1%)").arg(MediaLib.parsingProgress)
+                           : qsTr("No media found")
+            hint: scanning ? "" : qsTr("Add a folder and its videos and music show up here.")
 
             Navigation.parentItem: root
             Navigation.upItem: root.header
@@ -248,6 +265,9 @@ Widgets.PageExt {
 
                 model: MLRecentVideoModel {
                     ml: MediaLib
+
+                    // the last watched first
+                    sortOrder: Qt.DescendingOrder
 
                     chunkSize: VLCStyle.gridView_maxNbItemPerRow_wide
 

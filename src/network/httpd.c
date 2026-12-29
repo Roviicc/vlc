@@ -1000,8 +1000,13 @@ static httpd_host_t *httpd_HostCreate(vlc_object_t *p_this,
     free(hostname);
 
     if (!host->fds) {
+        const int err = errno;
         msg_Err(p_this, "cannot create socket(s) for HTTP host");
-        goto error;
+        vlc_mutex_unlock(&httpd.mutex);
+        vlc_object_delete(host);
+        vlc_tls_ServerDelete(p_tls);
+        errno = err; /* tell the caller why */
+        return NULL;
     }
     for (host->nfd = 0; host->fds[host->nfd] != -1; host->nfd++);
 

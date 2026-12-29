@@ -113,6 +113,16 @@ void DialogErrorModel::pushError(const QString & title, const QString& message)
 
 void DialogErrorModel::pushError(const DialogError & error)
 {
+    // The same error can come many times per second, when there is no audio device
+    // for example. It is only kept once.
+    if (!m_data.isEmpty() && m_data.constLast().title == error.title
+        && m_data.constLast().text == error.text)
+    {
+        repeatedNotificationCount += 1;
+        emit countChanged();
+        return;
+    }
+
     int row = m_data.count();
 
     beginInsertRows(QModelIndex(), row, row);

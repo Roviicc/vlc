@@ -180,7 +180,7 @@ Widgets.TextFieldExt {
         Theme.hovered: false
 
         color: Theme.bg.secondary
-        border.color: root.activeFocus ? Theme.visualFocus : Qt.alpha(Theme.visualFocus, 0.0)
+        border.color: root.activeFocus ? root.Theme.border : Qt.alpha(root.Theme.border, 0.0)
 
         radius: root.radius
     }

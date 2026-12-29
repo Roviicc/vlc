@@ -23,7 +23,10 @@ T.Label {
     // follows the direction of the page, not the one of the text
     horizontalAlignment: Text.AlignLeft
 
-    T.ToolTip.visible: (elide !== Text.ElideNone) && (width < implicitWidth) && hoverHandler.hovered
+    // a text with several lines is wider than its label too, there it depends on what is cut
+    T.ToolTip.visible: (elide !== Text.ElideNone)
+                       && (wrapMode === Text.NoWrap ? (width < implicitWidth) : truncated)
+                       && hoverHandler.hovered
     T.ToolTip.delay: VLCStyle.delayToolTipAppear
     T.ToolTip.text: text
 

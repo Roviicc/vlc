@@ -26,6 +26,25 @@
 #include "player.h"
 #include "misc/variables.h"
 
+/* The medialibrary doesn't know the duration of the files that it didn't parse
+ * (the ones that are not in its folders). It keeps their progress as it is, even
+ * when the end was reached, and VLC then proposes to continue at the last second. */
+static bool
+vlc_player_IsNearEnd(const vlc_ml_media_t *media, float pos)
+{
+    return media->i_duration <= 0 && pos > .95f;
+}
+
+/* A file that is converted or streamed is not watched: it has to start at its
+ * beginning, and its progress stays the one of the last time it was played. */
+static bool
+vlc_player_IsStreamOutput(const struct vlc_player_input *input)
+{
+    char *sout = var_GetNonEmptyString(input->thread, "sout");
+    free(sout);
+    return sout != NULL;
+}
+
 void
 vlc_player_input_RestoreMlStates(struct vlc_player_input* input, bool force_pos)
 {
@@ -37,6 +56,9 @@ vlc_player_input_RestoreMlStates(struct vlc_player_input* input, bool force_pos)
         restore_pos = VLC_PLAYER_RESTORE_PLAYBACK_POS_ALWAYS;
     else
         restore_pos = var_InheritInteger(input->thread, "restore-playback-pos");
+
+    if (!force_pos && vlc_player_IsStreamOutput(input))
+        return;
 
     const bool restore_states = var_InheritBool(input->thread, "restore-playback-states");
 
@@ -64,10 +86,12 @@ vlc_player_input_RestoreMlStates(struct vlc_player_input* input, bool force_pos)
      */
     if (restore_pos == VLC_PLAYER_RESTORE_PLAYBACK_POS_ALWAYS &&
             input->ml.states.current_title == -1 &&
-            media->f_progress > .0f)
+            media->f_progress > .0f &&
+            !vlc_player_IsNearEnd(media, media->f_progress))
         input_SetPosition(input->thread, media->f_progress, false);
     else if (restore_pos == VLC_PLAYER_RESTORE_PLAYBACK_POS_ASK &&
-             media->f_progress > .0f)
+             media->f_progress > .0f &&
+             !vlc_player_IsNearEnd(media, media->f_progress))
     {
         input->ml.delay_restore = true;
         input->ml.pos = media->f_progress;
@@ -124,6 +148,22 @@ vlc_player_input_RestoreMlStates(struct vlc_player_input* input, bool force_pos)
     }
 }
 
+static void
+vlc_player_UpdateProgress(const struct vlc_player_input* input,
+                          vlc_medialibrary_t* ml, const vlc_ml_media_t* media)
+{
+    if (media->i_duration > 0
+     || (input->position >= .05f && !vlc_player_IsNearEnd(media, input->position)))
+    {
+        vlc_ml_media_update_progress(ml, media->i_id, input->position);
+        return;
+    }
+
+    vlc_ml_media_update_progress(ml, media->i_id, -1.);
+    if (vlc_player_IsNearEnd(media, input->position))
+        vlc_ml_media_set_played(ml, media->i_id, true);
+}
+
 static bool
 vlc_player_UpdateMediaType(const struct vlc_player_input* input,
                            vlc_medialibrary_t* ml, vlc_ml_media_t* media)
@@ -175,6 +215,9 @@ vlc_player_UpdateMLStates(vlc_player_t *player, struct vlc_player_input* input)
     if (player->obj.priv->parent != (vlc_object_t*)vlc_object_instance(player))
         return;
 
+    if (vlc_player_IsStreamOutput(input))
+        return;
+
     vlc_medialibrary_t* ml = vlc_ml_instance_get(player);
     if (!ml)
         return;
@@ -203,7 +246,7 @@ vlc_player_UpdateMLStates(vlc_player_t *player, struct vlc_player_input* input)
     assert(media->i_type != VLC_ML_MEDIA_TYPE_UNKNOWN);
 
     if ( var_GetBool( input->thread, "save-recentplay" ) )
-        vlc_ml_media_update_progress( ml, media->i_id, input->position );
+        vlc_player_UpdateProgress( input, ml, media );
 
     /* If the value changed during the playback, update it in the medialibrary.
      * If not, set each state to their "unset" values, so that they aren't saved

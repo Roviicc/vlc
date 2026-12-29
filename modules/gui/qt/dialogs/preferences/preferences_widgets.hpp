@@ -85,8 +85,14 @@ public:
     virtual QVariant value() const = 0;
 protected:
     ConfigControl( module_config_t *_p_conf ) : p_item( _p_conf ) {}
+    /** Call it when the control displays the setting. A list or a font box can't display every
+     * value, what it displays instead must not be saved as if the user had chosen it. */
+    void displayed() { m_displayed = value(); }
+    bool isUntouched() const { return m_displayed.isValid() && m_displayed == value(); }
     virtual void changeVisibility( bool ) { }
     module_config_t *p_item;
+private:
+    QVariant m_displayed;
 signals:
     void changed();
 };

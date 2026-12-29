@@ -57,6 +57,7 @@ private:
     const QStringList *incomingMRLs;
     const bool singleFileSelected;
     QUrl outgoingMRL;
+    bool suggested = true;
     QStringList mrls;
     QStringList outputFiles;
 
@@ -65,6 +66,8 @@ public slots:
 
 private slots:
     void fileBrowse();
+    /// the converted file goes next to the original one, until another place is chosen
+    void suggestDestination();
     void setDestinationFileExtension();
     void validate();
 };

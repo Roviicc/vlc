@@ -100,10 +100,20 @@ T.Control {
 
     background: Widgets.PopupCard { }
 
-    contentItem: RowLayout {
-        spacing: VLCStyle.margin_small
+    contentItem: GridLayout {
+        id: row
+
+        // the action goes under a text that would be squeezed next to it
+        readonly property bool _wrap: actionBtn.visible
+                                      && root._text
+                                      && (root.width < VLCStyle.dp(400, VLCStyle.scale))
+
+        columnSpacing: VLCStyle.margin_small
+        rowSpacing: 0
 
         Widgets.IconLabel {
+            Layout.row: 0
+            Layout.column: 0
             Layout.alignment: Qt.AlignVCenter
 
             font.pixelSize: VLCStyle.icon_toolbar
@@ -132,6 +142,9 @@ T.Control {
         }
 
         ColumnLayout {
+            Layout.row: 0
+            Layout.column: 1
+            Layout.columnSpan: row._wrap ? 2 : 1
             Layout.fillWidth: true
 
             spacing: 0
@@ -168,6 +181,11 @@ T.Control {
         Widgets.TextToolButton {
             id: actionBtn
 
+            Layout.row: row._wrap ? 1 : 0
+            Layout.column: row._wrap ? 1 : 2
+            // the text of the button starts under the message
+            Layout.leftMargin: row._wrap ? -leftPadding : 0
+
             visible: Toaster.canUndo || Toaster.hasDetails
 
             text: Toaster.canUndo ? qsTr("Undo") : qsTr("Show Details")
@@ -189,6 +207,9 @@ T.Control {
 
         Widgets.IconToolButton {
             id: closeBtn
+
+            Layout.row: 0
+            Layout.column: 3
 
             focus: true
 

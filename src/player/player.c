@@ -81,6 +81,7 @@ vlc_player_OpenNextMedia(vlc_player_t *player)
             input_item_Release(player->media);
         player->media = player->next_media;
         player->next_media = NULL;
+        player->next_media_requested = false;
 
         struct vlc_player_input *input = player->input =
             vlc_player_input_New(player, player->media);
@@ -1079,6 +1080,7 @@ vlc_player_InvalidateNextMedia(vlc_player_t *player)
         input_item_Release(player->next_media);
         player->next_media = NULL;
     }
+    player->next_media_requested = false;
 }
 
 int
@@ -1094,6 +1096,7 @@ vlc_player_SetCurrentMedia(vlc_player_t *player, input_item_t *media)
     {
         /* Switch to this new media when the current input is stopped */
         player->next_media = input_item_Hold(media);
+        player->next_media_requested = true;
         player->releasing_media = false;
     }
     else if (player->media)
@@ -1142,6 +1145,12 @@ void
 vlc_player_SetNextMedia(vlc_player_t *player, input_item_t *media)
 {
     vlc_player_assert_locked(player);
+
+    /* The media that the user asked for still waits for the previous input to
+     * stop. It must not be replaced by the one that comes after it, the owner
+     * can set that one from on_current_media_changed(). */
+    if (player->next_media_requested)
+        return;
 
     /* Order is important, hold the new media before releasing the old one */
     input_item_t *next_media = media != NULL ? input_item_Hold(media) : NULL;
@@ -1264,6 +1273,7 @@ vlc_player_Start(vlc_player_t *player)
              * ready. */
             player->started = true;
             player->next_media = input_item_Hold(player->media);
+            player->next_media_requested = true;
             player->releasing_media = false;
             return VLC_SUCCESS;
         }
@@ -2141,6 +2151,7 @@ vlc_player_New(vlc_object_t *parent, enum vlc_player_lock_type lock_type)
 
     player->releasing_media = false;
     player->next_media = NULL;
+    player->next_media_requested = false;
 
     player->video_string_ids = player->audio_string_ids =
     player->sub_string_ids = NULL;

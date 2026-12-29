@@ -164,4 +164,6 @@ void BookmarksDialog::toggleVisible()
         update();
     }
     QVLCFrame::toggleVisible();
+    if( isVisible() )
+        activateWindow(); /* a tool window does not always get the keyboard by itself */
 }

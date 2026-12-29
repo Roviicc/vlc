@@ -61,15 +61,13 @@ WindowDialog {
         console.assert(typeof profileCreatorFunction === 'function')
 
         const count = MainCtx.controlbarProfileModel.rowCount()
-        const npDialog = DialogsProvider.getTextDialog(null,
-                                                       qsTr("Profile Name"),
-                                                       qsTr("Please enter the new profile name:"),
-                                                       qsTr("Profile %1").arg(count + 1))
-        if (!npDialog.ok)
-            return
-
-        profileCreatorFunction(npDialog.text)
-        MainCtx.controlbarProfileModel.selectedProfile = count
+        DialogsProvider.askText(qsTr("Profile Name"),
+                                qsTr("Please enter the new profile name:"),
+                                qsTr("Profile %1").arg(count + 1),
+                                (name) => {
+            profileCreatorFunction(name)
+            MainCtx.controlbarProfileModel.selectedProfile = count
+        })
     }
 
     function _markDirty(text) {

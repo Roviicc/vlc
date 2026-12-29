@@ -60,6 +60,9 @@ Loader {
 
     readonly property bool isLoading: model.loading
 
+    // the shapes that are displayed while loading are like the items
+    property bool roundPictures: false
+
     property real leftPadding
     property real rightPadding
 
@@ -242,6 +245,7 @@ Loader {
 
         view: root.currentItem
         loading: root.isLoading && root.count === 0 && !root._slow
+        roundPictures: root.roundPictures
     }
 
     Timer {

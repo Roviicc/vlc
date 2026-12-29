@@ -23,6 +23,7 @@
 #endif
 
 #include "validators.hpp"
+#include "drive_path.hpp"
 
 #include <QUrl>
 #include <QFileInfo>
@@ -36,6 +37,9 @@ QValidator::State UrlValidator::validate( QString& str, int& ) const
 
     if ( str.isEmpty() )
         return QValidator::Intermediate;
+
+    if ( !drivePathToUri( str.trimmed() ).isEmpty() )
+        return QValidator::Acceptable;
 
     QUrl url( str );
     if ( url.scheme().isEmpty() )
@@ -80,6 +84,10 @@ bool UrlValidator::canOpen( const QString& address )
     const QString text = address.trimmed();
     if ( text.isEmpty() )
         return false;
+
+    const QString drivePath = drivePathToUri( text );
+    if ( !drivePath.isEmpty() )
+        return QFileInfo::exists( QUrl( drivePath ).toLocalFile() );
 
     const QString scheme = schemeOf( text );
     if ( scheme.isEmpty() )

@@ -475,7 +475,7 @@ void MLBookmarkModel::onPlaybackStateChanged( vlc_player_t *, vlc_player_state s
 
 void MLBookmarkModel::updateMediaId(uint64_t revision, const QString &mediaUri)
 {
-    if (mediaUri.isEmpty())
+    if (mediaUri.isEmpty() || !m_mediaLib)
     {
         refresh(MLBOOKMARKMODEL_CLEAR);
         return;
@@ -514,15 +514,16 @@ void MLBookmarkModel::updateMediaId(uint64_t revision, const QString &mediaUri)
             beginResetModel();
             m_bookmarks = std::move(ctx.newBookmarks);
             m_currentMediaId = ctx.newMLid;
-            refresh(MLBOOKMARKMODEL_REFRESH);
             endResetModel();
+            // not before: it can reset the model too
+            refresh(MLBOOKMARKMODEL_REFRESH);
         }
     });
 }
 
 void MLBookmarkModel::refresh(MLBookmarkModel::RefreshOperation forceClear )
 {
-    if (m_currentMediaId == 0 || forceClear == MLBOOKMARKMODEL_CLEAR)
+    if (m_currentMediaId == 0 || !m_mediaLib || forceClear == MLBOOKMARKMODEL_CLEAR)
     {
         beginResetModel();
         m_bookmarks.reset();
@@ -612,9 +613,15 @@ void MLBookmarkModel::setMl(MediaLib* medialib)
     if(m_mediaLib == medialib) return;
 
     if(m_mediaLib)
+    {
+        disconnect(m_mediaLib, &MediaLib::closing, this, nullptr);
         m_ml_event_handle.reset(nullptr);
+    }
 
     m_mediaLib = medialib;
+
+    if (m_mediaLib)
+        connect(m_mediaLib, &MediaLib::closing, this, [this]() { setMl(nullptr); });
 
     if (m_player && m_mediaLib)
         initModel();

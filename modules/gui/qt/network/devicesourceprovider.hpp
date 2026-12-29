@@ -28,6 +28,7 @@
 #include <QSet>
 #include <vector>
 #include <QMutex>
+#include <QThreadPool>
 
 #include "networkdevicemodel.hpp"
 #include "mediatreelistener.hpp"
@@ -88,6 +89,12 @@ class MediaSourceCache : public Singleton<MediaSourceCache>
 public:
     SharedMediaSourceModel getMediaSourceModel(vlc_media_source_provider_t* provider, const char* name);
 
+    /**
+     * Release the source without blocking the caller: stopping a service discovery
+     * waits for its threads, that takes up to a second with mDNS
+     */
+    static void releaseLater(MediaSourcePtr&& mediaSource);
+
 private:
     MediaSourceCache() = default;
     ~MediaSourceCache() = default;
@@ -98,6 +105,9 @@ private:
     //referencing the source, then it will be freed,
     std::map<QString, QWeakPointer<MediaSourceModel>> m_cache;
     QMutex m_mutex;
+
+    // waits for the sources to be released when it is destroyed
+    QThreadPool m_releasePool;
 };
 
 class DeviceSourceProvider : public QObject

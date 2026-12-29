@@ -457,7 +457,17 @@ void MLBaseModel::setMl(MediaLib* medialib)
     if (m_mediaLib == medialib)
         return;
 
+    if (m_mediaLib)
+        disconnect(m_mediaLib, &MediaLib::closing, this, nullptr);
+    m_ml_event_handle.reset();
+
     m_mediaLib = medialib;
+    connect(m_mediaLib, &MediaLib::closing, this, [this]() {
+        m_ml_event_handle.reset();
+        m_mediaLib = nullptr;
+        resetCache();
+        m_itemLoader.reset();
+    });
     d->initializeModel();
     mlChanged();
 }
@@ -610,7 +620,8 @@ MLListCacheLoader::MLListCacheLoader(MediaLib* medialib, std::shared_ptr<MLListC
 
 void MLListCacheLoader::cancelTask(size_t taskId)
 {
-    m_medialib->cancelMLTask(this, taskId);
+    if (m_medialib)
+        m_medialib->cancelMLTask(this, taskId);
 }
 
 size_t MLListCacheLoader::countTask(std::function<void(size_t taskId, size_t count)> cb)

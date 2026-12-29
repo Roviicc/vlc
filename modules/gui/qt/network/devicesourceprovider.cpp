@@ -100,7 +100,7 @@ MediaSourceModel::~MediaSourceModel()
         emit mediaRemoved(media, false);
     m_medias.clear();
 
-    m_mediaSource.reset();
+    MediaSourceCache::releaseLater(std::move(m_mediaSource));
 }
 
 void MediaSourceModel::init()
@@ -181,6 +181,18 @@ void MediaSourceModel::removeItems(const std::vector<SharedInputItem> &inputList
     }
 }
 
+void MediaSourceCache::releaseLater(MediaSourcePtr&& mediaSource)
+{
+    if (!mediaSource)
+        return;
+
+    // no instance when the interface is closing, release it right now
+    if (MediaSourceCache* const cache = getInstance())
+        cache->m_releasePool.start([source = std::move(mediaSource)]() mutable { source.reset(); });
+    else
+        mediaSource.reset();
+}
+
 SharedMediaSourceModel MediaSourceCache::getMediaSourceModel(vlc_media_source_provider_t* provider, const char* name)
 {
     //MediaSourceCache may be accessed by multiple threads
@@ -239,6 +251,10 @@ void DeviceSourceProvider::init()
         this,
         //Worker thread
         [intf = m_ctx->getIntf(), sdSource = m_sdSource, nameFilter = m_sourceName, thread](Ctx& ctx){
+            MediaSourceCache* const cache = MediaSourceCache::getInstance();
+            if (!cache) // the interface is closing
+                return;
+
             auto libvlc = vlc_object_instance(intf);
 
             auto provider = vlc_media_source_provider_Get( libvlc );
@@ -259,7 +275,7 @@ void DeviceSourceProvider::init()
                 if ( nameFilter != '*' && nameFilter != sourceName )
                     continue;
 
-                SharedMediaSourceModel mediaSource = MediaSourceCache::getInstance()->getMediaSourceModel(provider, meta->name);
+                SharedMediaSourceModel mediaSource = cache->getMediaSourceModel(provider, meta->name);
 
                 if (!mediaSource)
                     continue;

@@ -79,6 +79,7 @@ Widgets.PageExt {
             title: model.long_name ?? ""
             subtitle: ""
             playCoverShowPlay: false
+            opensPage: true
 
             mediaCover.color: Theme.bg.highlight
             mediaCover.fallbackFillMode: Image.PreserveAspectFit
@@ -119,6 +120,13 @@ Widgets.PageExt {
 
         Navigation.cancelAction: function() {
             History.previous(Qt.BacktabFocusReason)
+        }
+
+        Widgets.LoadingShapes {
+            anchors.fill: parent
+
+            view: grid
+            loading: sourcesModel.loading && sourcesModel.count === 0
         }
 
         Widgets.EmptyPage {

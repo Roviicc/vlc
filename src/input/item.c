@@ -293,15 +293,19 @@ void input_item_SetURI( input_item_t *p_i, const char *psz_uri )
 
     p_i->i_type = GuessType( p_i, &p_i->b_net );
 
+    const char *psz_filename = strrchr( p_i->psz_uri, '/' );
+    if( psz_filename )
+        psz_filename++;
+    /* an address like http://host:8000/ has no file name, it is its own name */
+    const bool b_no_filename = p_i->b_net
+                            && ( psz_filename == NULL || *psz_filename == '\0' );
+
     if( p_i->psz_name )
         ;
     else
-    if( p_i->i_type == ITEM_TYPE_FILE || p_i->i_type == ITEM_TYPE_DIRECTORY )
+    if( ( p_i->i_type == ITEM_TYPE_FILE || p_i->i_type == ITEM_TYPE_DIRECTORY )
+     && !b_no_filename )
     {
-        const char *psz_filename = strrchr( p_i->psz_uri, '/' );
-
-        if( psz_filename && *psz_filename == '/' )
-            psz_filename++;
         if( psz_filename && *psz_filename )
             p_i->psz_name = strdup( psz_filename );
 

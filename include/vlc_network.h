@@ -317,6 +317,26 @@ VLC_API int vlc_getaddrinfo (const char *node, unsigned i_port,
 VLC_API int vlc_getaddrinfo_i11e(const char *, unsigned,
                                  const struct addrinfo *, struct addrinfo **);
 
+/**
+ * Remembers why the last connection of this thread failed.
+ *
+ * The reason can be shown to the user when the media can't be opened.
+ *
+ * @param reason text for the user, or NULL when the connection worked
+ */
+VLC_API void vlc_net_SetErrorReason(const char *reason);
+
+/** Same as vlc_net_SetErrorReason(), for an error of vlc_getaddrinfo(). */
+VLC_API void vlc_net_SetResolveError(int val);
+
+/**
+ * Tells why the last connection of this thread failed.
+ *
+ * @return NULL if it didn't, otherwise a text that stays valid
+ * until the next call to a network function in the same thread
+ */
+VLC_API const char *vlc_net_GetErrorReason(void);
+
 static inline bool
 net_SockAddrIsMulticast (const struct sockaddr *addr, socklen_t len)
 {

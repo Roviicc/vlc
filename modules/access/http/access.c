@@ -27,12 +27,14 @@
 
 #include <assert.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 
 #include <vlc_common.h>
 #include <vlc_access.h>
 #include <vlc_keystore.h>
+#include <vlc_network.h>
 #include <vlc_plugin.h>
 #include <vlc_url.h>
 #include <vlc_vector.h>
@@ -294,7 +296,10 @@ static int Open(vlc_object_t *obj)
 
     if (status >= 300)
     {
+        char reason[32];
+        snprintf(reason, sizeof (reason), "HTTP %d", status);
         msg_Err(access, "HTTP %d error", status);
+        vlc_net_SetErrorReason(reason);
         goto error;
     }
 

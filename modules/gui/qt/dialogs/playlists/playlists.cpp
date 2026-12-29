@@ -315,11 +315,34 @@ PlaylistsDialog::PlaylistsDialog(qt_intf_t * _p_intf, const QVariantList &media,
     layout->addWidget(buttonBox);
 
     QVLCTools::restoreWidgetPosition(p_intf, "Playlists", this, QSize(428, 520));
+
+    // without any playlist, there is only a name to type
+    const auto showPlaylists = [this, labelExisting]() {
+        if (m_model->loading())
+            return;
+
+        const bool empty = (m_model->rowCount() == 0);
+        labelExisting->setVisible(!empty);
+        m_playlists->setVisible(!empty);
+
+        if (empty)
+        {
+            m_lineEdit->setFocus();
+            this->layout()->activate();
+            resize(width(), minimumSizeHint().height());
+        }
+        else if (!m_playlists->selectionModel()->hasSelection() && m_lineEdit->text().isEmpty())
+            m_playlists->setCurrentIndex(m_model->index(0, 0));
+    };
+    connect(m_model, &MLBaseModel::loadingChanged, this, showPlaylists);
+    showPlaylists();
 }
 
 PlaylistsDialog::~PlaylistsDialog()
 {
-    QVLCTools::saveWidgetPosition(p_intf, "Playlists", this);
+    // the window is lower without the list
+    if (!m_playlists->isHidden())
+        QVLCTools::saveWidgetPosition(p_intf, "Playlists", this);
 }
 
 //-------------------------------------------------------------------------------------------------

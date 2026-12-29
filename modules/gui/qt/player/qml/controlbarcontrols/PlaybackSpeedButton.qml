@@ -30,20 +30,22 @@ PopupIconToolButton {
     id: root
 
     readonly property var _parentItem: {
-        if ((typeof rootPlayer !== 'undefined') && (rootPlayer !== null))
+        if ((typeof rootPlayer !== 'undefined') && rootPlayer)
             return rootPlayer
-        else
+        else if ((typeof g_mainDisplay !== 'undefined') && g_mainDisplay)
             return g_mainDisplay
+        else
+            return null // the page is being closed, or the toolbar editor
     }
 
     // The speed is shown instead of the icon when it is not the normal one
     readonly property bool _showRate: !paintOnly && Math.abs(Player.rate - 1.0) >= 0.01
 
-    popup.width: Math.min(VLCStyle.dp(360, VLCStyle.scale), _parentItem.width - VLCStyle.margin_xsmall * 2)
+    popup.width: Math.min(VLCStyle.dp(360, VLCStyle.scale), (_parentItem?.width ?? 0) - VLCStyle.margin_xsmall * 2)
 
     // above the controls, next to the button
     popup.x: -VLCStyle.margin_xsmall
-    popup.y: popup.visible ? (root.mapFromItem(root._parentItem, 0, root._parentItem.positionSliderY).y - popup.height)
+    popup.y: (popup.visible && root._parentItem) ? (root.mapFromItem(root._parentItem, 0, root._parentItem.positionSliderY).y - popup.height)
                            : 0
 
     text: VLCIcons.speed

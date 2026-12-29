@@ -44,6 +44,9 @@ Rectangle {
 
     readonly property bool _playVisible: showPlay && _status.length === 0
 
+    // Optional, the row that must ignore the double click which starts with this button
+    property TableViewDelegateExt delegate: null
+
     signal playClicked()
 
     visible: _playVisible || _status.length > 0
@@ -66,6 +69,13 @@ Rectangle {
         enabled: root._playVisible
 
         // don't select the item
-        onClicked: root.playClicked()
+        onClicked: {
+            if (root.delegate)
+                root.delegate.playTime = Date.now()
+            root.playClicked()
+        }
+
+        // without it, a double click would play the item twice
+        onDoubleClicked: { }
     }
 }

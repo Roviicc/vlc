@@ -35,6 +35,9 @@
 
 #include "widgets/native/qvlcframe.hpp"
 #include <QDateTime>
+#include <QThreadPool>
+
+#include <functional>
 
 enum{
     QVLM_Broadcast,
@@ -79,7 +82,7 @@ private:
     QString inputOptions;
 
     QList<VLMAWidget *> vlmItems;
-    int currentIndex;
+    int currentIndex = -1;
 
     QVBoxLayout *vlmItemLayout;
     QWidget *vlmItemWidget;
@@ -132,12 +135,17 @@ public:
 
     void ControlBroadcast( const QString&, int, unsigned int seek = 0 );
     void EnableItem( const QString&, bool );
+    void DeleteItem( const QString& );
 
     bool SaveConfig( const QString& filename, QString& error );
     bool LoadConfig( const QString& filename, QString& error );
 
 private:
+    void execute( const QString& command );
+    void executeAndWait( const std::function<void()>& function );
+
     vlm_t *p_vlm;
+    QThreadPool thread;
 };
 
 class VLMAWidget : public QGroupBox
@@ -177,6 +185,8 @@ public:
                   bool _enable, bool _loop, VLMDialog *parent );
     void update() override;
 private:
+    void setPlaying( bool );
+
     bool b_looped;
     bool b_playing;
     QToolButton *loopButton, *playButton;

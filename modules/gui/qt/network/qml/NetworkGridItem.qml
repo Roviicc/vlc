@@ -32,16 +32,11 @@ Widgets.GridItem {
     pictureWidth: VLCStyle.gridCover_network_width
     pictureHeight: VLCStyle.gridCover_network_height
 
-    playCoverShowPlay: {
-        switch (model.type) {
-            case NetworkMediaModel.TYPE_NODE:
-            case NetworkMediaModel.TYPE_DIRECTORY:
-            case NetworkMediaModel.TYPE_PLAYLIST:
-                return false
-            default:
-                return implicitPlayCoverShowPlay
-        }
-    }
+    opensPage: model.type === NetworkMediaModel.TYPE_NODE
+               || model.type === NetworkMediaModel.TYPE_DIRECTORY
+               || model.type === NetworkMediaModel.TYPE_PLAYLIST
+
+    playCoverShowPlay: !opensPage && implicitPlayCoverShowPlay
 
     image: {
         if (model.artwork && model.artwork.toString() !== "") {

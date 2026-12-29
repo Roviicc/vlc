@@ -44,6 +44,7 @@
 #include "medialibrary/mlplaylistlistmodel.hpp"
 
 #include <QObject>
+#include <QJSValue>
 #include <QStringList>
 #include <QMessageBox>
 
@@ -148,6 +149,22 @@ public:
                                               const QString& label,
                                               const QString& placeholder,
                                               bool* ok = nullptr);
+
+    /**
+     * Ask for a name from QML, `callback` receives the text when the user confirms it
+     */
+    Q_INVOKABLE void askText(const QString& title, const QString& label,
+                             const QString& placeholder, const QJSValue& callback);
+
+    /**
+     * Open a window that waits for an answer (`exec()`) as soon as the current click is handled
+     *
+     * Everything else goes on while such a window is open: when the next video starts, the page is
+     * replaced by the player. The button must not wait in its own click then, or Qt aborts.
+     *
+     * @param function must not rely on objects of the page after the window is closed
+     */
+    void askLater(std::function<void()> function);
 
     using NameCheck = std::function<bool(const QString&)>;
 
@@ -263,6 +280,10 @@ public slots:
 
     /// choose a folder that the media library scans
     void addScannedFolder();
+
+    /// ask before a file is deleted from the disk
+    void askToDeleteFile(const QUrl& file);
+
     void PLAppendDir();
 
     void streamingDialog( QWindow *parent, const QStringList& mrls, bool b_stream = true,

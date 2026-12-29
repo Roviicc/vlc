@@ -25,6 +25,7 @@
 #include <vlc_player.h>
 #include <vlc_url.h>
 #include "util/shared_input_item.hpp"
+#include "util/drive_path.hpp"
 #include "util/toaster.hpp"
 #include <algorithm>
 #include <QVariant>
@@ -66,7 +67,8 @@ QVector<Media> toMediaList(const QVariantList &sources)
             if (typeId == QMetaType::QString)
             {
                 input = value.value<QString>().trimmed(); // akin to `UrlValidator::fixup()`
-                mrl = *input; // plain text to QUrl, tolerant mode
+                const QString drivePath = drivePathToUri(*input);
+                mrl = drivePath.isEmpty() ? *input : drivePath; // plain text to QUrl, tolerant mode
             }
             else if (typeId == QMetaType::QUrl)
             {

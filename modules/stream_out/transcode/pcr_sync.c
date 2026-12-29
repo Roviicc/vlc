@@ -161,15 +161,14 @@ static int pcr_sync_SignalPCRLocked(vlc_pcr_sync_t *pcr_sync, vlc_tick_t pcr)
     struct es_data data;
     vlc_vector_foreach(data, &pcr_sync->es_data)
     {
-        if (!data.is_deleted)
-        {
-            vlc_vector_push(&event->es_last_dts_entries,
-                            ((struct es_dts_entry){.dts = data.last_input_dts,
-                                                   .discontinuity = data.discontinuity}));
-            if (data.last_input_dts != VLC_TICK_INVALID)
-                ++entries_left;
-            data.discontinuity = VLC_TICK_INVALID;
-        }
+        // The entries are read by ES ID, so a deleted ES keeps its place too.
+        const vlc_tick_t dts = data.is_deleted ? VLC_TICK_INVALID : data.last_input_dts;
+        vlc_vector_push(&event->es_last_dts_entries,
+                        ((struct es_dts_entry){.dts = dts,
+                                               .discontinuity = data.discontinuity}));
+        if (dts != VLC_TICK_INVALID)
+            ++entries_left;
+        data.discontinuity = VLC_TICK_INVALID;
     }
 
     event->pcr = pcr;
@@ -250,6 +249,19 @@ void vlc_pcr_sync_DelESID(vlc_pcr_sync_t *pcr_sync, unsigned int id)
 #define pcr_event_NextEntry(head, entry)                                                           \
     vlc_list_next_entry_or_null(head, entry, pcr_event_t, node)
 
+/// Remove an event from the queue. An ES that still waits at this event moves on to the next one.
+static void pcr_sync_RemoveEvent(vlc_pcr_sync_t *pcr_sync, pcr_event_t *event)
+{
+    pcr_event_t *next = pcr_event_NextEntry(&pcr_sync->pcr_events, event);
+    for (size_t i = 0; i < pcr_sync->es_data.size; ++i)
+    {
+        if (pcr_sync->es_data.data[i].last_pcr_event == event)
+            pcr_sync->es_data.data[i].last_pcr_event = next;
+    }
+    vlc_list_remove(&event->node);
+    pcr_event_Delete(event);
+}
+
 vlc_tick_t
 vlc_pcr_sync_SignalFrameOutput(vlc_pcr_sync_t *pcr_sync, unsigned int id, const vlc_frame_t *frame)
 {
@@ -262,22 +274,29 @@ vlc_pcr_sync_SignalFrameOutput(vlc_pcr_sync_t *pcr_sync, unsigned int id, const 
     pcr_event_t *pcr_event = (es->last_pcr_event == NULL)
                                  ? pcr_event_FirstEntry(&pcr_sync->pcr_events)
                                  : es->last_pcr_event;
+
+    // An event from before this ES was added doesn't wait for it.
+    while (pcr_event != NULL && id >= pcr_event->es_last_dts_entries.size)
+        pcr_event = pcr_event_NextEntry(&pcr_sync->pcr_events, pcr_event);
+
     if (pcr_event == NULL)
         goto no_pcr;
-
-    assert(id < pcr_event->es_last_dts_entries.size);
 
     const vlc_tick_t pcr = pcr_event->pcr;
 
     if (pcr_event->no_frame_before)
+        goto return_pcr;
+
+    struct es_dts_entry *dts_entry = &pcr_event->es_last_dts_entries.data[id];
+
+    // This ES had no frame before the event, the event doesn't wait for it either.
+    if (dts_entry->dts == VLC_TICK_INVALID)
     {
         es->last_pcr_event = pcr_event_NextEntry(&pcr_sync->pcr_events, pcr_event);
-        goto return_pcr;
+        goto no_pcr;
     }
 
     assert(pcr_event->entries_left != 0);
-
-    struct es_dts_entry *dts_entry = &pcr_event->es_last_dts_entries.data[id];
 
     if (dts_entry->discontinuity != VLC_TICK_INVALID && frame->i_dts > dts_entry->discontinuity)
         goto no_pcr;
@@ -294,8 +313,7 @@ vlc_pcr_sync_SignalFrameOutput(vlc_pcr_sync_t *pcr_sync, unsigned int id, const 
         goto no_pcr;
 
 return_pcr:
-    vlc_list_remove(&pcr_event->node);
-    pcr_event_Delete(pcr_event);
+    pcr_sync_RemoveEvent(pcr_sync, pcr_event);
 
     vlc_mutex_unlock(&pcr_sync->lock);
     return pcr;

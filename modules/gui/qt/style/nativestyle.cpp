@@ -19,10 +19,12 @@
 #include "designtokens.hpp"
 #include "util/colorizedsvgicon.hpp"
 
+#include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QLabel>
 #include <QDialogButtonBox>
+#include <QGroupBox>
 #include <QHeaderView>
 #include <QMenu>
 #include <QPainterPath>
@@ -190,6 +192,7 @@ QLineEdit:disabled, QTextEdit:disabled, QPlainTextEdit:disabled, QAbstractSpinBo
     background: @quiet@; color: @textDisabled@; border-color: @quiet@;
 }
 QTextBrowser, QTextEdit:read-only, QPlainTextEdit:read-only { border-color: @border@; }
+QTextBrowser:focus, QTextEdit:read-only:focus, QPlainTextEdit:read-only:focus { border-color: @focus@; }
 QLineEdit:read-only { background: @surface@; border-color: @border@; color: @textSecondary@; }
 QComboBox QLineEdit, QAbstractSpinBox QLineEdit, QComboBox QLineEdit:focus {
     background: transparent; border: none; border-radius: 0; padding: 0; min-height: 0;
@@ -272,6 +275,14 @@ QTabBar::tab:hover { color: @text@; }
 QTabBar::tab:selected { background: @segment@; color: @text@; }
 QTabBar::tab:focus { border-color: @focus@; }
 QTabBar::tab:disabled { color: @textDisabled@; }
+QTabBar::scroller { width: 56px; }
+QTabBar QToolButton { background: @quiet@; border: 2px solid transparent; border-radius: 8px; margin: 0; padding: 0; min-height: 0; min-width: 0; }
+QTabBar QToolButton:hover { background: @quietHover@; }
+QTabBar QToolButton:focus { border-color: @focus@; }
+QTabBar QToolButton::left-arrow { image: url(:/style/chevron_left_@variant@.svg); width: 12px; height: 12px; }
+QTabBar QToolButton::right-arrow { image: url(:/style/chevron_right_@variant@.svg); width: 12px; height: 12px; }
+QTabBar QToolButton::left-arrow:disabled { image: url(:/style/chevron_left_disabled.svg); }
+QTabBar QToolButton::right-arrow:disabled { image: url(:/style/chevron_right_disabled.svg); }
 
 /* lists */
 
@@ -592,6 +603,17 @@ int NativeStyle::styleHint(StyleHint hint, const QStyleOption* option, const QWi
     default:
         return QProxyStyle::styleHint(hint, option, widget, returnData);
     }
+}
+
+void NativeStyle::drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
+                                const QWidget* widget) const
+{
+    // the style sheet gives them a border when they have the focus
+    if (element == PE_FrameFocusRect
+        && (qobject_cast<const QAbstractButton*>(widget) || qobject_cast<const QGroupBox*>(widget)
+            || qobject_cast<const QTabBar*>(widget)))
+        return;
+    QProxyStyle::drawPrimitive(element, option, painter, widget);
 }
 
 QIcon NativeStyle::standardIcon(StandardPixmap standardIcon, const QStyleOption* option,

@@ -89,12 +89,18 @@ MainViewLoader {
 
     function _onItemDoubleClicked(model) {
         MediaLib.addAndPlay(model.id)
-        History.push(["player"])
+        if (model.isVideo)
+            MainCtx.playerView = true
     }
 
     function _onActionAtIndex() {
-        model.addAndPlay(selectionModel.selectedIndexes)
-        History.push(["player"])
+        const indexes = selectionModel.selectedIndexes
+        if (indexes.length === 0)
+            return
+
+        model.addAndPlay(indexes)
+        if (model.getDataAt(indexes[0])?.isVideo)
+            MainCtx.playerView = true
     }
 
 
@@ -162,7 +168,8 @@ MainViewLoader {
                 image: model.small_cover ?? ""
                 fallbackImage: model.isVideo ? VLCStyle.noArtVideoCover : VLCStyle.noArtAlbumCover
 
-                title: model.title || qsTr("Unknown title")
+                title: (model.title === undefined) ? "" // still loading
+                                                   : (model.title || qsTr("Unknown title"))
                 missing: model.isMissing ?? false
 
                 subtitle: missing ? qsTr("File not found") : (model.duration?.formatHMS() ?? "--:--")
@@ -175,7 +182,7 @@ MainViewLoader {
                     if (model.id !== undefined) {
                         MediaLib.addAndPlay(model.id)
                         if (model.isVideo)
-                            MainCtx.requestShowPlayerView()
+                            MainCtx.playerView = true
                     }
                 }
 

@@ -35,10 +35,12 @@
 
 #include <cassert>
 #include <cerrno>
+#include <cmath>
 #include <iomanip>
 #include <string_view>
 
 #include <vlc_fixups.h>
+#include <vlc_dialog.h>
 #include <vlc_stream.h>
 #include <vlc_rand.h>
 #include <vlc_threads.h>
@@ -699,7 +701,19 @@ void intf_sys_t::mainLoop()
     while ( !vlc_killed() )
     {
         if ( !handleMessages() )
+        {
+            bool dead;
+            {
+                vlc::threads::mutex_locker lock( m_lock );
+                dead = m_state == Dead;
+            }
+            if ( dead && !vlc_killed() )
+                vlc_dialog_display_error( m_module, _("Connection failed"), "%s: %s",
+                                          m_device_name.c_str(),
+                                          vlc_strerror( m_pingRetriesLeft == 0 ? ETIMEDOUT
+                                                                               : ECONNRESET ) );
             break;
+        }
         // Reset the interrupt state to avoid commands not being sent (since
         // the context is still flagged as interrupted)
         vlc_interrupt_unregister();
@@ -986,6 +1000,16 @@ void intf_sys_t::processMediaMessage( const castchannel::CastMessage& msg , cons
             {
                 if ( m_state != Paused )
                 {
+                    if (status->array.size >= 1)
+                    {
+                        const double time = json_get_num(&status->array.entries[0].object,
+                                                         "currentTime");
+                        if (!std::isnan(time))
+                        {
+                            m_cc_time = timeCCToVLC(time);
+                            m_cc_time_date = vlc_tick_now();
+                        }
+                    }
                     setState( Paused );
                 }
             }
@@ -1259,6 +1283,8 @@ vlc_tick_t intf_sys_t::getPlaybackTimestamp()
                 m_last_request_id =
                     m_communication->msgPlayerGetStatus( m_appTransportId );
             }
+            if( m_state == Paused )
+                return m_cc_time;
             return m_cc_time + now - m_cc_time_date;
         }
         default:
@@ -1290,6 +1316,12 @@ void intf_sys_t::setState( States state )
                 if (m_played_once && m_paused_once && m_on_paused_changed != NULL)
                     m_on_paused_changed(m_on_paused_changed_data, false);
                 m_played_once = true;
+                break;
+            case LoadFailed:
+                /* All the ways to convert it were tried */
+                if ( !m_retry_on_fail )
+                    vlc_dialog_display_error( m_module, _("Codec not supported"), "%s",
+                                              m_device_name.c_str() );
                 break;
             default:
                 break;

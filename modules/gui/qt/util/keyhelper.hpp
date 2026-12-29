@@ -66,6 +66,16 @@ public:
             || event->matches(QKeySequence::MoveToPreviousPage);
     }
 
+    static bool matchFirst(const QKeyEvent* event)
+    {
+        return event->key() == Qt::Key_Home;
+    }
+
+    static bool matchLast(const QKeyEvent* event)
+    {
+        return event->key() == Qt::Key_End;
+    }
+
     static bool matchOk( const QKeyEvent* event )
     {
         return event->key() == Qt::Key_Space
@@ -115,6 +125,8 @@ public:
     Q_INVOKABLE bool matchDown(QObject* event)     { return call(&KeyHelper::matchDown, event); }
     Q_INVOKABLE bool matchPageDown(QObject* event) { return call(&KeyHelper::matchPageDown, event); }
     Q_INVOKABLE bool matchPageUp(QObject* event)   { return call(&KeyHelper::matchPageUp, event); }
+    Q_INVOKABLE bool matchFirst(QObject* event)    { return call(&KeyHelper::matchFirst, event); }
+    Q_INVOKABLE bool matchLast(QObject* event)     { return call(&KeyHelper::matchLast, event); }
     Q_INVOKABLE bool matchOk( QObject* event )     { return call(&KeyHelper::matchOk, event); }
     Q_INVOKABLE bool matchSearch( QObject* event ) { return call(&KeyHelper::matchSearch, event); }
     Q_INVOKABLE bool matchGlobalSearch( QObject* event ) { return call(&KeyHelper::matchGlobalSearch, event); }

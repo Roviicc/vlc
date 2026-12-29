@@ -42,7 +42,8 @@ Widgets.GridItem {
     fallbackImage: VLCStyle.noArtVideoCover
     fillMode: Image.Stretch
 
-    title: model.title || qsTr("Unknown title")
+    title: (model.title === undefined) ? "" // still loading
+                                       : (model.title || qsTr("Unknown title"))
     missing: model.isMissing ?? false
 
     subtitle: {

@@ -104,6 +104,21 @@ T.Slider {
 
         color: control.color
         visible: (control.handleAlwaysVisible || control.visualFocus || control.pressed) && control.enabled
+
+        // shows the focus of the keyboard
+        Rectangle {
+            anchors.centerIn: parent
+
+            width: parent.width + VLCStyle.margin_xsmall
+            height: width
+            radius: width / 2
+
+            visible: control.visualFocus
+            color: "transparent"
+
+            border.width: VLCStyle.focus_border
+            border.color: control.Theme.visualFocus
+        }
     }
 
     background: Rectangle {

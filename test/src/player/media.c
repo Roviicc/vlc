@@ -188,6 +188,41 @@ test_set_current_media(struct ctx *ctx)
     test_end(ctx);
 }
 
+/* What follows is updated while the media that was asked for still waits for the
+ * previous one to stop: the media that was asked for must be played first. */
+static void
+test_set_next_media_while_switching(struct ctx *ctx)
+{
+    test_log("set_next_media_while_switching\n");
+
+    vlc_player_t *player = ctx->player;
+    struct media_params params = DEFAULT_MEDIA_PARAMS(VLC_TICK_FROM_MS(100));
+
+    player_set_current_mock_media(ctx, "media1", &params, false);
+    player_start(ctx);
+    wait_state(ctx, VLC_PLAYER_STATE_PLAYING);
+
+    input_item_t *first = vlc_player_GetCurrentMedia(player);
+    player_set_current_mock_media(ctx, "media2", &params, false);
+    assert(vlc_player_GetCurrentMedia(player) == first);
+
+    input_item_t *follows = create_mock_media("follows", &params);
+    assert(follows);
+    vlc_player_SetNextMedia(player, follows);
+    input_item_Release(follows);
+
+    vec_on_current_media_changed *vec = &ctx->report.on_current_media_changed;
+    while (vec->size != 2)
+        vlc_player_CondWait(player, &ctx->wait);
+    assert_media_name(VEC_LAST(vec), "media2");
+
+    test_prestop(ctx);
+    wait_state(ctx, VLC_PLAYER_STATE_STOPPED);
+    assert_normal_state(ctx);
+
+    test_end(ctx);
+}
+
 int
 main(void)
 {
@@ -197,6 +232,7 @@ main(void)
     test_media_stopped(&ctx);
     test_set_current_media(&ctx);
     test_next_media(&ctx);
+    test_set_next_media_while_switching(&ctx);
     ctx_destroy(&ctx);
     return 0;
 }

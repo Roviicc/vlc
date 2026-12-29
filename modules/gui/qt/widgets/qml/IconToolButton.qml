@@ -72,9 +72,18 @@ T.ToolButton {
 
     // Keys
 
-    Keys.priority: Keys.AfterItem
+    // when the button doesn't look selected, Space is for the player and not for the button
+    Keys.priority: control.visualFocus ? Keys.AfterItem : Keys.BeforeItem
+
+    Keys.onSpacePressed: (event) => {
+        event.accepted = !control.visualFocus && MainCtx.sendPlaybackKey(event.key, event.modifiers)
+    }
 
     Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
+
+    // the buttons only know the space bar
+    Keys.onReturnPressed: (event) => { if (!event.isAutoRepeat) control.click() }
+    Keys.onEnterPressed: (event) => { if (!event.isAutoRepeat) control.click() }
 
     // Accessible
 

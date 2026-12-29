@@ -68,6 +68,8 @@ MainViewLoader {
 
     isSearchable: true
 
+    roundPictures: true
+
     model: MLArtistModel {
         id: artistModel
         ml: MediaLib
@@ -140,8 +142,10 @@ MainViewLoader {
                 image: model.cover || ""
                 fallbackImage: VLCStyle.noArtArtistSmall
 
-                title: model.name || qsTr("Unknown artist")
-                subtitle: qsTr("%1 song", "%1 songs", model.nb_tracks).arg(model.nb_tracks)
+                title: (model.name === undefined) ? "" // still loading
+                                                  : (model.name || qsTr("Unknown artist"))
+                // the count is not known while the artist is loading
+                subtitle: (model.nb_tracks === undefined) ? "" : qsTr("%1 song", "%1 songs", model.nb_tracks).arg(model.nb_tracks)
                 titleTopMargin: artistGrid.titleTopMargin
                 textAlignHCenter: true
                 dragItem: artistsDragItem

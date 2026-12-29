@@ -254,12 +254,19 @@ FocusScope {
             }
         } else if (KeyHelper.matchPageUp(event)) {
             newIndex = Math.max(0, currentIndex - nbItemPerRow * 5)
+        } else if (KeyHelper.matchFirst(event)) {
+            newIndex = Math.min(_count - 1, 0)
+        } else if (KeyHelper.matchLast(event)) {
+            newIndex = _count - 1
         } else if (event.matches(StandardKey.SelectAll)) {
             event.accepted = true
             selectionModel.selectAll()
         }
 
-        if (KeyHelper.matchOk(event)) {
+        if (MainCtx.sendPlaybackKey(event.key, event.modifiers)) {
+            event.accepted = true
+            _releaseActionButtonPressed = false
+        } else if (KeyHelper.matchOk(event)) {
             // Keep activation handling on release to avoid double interpretation.
             event.accepted = true
             _releaseActionButtonPressed = true
@@ -292,6 +299,9 @@ FocusScope {
 
         if ( KeyHelper.matchOk(event) ) {
             event.accepted = true
+            // the item may have the focus without being selected, when the user came with Tab
+            if (currentIndex !== -1 && selectionModel && !selectionModel.hasSelection)
+                selectionModel.updateSelection(Qt.NoModifier, currentIndex, currentIndex)
             actionAtIndex(currentIndex)
         }
         _releaseActionButtonPressed = false

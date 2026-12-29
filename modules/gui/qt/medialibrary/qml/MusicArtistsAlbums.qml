@@ -310,6 +310,45 @@ Widgets.PageExt {
         }
     }
 
+    Item {
+        id: loadingShapes
+
+        parent: root
+        anchors.fill: parent
+        anchors.topMargin: parent.header?.height ?? 0
+
+        readonly property bool _loading: artistModel.loading && artistModel.count === 0
+
+        Widgets.LoadingShapes {
+            id: loadingArtists
+
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.leftMargin: artistList.Layout.leftMargin
+
+            width: VLCStyle.isScreenSmall ? (parent.width - 2 * anchors.leftMargin)
+                                          : Helpers.clamp(MainCtx.artistAlbumsWidth, artistList.minimumWidth, artistList.maximumWidth)
+
+            view: artistList
+            rowHeight: VLCStyle.dp(52, VLCStyle.scale)
+            loading: loadingShapes._loading
+        }
+
+        Widgets.LoadingShapes {
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: loadingArtists.right
+            anchors.right: parent.right
+            anchors.leftMargin: VLCStyle.margin_xlarge
+            anchors.rightMargin: albumSubView.rightMargin
+
+            view: artistList
+            rowHeight: VLCStyle.tableCoverRow_height
+            loading: loadingShapes._loading && !VLCStyle.isScreenSmall
+        }
+    }
+
     Widgets.EmptyPage {
         listModel: artistModel
         emptyIcon: VLCIcons.artist

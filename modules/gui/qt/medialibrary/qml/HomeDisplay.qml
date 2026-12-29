@@ -77,6 +77,9 @@ Widgets.PageLoader {
 
             title: qsTr("Continue Watching")
 
+            // the last watched first, as on the home page
+            defaultSortOrder: Qt.DescendingOrder
+
             contentItem: VideoAll {
                 id: continueWatching
 

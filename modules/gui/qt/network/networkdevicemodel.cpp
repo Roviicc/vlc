@@ -99,7 +99,7 @@ struct NetworkDeviceItem : public NetworkBaseItem
      * @brief addRemoveSource
      * @param item
      * @param source
-     * @return false when no sources left
+     * @return true when no sources left
      */
     bool removeSource(const SharedInputItem& item,
                    const SharedMediaSourceModel&)
@@ -108,18 +108,19 @@ struct NetworkDeviceItem : public NetworkBaseItem
             mrls.begin(), mrls.end(),
             [item](const Source& source){
                 return source.item == item;
-            })
+            }),
+            mrls.end()
         );
 
         if (mrls.empty())
         {
             mainMrl = QUrl{};
-            return false;
+            return true;
         }
         else
         {
             mainMrl = mrls.front().mrl;
-            return true;
+            return false;
         }
     }
 

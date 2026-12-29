@@ -350,6 +350,23 @@ FocusScope {
             source: "qrc:///qt/qml/VLC/Menus/GlobalShortcuts.qml"
         }
 
+        // here and not in a page, it stays open when a video starts
+        Loader {
+            id: toolbarEditorDialogLoader
+
+            active: false
+            source: "qrc:///qt/qml/VLC/Dialogs/ToolbarEditorDialog.qml"
+
+            Connections {
+                target: DialogsProvider
+
+                function onShowToolbarEditorDialog() {
+                    toolbarEditorDialogLoader.active = true
+                    toolbarEditorDialogLoader.item.open()
+                }
+            }
+        }
+
         Loader {
             active: {
                 const windowVisibility = MainCtx.intfMainWindow.visibility

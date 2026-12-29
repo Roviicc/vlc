@@ -32,11 +32,14 @@
 #include <vlc_demux.h>
 #include <vlc_url.h>
 #include <vlc_access.h>
+#include <vlc_fs.h>
+#include <vlc_memstream.h>
 
 #if defined( _WIN32 ) || defined( __OS2__ )
 # include <ctype.h>                          /* isalpha */
 #endif
 #include <assert.h>
+#include <sys/stat.h>
 
 #include "playlist.h"
 
@@ -132,6 +135,57 @@ vlc_module_begin ()
 vlc_module_end ()
 
 /**
+ * Finds a file next to a local playlist whose name can't be told from an URL.
+ *
+ * "Song #1.mp3" or "Why? 50%20.mp3" would be cut or decoded otherwise.
+ *
+ * @return the URL of the file or NULL if there is none with exactly this name
+ */
+static char *FindLocalFile(const char *str, const char *base)
+{
+    if (base == NULL || strncasecmp(base, "file://", 7) != 0
+     || strpbrk(str, "#?%") == NULL || strstr(str, "://") != NULL)
+        return NULL;
+
+    struct vlc_memstream stream;
+    if (vlc_memstream_open(&stream))
+        return NULL;
+
+    /* "a:b" would be a scheme */
+    if (str[0] != '/')
+        vlc_memstream_puts(&stream, "./");
+
+    for (const char *p = str; *p != '\0'; p++)
+        if (strchr("#?%", *p) != NULL)
+            vlc_memstream_printf(&stream, "%%%02X", (unsigned char)*p);
+        else
+            vlc_memstream_putc(&stream, *p);
+
+    if (vlc_memstream_close(&stream))
+        return NULL;
+
+    char *rel = vlc_uri_fixup(stream.ptr);
+    free(stream.ptr);
+    if (rel == NULL)
+        return NULL;
+
+    char *abs = vlc_uri_resolve(base, rel);
+    free(rel);
+    if (abs == NULL)
+        return NULL;
+
+    char *path = vlc_uri2path(abs);
+    struct stat st;
+    if (path == NULL || vlc_stat(path, &st) != 0)
+    {
+        free(abs);
+        abs = NULL;
+    }
+    free(path);
+    return abs;
+}
+
+/**
  * Resolves a playlist location.
  *
  * Resolves a resource location within the playlist relative to the playlist
@@ -164,7 +218,7 @@ char *ProcessMRL(const char *str, const char *base)
      * URL representation does not match, notably when they contain a
      * percentage sign, a colon, a hash or a question mark. Luckily, they are
      * rather exceptional (and can be encoded as URL to make the playlist
-     * work properly).
+     * work properly). Next to a local playlist, such a file is looked for.
      *
      * If the input is not a valid URL, then we try to fix it up. It works in
      * all cases for URLs with incorrectly encoded segments, such as URLs with
@@ -172,11 +226,15 @@ char *ProcessMRL(const char *str, const char *base)
      * cases where the input is a Unix-style file path, but not all.
      * It fails miserably if the playlist character encoding is misdetected.
      */
+    char *abs = FindLocalFile(str, base);
+    if (abs != NULL)
+        return abs;
+
     char *rel = vlc_uri_fixup(str);
     if (rel != NULL)
         str = rel;
 
-    char *abs = vlc_uri_resolve(base, str);
+    abs = vlc_uri_resolve(base, str);
     free(rel);
 
     if (abs == NULL)

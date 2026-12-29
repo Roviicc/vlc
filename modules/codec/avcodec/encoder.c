@@ -1126,12 +1126,19 @@ static block_t *vlc_av_packet_Wrap(AVPacket *packet, AVCodecContext *context )
     b->packet = packet;
 
     p_block->i_length = FROM_AVSCALE(packet->duration, context->time_base);
+    /* Some video encoders don't tell the duration, it is one frame then.
+     * The time base is only the frame rate when that one is known. */
+    if( packet->duration <= 0 && context->codec_type == AVMEDIA_TYPE_VIDEO &&
+        context->time_base.den > 0 && context->time_base.den < CLOCK_FREQ )
+        p_block->i_length = FROM_AVSCALE(1, context->time_base);
     if( unlikely( packet->flags & AV_PKT_FLAG_CORRUPT ) )
         p_block->i_flags |= BLOCK_FLAG_CORRUPTED;
     if( packet->flags & AV_PKT_FLAG_KEY )
         p_block->i_flags |= BLOCK_FLAG_TYPE_I;
-    p_block->i_pts = VLC_TICK_0 + FROM_AVSCALE(packet->pts, context->time_base);
-    p_block->i_dts = VLC_TICK_0 + FROM_AVSCALE(packet->dts, context->time_base);
+    if( likely( packet->pts != AV_NOPTS_VALUE ) )
+        p_block->i_pts = VLC_TICK_0 + FROM_AVSCALE(packet->pts, context->time_base);
+    if( likely( packet->dts != AV_NOPTS_VALUE ) )
+        p_block->i_dts = VLC_TICK_0 + FROM_AVSCALE(packet->dts, context->time_base);
 
     uint8_t *av_packet_sidedata = av_packet_get_side_data(packet, AV_PKT_DATA_QUALITY_STATS, NULL);
     if( av_packet_sidedata )
@@ -1395,7 +1402,12 @@ static block_t *EncodeAudio( encoder_t *p_enc, block_t *p_aout_buf )
         date_Set( &p_sys->buffer_date, p_aout_buf->i_pts );
         /* take back amount we have leftover from previous buffer*/
         if( p_sys->i_samples_delay > 0 )
+        {
             date_Decrement( &p_sys->buffer_date, p_sys->i_samples_delay );
+            /* the start of the stream must not be rounded to an invalid date */
+            if( date_Get( &p_sys->buffer_date ) < VLC_TICK_0 )
+                date_Set( &p_sys->buffer_date, VLC_TICK_0 );
+        }
     }
     /* Handle reordering here so we have p_sys->p_buffer always in correct
      * order already */
@@ -1418,8 +1430,8 @@ static block_t *EncodeAudio( encoder_t *p_enc, block_t *p_aout_buf )
     {
         p_chain = handle_delay_buffer( p_enc, p_sys, buffer_delay, p_aout_buf, leftover_samples );
         buffer_delay = 0;
-        if( unlikely( !p_chain ) )
-            return NULL;
+        /* An encoder can need more samples before its first packet, what is left
+         * in p_aout_buf has to be encoded in any case. */
     }
 
     if( unlikely( !p_aout_buf ) )

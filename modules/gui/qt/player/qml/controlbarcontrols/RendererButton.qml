@@ -33,6 +33,7 @@ Widgets.IconToolButton {
 
     text: VLCIcons.renderer
     description: qsTr("Renderer")
+    checked: Player.rendererManager.useRenderer
 
     AccessibleCompat.id: "rendererButton"
 

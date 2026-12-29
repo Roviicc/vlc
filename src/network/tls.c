@@ -42,6 +42,7 @@
 #include "../libvlc.h"
 
 #include <vlc_tls.h>
+#include <vlc_network.h>
 #include <vlc_modules.h>
 #include <vlc_interrupt.h>
 
@@ -174,7 +175,6 @@ vlc_tls_t *vlc_tls_ClientSessionCreate(vlc_tls_client_t *crd, vlc_tls_t *sock,
         {
             if (val < 0)
                 msg_Err(crd, "TLS session handshake error");
-error:
             vlc_tls_SessionDelete (session);
             session = NULL;
             break;
@@ -195,7 +195,11 @@ error:
         if (val == 0)
         {
             msg_Err(crd, "TLS session handshake timeout");
-            goto error;
+            vlc_tls_SessionDelete (session);
+            session = NULL;
+            vlc_net_SetErrorReason(vlc_strerror(ETIMEDOUT));
+            errno = ETIMEDOUT;
+            break;
         }
     }
     vlc_cleanup_pop();
@@ -232,15 +236,19 @@ vlc_tls_t *vlc_tls_SocketOpenTLS(vlc_tls_client_t *creds, const char *name,
     {   /* TODO: C locale for gai_strerror() */
         msg_Err(creds, "cannot resolve %s port %u: %s", name, port,
                 gai_strerror(val));
+        vlc_net_SetResolveError(val);
         return NULL;
     }
+
+    int last_error = 0;
 
     for (const struct addrinfo *p = res; p != NULL; p = p->ai_next)
     {
         vlc_tls_t *tcp = vlc_tls_SocketOpenAddrInfo(p, true);
         if (tcp == NULL)
         {
-            msg_Err(creds, "socket error: %s", vlc_strerror_c(errno));
+            last_error = errno;
+            msg_Err(creds, "socket error: %s", vlc_strerror_c(last_error));
             continue;
         }
 
@@ -252,11 +260,13 @@ vlc_tls_t *vlc_tls_SocketOpenTLS(vlc_tls_client_t *creds, const char *name,
             return tls;
         }
 
-        msg_Err(creds, "connection error: %s", vlc_strerror_c(errno));
+        last_error = errno;
+        msg_Err(creds, "connection error: %s", vlc_strerror_c(last_error));
         vlc_tls_SessionDelete(tcp);
     }
 
     /* Failure! */
     freeaddrinfo(res);
+    errno = last_error; /* the caller can tell why */
     return NULL;
 }

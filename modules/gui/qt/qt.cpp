@@ -52,6 +52,8 @@ extern "C" char **environ;
 #endif
 
 #include <QApplication>
+#include <QFileDialog>
+#include <QDialog>
 #include <QFontDatabase>
 #include <QDate>
 #include <QMutex>
@@ -98,6 +100,7 @@ extern "C" char **environ;
 #include "util/vlctick.hpp"
 #include "util/shared_input_item.hpp"
 #include "util/toaster.hpp"
+#include "util/problemrecorder.hpp"
 #include "style/nativestyle.hpp"
 #include "util/vlcqtmessagehandler.hpp"
 #include "network/networkmediamodel.hpp"
@@ -746,6 +749,38 @@ static int OpenDialogs( vlc_object_t *p_this )
     return OpenIntfCommon(p_this, false);
 }
 
+/* A question or a file chooser runs its own event loop inside of the code that
+ * opened it, often a handler of a page. Destroying the page from there is fatal,
+ * so these windows are closed first, as if the user cancelled them. */
+static void closeNestedDialogs( qt_intf_t *p_intf )
+{
+    constexpr int CHECKS = 2; // the code that opened the last one must return too
+    constexpr int MAX_TRIES = 100;
+
+    for (int i = 0, clear = 0; i < MAX_TRIES && clear < CHECKS; ++i)
+    {
+        bool nested = false;
+        QMetaObject::invokeMethod( p_intf->p_mi, [&nested] () {
+            QWidget * const modal = QApplication::activeModalWidget();
+            // the loop of the native file chooser is not one of Qt
+            nested = QThread::currentThread()->loopLevel() > 1 || qobject_cast<QFileDialog *>(modal);
+            if (!nested)
+                return;
+
+            if (QWidget * const popup = QApplication::activePopupWidget())
+                popup->close();
+            else if (const auto dialog = qobject_cast<QDialog *>(modal))
+                dialog->reject();
+            else if (modal)
+                modal->close();
+        }, Qt::BlockingQueuedConnection );
+
+        clear = nested ? 0 : clear + 1;
+        if (nested || clear < CHECKS)
+            vlc_tick_sleep( VLC_TICK_FROM_MS(10) );
+    }
+}
+
 /* close interface */
 static void Close( vlc_object_t *p_this )
 {
@@ -753,6 +788,8 @@ static void Close( vlc_object_t *p_this )
     auto p_intf = reinterpret_cast<qt_intf_t*>(intfThread->p_sys);
     if (p_intf)
     {
+        closeNestedDialogs(p_intf);
+
         //cleanup the interface
         QMetaObject::invokeMethod( p_intf->p_mi, [p_intf] () {
             ThreadCleanup(p_intf, CLEANUP_INTF_CLOSED);
@@ -1206,7 +1243,8 @@ static void *Thread( void *obj )
             //some part of the probing needs to be executed on the GUI thread and some part will be ran in a background thread,
             //so we defer the execution of this once the app is started. We can't start the task directly as qApp isn't set yet
             //and there are scenarios where the main loop will never be run.
-            QMetaObject::invokeMethod(&app, [&](){
+            // NOTE: Copy what is used, this runs after the end of this scope.
+            QMetaObject::invokeMethod(&app, [p_intf, graphicsApiValue, enableRhiSoftwareRenderer](){
                 // A cached (by then) valid graphics api is found, use it:
                 QQuickWindow::setGraphicsApi(static_cast<QSGRendererInterface::GraphicsApi>(graphicsApiValue.value<int>()));
                 if (p_intf->mainSettings->value(graphicsApiRhiSoftwareKey).value<bool>())
@@ -1321,6 +1359,7 @@ static void *Thread( void *obj )
     Toaster::createInstance();
     VLCDialogModel::createInstance( p_intf );
     MediaSourceCache::createInstance();
+    ProblemRecorder::createInstance( p_intf );
 
     /* Initialize the Dialog Provider and the Main Input Manager */
     DialogsProvider::createInstance( p_intf );
@@ -1457,6 +1496,9 @@ static void *Thread( void *obj )
             var_SetString( libvlc, "window", "qt,any" );
     }
 
+    if (p_intf->p_compositor && p_intf->p_compositor->quickWindow() && ProblemRecorder::getInstance()->isRecording())
+        ProblemRecorder::getInstance()->watch(p_intf->p_compositor->quickWindow());
+
     /* Explain how to show a dialog :D */
     p_intf->pf_show_dialog = ShowDialog;
 
@@ -1540,6 +1582,7 @@ static void *ThreadCleanup( qt_intf_t *p_intf, CleanupReason cleanupReason )
     Toaster::killInstance();
     DialogErrorModel::killInstance();
     MediaSourceCache::killInstance();
+    ProblemRecorder::killInstance();
 
     //destroy MainCtx, Compositor shouldn't not use MainCtx after `unloadGUI`
     if (p_intf->p_mi) {

@@ -121,7 +121,8 @@ FocusScope {
 
     // search in the whole media library, returns false if there is no media library
     function _showGlobalSearch() {
-        if (!sidebar.search.visible)
+        // the search field itself isn't visible when the sidebar is hidden
+        if (!MainCtx.mediaLibraryAvailable)
             return false
 
         pannelVisiblity.setNavigationVisible(true)
@@ -915,6 +916,8 @@ FocusScope {
     }
 
     Dialogs {
+        id: dialogs
+
         z: 10
         bgContent: g_mainDisplay
         contentLeftMargin: g_mainDisplay.sidebarWidth
@@ -999,14 +1002,35 @@ FocusScope {
         }
     }
 
+    // The video that starts takes the place of this page, but not under the hand of the user:
+    // the page is needed for the drop, and an open question would be cancelled
+    readonly property bool _pageNeeded: MainCtx.dragging || dialogs.asking
+    property bool _videoWaits: false
+
+    function _showVideo() {
+        if (!Player.hasVideoOutput || !MainCtx.hasEmbededVideo) {
+            _videoWaits = false
+            return
+        }
+
+        _videoWaits = _pageNeeded
+        if (!_videoWaits)
+            MainCtx.playerView = true
+    }
+
+    on_PageNeededChanged: {
+        // not at once, the drop or the answer is still being handled
+        if (_videoWaits && !_pageNeeded)
+            Qt.callLater(_showVideo)
+    }
+
     Connections {
         target: Player
         function onHasVideoOutputChanged() {
-            if (Player.hasVideoOutput && MainCtx.hasEmbededVideo) {
-                MainCtx.playerView = true
-            } else {
-                _showMiniPlayer = false;
-            }
+            g_mainDisplay._showVideo()
+
+            if (!Player.hasVideoOutput || !MainCtx.hasEmbededVideo)
+                _showMiniPlayer = false
         }
     }
 

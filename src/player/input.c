@@ -1106,6 +1106,8 @@ input_thread_Events(input_thread_t *input_thread,
                     .live = input->live,
                     .system_date = system_date,
                 };
+                if (player->renderer != NULL)
+                    vlc_player_ReleaseTimerOutputs(player);
                 vlc_player_UpdateTimer(player, NULL, false, &point,
                                        input->normal_time, 0, 0, priv->i_start);
                 vlc_player_SignalAtoBLoop(player);

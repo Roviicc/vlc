@@ -50,6 +50,10 @@ T.AbstractButton {
     Keys.priority: Keys.AfterItem
     Keys.onPressed: (event) => Navigation.defaultKeyAction(event)
 
+    // the buttons only know the space bar
+    Keys.onReturnPressed: (event) => { if (!event.isAutoRepeat) control.click() }
+    Keys.onEnterPressed: (event) => { if (!event.isAutoRepeat) control.click() }
+
     onClicked: control.selected(!control.gridView)
 
     Theme.colorSet: Theme.ButtonStandard

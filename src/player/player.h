@@ -284,6 +284,9 @@ struct vlc_player_t
 
     bool releasing_media;
     input_item_t *next_media;
+    /* next_media was asked for with SetCurrentMedia() (or Start()) and waits
+     * for the previous input to stop, it's not the one that follows */
+    bool next_media_requested;
 
     char *video_string_ids;
     char *audio_string_ids;
@@ -536,6 +539,11 @@ vlc_player_UpdateTimer(vlc_player_t *player, vlc_es_id_t *es_source,
                        vlc_tick_t normal_time,
                        unsigned frame_rate, unsigned frame_rate_base,
                        vlc_tick_t start_offset);
+
+/* The media is played by a renderer: the tracks are still selected, but only the
+ * input knows the time */
+void
+vlc_player_ReleaseTimerOutputs(vlc_player_t *player);
 
 void
 vlc_player_RemoveTimerSource(vlc_player_t *player, vlc_es_id_t *es_source);

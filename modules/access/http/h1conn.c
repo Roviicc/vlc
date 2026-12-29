@@ -31,6 +31,7 @@
 #include <string.h>
 #include <vlc_common.h>
 #include <vlc_tls.h>
+#include <vlc_network.h>
 #include <vlc_block.h>
 
 #include "conn.h"
@@ -382,6 +383,7 @@ struct vlc_http_stream *vlc_h1_request(void *ctx, const char *hostname,
     {   /* TODO: C locale for gai_strerror() */
         vlc_http_err(ctx, "cannot resolve %s: %s", hostname,
                      gai_strerror(val));
+        vlc_net_SetResolveError(val);
         return NULL;
     }
 

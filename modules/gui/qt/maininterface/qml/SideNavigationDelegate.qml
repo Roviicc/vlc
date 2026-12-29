@@ -82,6 +82,11 @@ T.ItemDelegate {
         radius: control.radius
     }
 
+    // the button would take it
+    Keys.onSpacePressed: (event) => {
+        event.accepted = MainCtx.sendPlaybackKey(event.key, event.modifiers)
+    }
+
     contentItem: RowLayout {
         spacing: control.spacing
 

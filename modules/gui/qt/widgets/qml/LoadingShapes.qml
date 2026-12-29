@@ -29,10 +29,13 @@ Item {
 
     property bool loading: false
 
+    property real rowHeight: view?.rowHeight ?? 0
+
+    property bool roundPictures: false
+
     readonly property bool _isGrid: view?.nbItemPerRow !== undefined
 
     readonly property real _cellWidth: _isGrid ? view.cellWidth : (width - _leftMargin - _rightMargin)
-    readonly property real _rowHeight: view?.rowHeight ?? 0
     readonly property real _leftMargin: view?.contentLeftMargin ?? 0
     readonly property real _rightMargin: view?.contentRightMargin ?? 0
     readonly property real _top: (view?.topMargin ?? 0) + (view?.headerItem?.height ?? 0)
@@ -63,7 +66,7 @@ Item {
 
         readonly property int columns: root._isGrid ? root.view.nbItemPerRow : 1
 
-        readonly property int rows: (root._rowHeight > 0) ? Math.max(0, Math.ceil((root.height - root._top) / root._rowHeight)) : 0
+        readonly property int rows: (root.rowHeight > 0) ? Math.max(0, Math.ceil((root.height - root._top) / root.rowHeight)) : 0
 
         model: root.visible ? Math.min(columns * rows, 60) : 0
 
@@ -78,10 +81,10 @@ Item {
             readonly property real _x: root._leftMargin + (index % repeater.columns) * (root._cellWidth + (root.view.horizontalSpacing ?? 0))
 
             x: root.LayoutMirroring.enabled ? (root.width - _x - width) : _x
-            y: root._top + Math.floor(index / repeater.columns) * root._rowHeight
+            y: root._top + Math.floor(index / repeater.columns) * root.rowHeight
 
             width: root._cellWidth
-            height: root._rowHeight
+            height: root.rowHeight
 
             Loader {
                 anchors.fill: parent
@@ -98,20 +101,27 @@ Item {
                         anchors.left: parent.left
                         width: parent.width
                         height: width * root.view.basePictureHeight / root.view.basePictureWidth
-                        radius: VLCStyle.gridCover_radius
+                        radius: root.roundPictures ? (width / 2) : VLCStyle.gridCover_radius
                     }
 
                     Shape {
                         id: title
 
-                        anchors.left: parent.left
+                        // some grids have the texts inside the picture
+                        visible: (y + height) < parent.height
+
+                        anchors.horizontalCenter: root.roundPictures ? parent.horizontalCenter : undefined
+                        anchors.left: root.roundPictures ? undefined : parent.left
                         y: picture.height + VLCStyle.margin_xsmall
                         width: Math.round(parent.width * cell._textRatio)
                         height: VLCStyle.dp(12, VLCStyle.scale)
                     }
 
                     Shape {
-                        anchors.left: parent.left
+                        visible: (y + height) < parent.height
+
+                        anchors.horizontalCenter: root.roundPictures ? parent.horizontalCenter : undefined
+                        anchors.left: root.roundPictures ? undefined : parent.left
                         y: title.y + title.height + VLCStyle.margin_xsmall
                         width: Math.round(parent.width * 0.24)
                         height: VLCStyle.dp(10, VLCStyle.scale)

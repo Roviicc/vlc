@@ -36,6 +36,7 @@
 #include "util/base_model.hpp"
 
 #include "util/listcacheloader.hpp"
+#include <QPointer>
 #include <QQmlEngine>
 
 // Fordward declarations
@@ -222,7 +223,7 @@ public:
     size_t loadItemByIdTask(MLItemId itemId, std::function<void (size_t, ItemType&&)> cb) const;
 
 protected:
-    MediaLib* m_medialib = nullptr;
+    QPointer<MediaLib> m_medialib;
     std::shared_ptr<MLOp> m_op;
 };
 #endif // MLBASEMODEL_HPP

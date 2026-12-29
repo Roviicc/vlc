@@ -591,7 +591,11 @@ ListView {
         let suppressPageModifier = false
 
         while (target === undefined || !target.visible || !target.enabled) {
-            if (orientation === ListView.Vertical) {
+            if (KeyHelper.matchFirst(event)) {
+                newIndex = Math.min(count - 1, 0)
+            } else if (KeyHelper.matchLast(event)) {
+                newIndex = count - 1
+            } else if (orientation === ListView.Vertical) {
                 if ( suppressPageModifier || KeyHelper.matchDown(event) ) {
                     if (currentIndex !== count - 1 )
                         newIndex += 1
@@ -626,7 +630,13 @@ ListView {
                 }
             }
 
-            const newTarget = root.itemAtIndex(newIndex)
+            let newTarget = root.itemAtIndex(newIndex)
+
+            if (newTarget === null && newIndex >= 0 && newIndex < count && newIndex !== currentIndex) {
+                // the item is too far away to exist already
+                root.positionViewAtIndex(newIndex, ItemView.Contain)
+                newTarget = root.itemAtIndex(newIndex)
+            }
 
             if (newTarget === null || newTarget === target) {
                 root.Navigation.defaultKeyAction(event)
@@ -640,7 +650,9 @@ ListView {
             target = newTarget
         }
 
-        if (event.matches(StandardKey.SelectAll)) {
+        if (MainCtx.sendPlaybackKey(event.key, event.modifiers)) {
+            event.accepted = true
+        } else if (event.matches(StandardKey.SelectAll)) {
             event.accepted = true
             if (selectionModel)
                 selectionModel.selectAll()
@@ -697,6 +709,9 @@ ListView {
 
         if (KeyHelper.matchOk(event)) { //enter/return/space
             event.accepted = true
+            // the item may have the focus without being selected, when the user came with Tab
+            if (currentIndex !== -1 && selectionModel && !selectionModel.hasSelection)
+                selectionModel.updateSelection(Qt.NoModifier, currentIndex, currentIndex)
             actionAtIndex(currentIndex)
         }
     }

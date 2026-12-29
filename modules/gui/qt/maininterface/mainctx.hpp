@@ -108,6 +108,7 @@ class MainCtx : public QObject, public QMLSingleton<MainCtx>
     Q_PROPERTY(SidePanelCtx* navigationPanel READ getNavigationPanel CONSTANT FINAL)
     Q_PROPERTY(double artistAlbumsWidth READ artistAlbumsWidth WRITE setArtistAlbumsWidth NOTIFY artistAlbumsWidthChanged FINAL)
     Q_PROPERTY(bool interfaceAlwaysOnTop READ isInterfaceAlwaysOnTop WRITE setInterfaceAlwaysOnTop NOTIFY interfaceAlwaysOnTopChanged FINAL)
+    Q_PROPERTY(bool dragging MEMBER m_dragging NOTIFY draggingChanged FINAL) ///< an item of the interface is dragged
     Q_PROPERTY(bool hasEmbededVideo READ hasEmbededVideo NOTIFY hasEmbededVideoChanged FINAL)
     Q_PROPERTY(bool showRemainingTime READ isShowRemainingTime WRITE setShowRemainingTime NOTIFY showRemainingTimeChanged FINAL)
     Q_PROPERTY(VLCVarChoiceModel* extraInterfaces READ getExtraInterfaces CONSTANT FINAL)
@@ -437,6 +438,7 @@ protected:
     vlc_preparser_t *m_network_preparser = nullptr;
 
     bool m_hasEmbededVideo = false;
+    bool m_dragging = false;
     VideoSurfaceProvider* m_videoSurfaceProvider = nullptr;
     bool m_showRemainingTime = false;
 
@@ -550,6 +552,11 @@ public slots:
     void setPlayerView(bool);
 
     void sendHotkey(Qt::Key key, Qt::KeyboardModifiers modifiers );
+    /**
+     * @brief let Space play and pause in the lists, instead of playing the item again
+     * @return false when there is nothing to play or pause, or if it is another key
+     */
+    bool sendPlaybackKey(Qt::Key key, Qt::KeyboardModifiers modifiers );
     void sendVLCHotkey(int vlcHotkey);
 
     void emitBoss();
@@ -579,6 +586,7 @@ signals:
     void playerPlaylistWidthChanged(double);
     void interfaceAlwaysOnTopChanged(bool);
     void hasEmbededVideoChanged(bool);
+    void draggingChanged();
     void showRemainingTimeChanged(bool);
     void gridViewChanged( bool );
     void hasGridListModeChanged( bool );

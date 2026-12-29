@@ -84,6 +84,9 @@ public:
         m_progress = media->f_progress;
         m_playCount = media->i_playcount;
         m_mrl = getMRL();
+        // an address like http://host:8000/ has no file name
+        if (m_title.isEmpty() && m_fileName.isEmpty())
+            m_title = m_mrl.toDisplayString();
         m_isMissing = isMissing();
         m_type = media->i_type;
         m_isFavorite = media->b_is_favorite;

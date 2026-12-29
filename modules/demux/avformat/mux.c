@@ -399,10 +399,10 @@ static int MuxBlock( sout_mux_t *p_mux, sout_input_t *p_input )
         pkt->flags |= AV_PKT_FLAG_KEY;
     }
 
-    if( p_data->i_pts >= VLC_TICK_0 )
+    if( p_data->i_pts != VLC_TICK_INVALID )
         pkt->pts = av_rescale_q( p_data->i_pts - VLC_TICK_0,
                                 VLC_TIME_BASE_Q, p_stream->time_base );
-    if( p_data->i_dts >= VLC_TICK_0 )
+    if( p_data->i_dts != VLC_TICK_INVALID )
         pkt->dts = av_rescale_q( p_data->i_dts - VLC_TICK_0,
                                 VLC_TIME_BASE_Q, p_stream->time_base );
 

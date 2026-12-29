@@ -22,6 +22,7 @@
 #include <QString>
 #include <QStringList>
 
+#include "util/drive_path.hpp"
 #include "util/qt_dirs.hpp"
 #include "util/shared_input_item.hpp"
 
@@ -45,7 +46,8 @@ public:
 
     Media(const QString &uri, const QString &name, const QStringList &options = {})
     {
-        auto uUri = uri.toUtf8();
+        const QString drivePath = drivePathToUri(uri);
+        auto uUri = (drivePath.isEmpty() ? uri : drivePath).toUtf8();
         auto uName = name.toUtf8();
         const char *rawUri = uUri.isNull() ? nullptr : uUri.constData();
         const char *rawName = uName.isNull() ? nullptr : uName.constData();

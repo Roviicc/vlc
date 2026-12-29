@@ -42,6 +42,13 @@ T.ItemDelegate {
 
     property int _modifiersOnLastPress: Qt.NoModifier
 
+    // When the play button was clicked, a double click must not play the item twice
+    property real _playTime: 0
+
+    function _justPlayed() {
+        return (Date.now() - _playTime) <= Application.styleHints.mouseDoubleClickInterval
+    }
+
     // if true, texts are horizontally centered, provided it can fit in pictureWidth
     property bool textAlignHCenter: false
 
@@ -74,6 +81,11 @@ T.ItemDelegate {
     // show the button of the context menu when the item is hovered
     property bool showMenuButton: true
 
+    // a folder or a service: there is no play button, its icon stays readable
+    property bool opensPage: false
+
+    readonly property bool _keepIcon: opensPage && root.image.toString() === ""
+
     property alias artworkTextureProvider: picture.textureProvider
 
     // Signals
@@ -100,6 +112,11 @@ T.ItemDelegate {
     Accessible.onPressAction: root.playClicked()
 
     Keys.onMenuPressed: root.contextMenuButtonClicked(picture, root.mapToGlobal(VLCStyle.isRtl ? root.width : 0, root.height))
+
+    // the button would take it
+    Keys.onSpacePressed: (event) => {
+        event.accepted = MainCtx.sendPlaybackKey(event.key, event.modifiers)
+    }
 
     Component.onCompleted: {
         // Qt Quick AbstractButton sets a cursor for itself, unset it so that if the view has
@@ -205,7 +222,7 @@ T.ItemDelegate {
         }
 
         onDoubleTapped: (eventPoint, button) => {
-            if (button === Qt.LeftButton)
+            if (button === Qt.LeftButton && !root._justPlayed())
                 root.itemDoubleClicked(point.modifiers)
         }
 
@@ -274,6 +291,10 @@ T.ItemDelegate {
             pictureHeight: root.pictureHeight
 
             onPlayIconClicked: (point) => {
+                if (root._justPlayed())
+                    return
+                root._playTime = Date.now()
+
                 // emulate a mouse click before delivering the play signal as to select the item
                 // this helps in updating the selection and restore of initial index in the parent views
                 root.itemClicked(point.modifiers, true)
@@ -319,7 +340,8 @@ T.ItemDelegate {
 
                     radius: picture.radius
 
-                    color: Qt.rgba(0, 0, 0, 0.4)
+                    color: root._keepIcon ? Qt.alpha(root.Theme.fg.primary, 0.08)
+                                        : Qt.rgba(0, 0, 0, 0.4)
                 }
 
                 Widgets.IconToolButton {
@@ -344,8 +366,8 @@ T.ItemDelegate {
                     text: VLCIcons.ellipsis
                     description: qsTr("Menu")
 
-                    color: "white"
-                    backgroundColor: hovered ? Qt.rgba(1, 1, 1, 0.2) : "transparent"
+                    color: root._keepIcon ? root.Theme.fg.primary : "white"
+                    backgroundColor: hovered ? Qt.alpha(color, 0.2) : "transparent"
 
                     onClicked: {
                         // the menu is about this item
@@ -400,6 +422,12 @@ T.ItemDelegate {
             HoverHandler {
                 id: subtitleTxtMouseHandler
             }
+        }
+
+        // takes the height that is left when there is no subtitle, so that the title
+        // stays close to the picture
+        Item {
+            Layout.fillHeight: true
         }
     }
 }
