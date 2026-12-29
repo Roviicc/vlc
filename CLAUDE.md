@@ -123,6 +123,8 @@ thread, a disk read, a network search), compare before and after, then remove it
 - Space plays and pauses everywhere, Enter opens or plays the item.
 - On Windows, `C:\film.mp4` looks like an address with the scheme "c". Text of the
   user goes through `drivePathToUri()` (`util/drive_path.hpp`).
+- Windows and Linux draw the window with different code (`maininterface/compositor_*`).
+  Test the keyboard also with `--qt-compositor=dummy`, it takes the same way as Windows.
 - A list that uses the media library lets go of it at `MediaLib::closing()`. Menus
   can live longer than the library.
 - Texts on the video stay away from the controls (`covered-bottom`,

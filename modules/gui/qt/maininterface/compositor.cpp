@@ -400,6 +400,7 @@ bool CompositorVideo::commonGUICreate(QWindow* window, QQuickView* qmlView, Comp
     if (Q_UNLIKELY(!rootItem))
         return false;
     qmlView->setContent(QUrl(), nullptr, rootItem);
+    rootItem->forceActiveFocus(); // the view doesn't do it, and the pages would get no key
     return true;
 }
 
