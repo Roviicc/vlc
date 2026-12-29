@@ -94,6 +94,12 @@ names, with `extras/package/win32/build.sh -a x86_64 -r -i u -p -l -m`.
 - The zip has one folder with an empty `portable` folder (only a readme), so that
   the settings stay apart from an installed VLC. Never put settings in it, the
   owner extracts it over the previous version.
+- The installer, "VLC Redesign", is made from the same folder with
+  `extras/package/win32/redesign/make-installer.sh <folder> <installer.exe>` in that
+  image (about 4 minutes). It lives next to an official VLC and must never touch
+  it: only the current user, own names in the registry. Don't use
+  `package-win32-exe`, that one replaces the official VLC. An update keeps
+  `portable`. Test in Wine: install, update, while open, remove.
 - Wine needs `--qt-compositor=dummy` and `QSG_RHI_BACKEND=opengl`. It is no proof
   for a real PC.
 
