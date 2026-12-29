@@ -311,7 +311,7 @@ void FileOpenPanel::updateMRL()
 void FileOpenPanel::accept()
 {
     if( dialogBox )
-        p_intf->p_mi->setDialogFilePath(dialogBox->directory().absolutePath());
+        p_intf->p_mi->setDialogFilePath(QUrl::fromLocalFile(dialogBox->directory().absolutePath()));
     ui.fileListWidg->clear();
     urlList.clear();
 }

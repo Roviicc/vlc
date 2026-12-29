@@ -31,6 +31,7 @@
 #include <vlc_interface.h>
 #include <vlc_playlist.h>
 #include <vlc_input_item.h>
+#include <vlc_variables.h>
 
 #include <windows.h>
 
@@ -120,6 +121,12 @@ static LRESULT CALLBACK WMCOPYWNDPROC(HWND hwnd, UINT uMsg,
             }
 
             free( ppsz_argv );
+
+            /* The user opened something, show where it plays. The process that sent
+             * it lets this one come to the front. The value 0 is "Never". */
+            if( ( i_argc == 0 || !p_data->enqueue )
+                && var_InheritInteger( intf, "qt-auto-raise" ) != 0 )
+                var_TriggerCallback( vlc_object_instance( intf ), "intf-show" );
         }
     }
 

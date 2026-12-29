@@ -402,6 +402,7 @@ bool CompositorX11UISurface::eventFilter(QObject*, QEvent *event)
     case QEvent::Hide:
         m_uiWindow->setPseudoVisible(false);
         break;
+    case QEvent::ShortcutOverride: // a text field keeps the keys that it needs, such as Ctrl+C
     case QEvent::InputMethod:
         return QCoreApplication::sendEvent(m_uiWindow->focusObject(), event);
 

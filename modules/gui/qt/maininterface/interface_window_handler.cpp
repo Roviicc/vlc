@@ -413,7 +413,8 @@ void InterfaceWindowHandler::setRaise()
         setInterfaceShown();
         break;
     case QWindow::Minimized:
-        setInterfaceNormal();
+        // it may have been maximized before
+        m_window->setWindowStates( m_window->windowStates() & ~Qt::WindowMinimized );
         break;
     default:
         break;
